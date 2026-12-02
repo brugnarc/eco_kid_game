@@ -1,10 +1,10 @@
-// La zone parent (appui de 3 s dans le coin de l'accueil) : tirelire, plafond du jour,
+// La zone parent (appui de 3 s dans le coin de l'accueil) : tirelire,
 // gain et prix par jeu, jeux masqués, progrès en phrases simples, remise à zéro.
 
 import { GAMES } from '../core/registry';
 import type { GameModule } from '../core/types';
 import { maxLevel } from '../core/types';
-import { adjust, balance, dailyCap, earnedToday, gameSettings, priceOf, rewardOf, setDailyCap, setGameSettings } from '../core/wallet';
+import { adjust, balance, earnedToday, gameSettings, priceOf, rewardOf, setGameSettings } from '../core/wallet';
 import { skillState, setLevel } from '../core/progress';
 import { clearGameData, resetAll } from '../core/storage';
 import { h } from '../ui/tap';
@@ -77,8 +77,7 @@ export function showParent(host: HTMLElement, onClose: () => void): void {
       adj.append(b);
     }
     line1.append(adj);
-    const line2 = h('div', 'parent-row', `<span>Gagné aujourd'hui : <b class="num">${earnedToday()}</b> / plafond du jour</span>`);
-    line2.append(stepper(dailyCap(), (v) => setDailyCap(v), 0, 99));
+    const line2 = h('div', 'parent-row', `<span>Gagné aujourd'hui : <b class="num">${earnedToday()}</b> pièces</span>`);
     wallet.append(line1, line2);
     panel.append(wallet);
 

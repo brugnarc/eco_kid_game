@@ -26,5 +26,5 @@ test('zone parent : appui de 3 s dans le coin', async ({ page }) => {
   await page.mouse.down();
   await expect(page.locator('.parent-panel')).toBeVisible({ timeout: 3000 });
   await page.mouse.up();
-  await expect(page.locator('.parent-panel')).toContainText('plafond du jour');
+  await expect(page.locator('.parent-panel')).toContainText('Gagné aujourd');
 });

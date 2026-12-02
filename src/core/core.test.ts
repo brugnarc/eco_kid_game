@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useBackend, load, resetAll, readGameData, writeGameData, clearGameData } from './storage';
-import { earn, pay, balance, remainingToday, setDailyCap, rewardOf, priceOf, setGameSettings, adjust } from './wallet';
+import { earn, pay, balance, rewardOf, priceOf, setGameSettings, adjust } from './wallet';
 import { SkillTracker, levelOf, UP_AFTER, DOWN_AFTER } from './progress';
 import { createRng } from './rng';
 import { pickCelebration, type Celebration } from '../mascot/celebrations/index';
@@ -19,17 +19,10 @@ describe('tirelire', () => {
     expect(balance()).toBe(1);
   });
 
-  it('respecte le plafond du jour et repart le lendemain', () => {
-    setDailyCap(3);
+  it('ne limite pas les gains du jour', () => {
     const d1 = new Date(2026, 11, 2, 10);
-    expect(earn(2, d1)).toBe(2);
-    expect(earn(2, d1)).toBe(1);
-    expect(earn(2, d1)).toBe(0);
-    expect(remainingToday(d1)).toBe(0);
-    const d2 = new Date(2026, 11, 3, 9);
-    expect(remainingToday(d2)).toBe(3);
-    expect(earn(2, d2)).toBe(2);
-    expect(balance()).toBe(5);
+    for (let i = 0; i < 20; i++) expect(earn(2, d1)).toBe(2);
+    expect(balance()).toBe(40);
   });
 
   it('les réglages parent priment sur les défauts', () => {

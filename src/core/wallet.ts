@@ -1,4 +1,4 @@
-// La tirelire : solde, gagner (avec plafond du jour), payer, réglages par jeu.
+// La tirelire : solde, gagner (sans limite par jour), payer, réglages par jeu.
 
 import { load, update, type GameSettings } from './storage';
 
@@ -11,19 +11,12 @@ export function balance(): number {
   return load().coins;
 }
 
-/** Ce qui reste gagnable aujourd'hui. */
-export function remainingToday(now: Date = new Date()): number {
-  const d = load();
-  const earned = d.day === today(now) ? d.earnedToday : 0;
-  return Math.max(0, d.settings.dailyCap - earned);
-}
-
 export function earnedToday(now: Date = new Date()): number {
   const d = load();
   return d.day === today(now) ? d.earnedToday : 0;
 }
 
-/** Ajoute jusqu'à `n` pièces sans dépasser le plafond du jour. Rend le nombre réellement gagné. */
+/** Ajoute `n` pièces (aucune limite par jour, décision de Rudy du 2 déc.). Rend le nombre gagné. */
 export function earn(n: number, now: Date = new Date()): number {
   let got = 0;
   update((d) => {
@@ -32,7 +25,7 @@ export function earn(n: number, now: Date = new Date()): number {
       d.day = t;
       d.earnedToday = 0;
     }
-    got = Math.max(0, Math.min(n, d.settings.dailyCap - d.earnedToday));
+    got = Math.max(0, n);
     d.earnedToday += got;
     d.coins += got;
   });
@@ -52,22 +45,13 @@ export function pay(n: number): boolean {
   return true;
 }
 
-/** Zone parent : ajouter (ou retirer, n < 0) des pièces, hors plafond. */
+/** Zone parent : ajouter (ou retirer, n < 0) des pièces. */
 export function adjust(n: number): number {
   return update((d) => {
     d.coins = Math.max(0, d.coins + n);
   }).coins;
 }
 
-export function dailyCap(): number {
-  return load().settings.dailyCap;
-}
-
-export function setDailyCap(n: number): void {
-  update((d) => {
-    d.settings.dailyCap = Math.max(0, Math.round(n));
-  });
-}
 
 export function gameSettings(id: string): GameSettings {
   return load().settings.games[id] ?? {};
