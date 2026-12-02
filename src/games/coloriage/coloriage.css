@@ -1,0 +1,189 @@
+/* Coloriage magique : une feuille crème, une palette de gros pots ronds. Tout vient de theme.css. */
+
+.col-wrap {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--gap);
+  padding: var(--bar-h) var(--gap) var(--gap-s) calc(var(--dragon-corner) * .6 + var(--gap));
+  background: radial-gradient(circle at 30% 20%, var(--lagoon-light), var(--lagoon) 70%);
+}
+
+.col-pick {
+  position: absolute;
+  inset: var(--bar-h) var(--gap) var(--gap) calc(var(--dragon-corner) + var(--gap));
+}
+
+.col-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.choice-face .col-svg {
+  width: 86%;
+  height: 86%;
+}
+
+.col-line,
+.col-deco {
+  fill: none;
+  stroke: var(--lagoon-ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.col-deco.is-ink { fill: var(--lagoon-ink); }
+.col-deco.is-white { fill: var(--white); }
+.col-deco.is-line { stroke-width: 2.5; }
+
+.col-base {
+  transition: fill .2s;
+}
+
+.col-zone {
+  cursor: pointer;
+}
+
+.col-blob {
+  transform-box: fill-box;
+  transform-origin: center;
+  pointer-events: none;
+}
+
+.col-spark {
+  fill: var(--white);
+  transform-box: fill-box;
+  transform-origin: center;
+  pointer-events: none;
+}
+
+.col-spark.is-sun { fill: var(--glow); }
+
+/* ---- la feuille ---- */
+.col-paper {
+  position: relative;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--gap);
+  border-radius: var(--r-l);
+  background: var(--cream);
+  border: var(--edge-w) solid var(--white);
+  box-shadow: var(--sh-card);
+  touch-action: none;
+  animation: choice-in .45s var(--spring) both;
+}
+
+.col-paper .col-svg {
+  position: absolute;
+  inset: var(--gap);
+  width: calc(100% - var(--gap) * 2);
+  height: calc(100% - var(--gap) * 2);
+}
+
+.col-paper.is-done {
+  animation: col-wiggle .9s var(--spring);
+}
+
+@keyframes col-wiggle {
+  25% { transform: rotate(-3deg) scale(1.04); }
+  50% { transform: rotate(3deg) scale(1.06); }
+  75% { transform: rotate(-1deg) scale(1.02); }
+}
+
+/* ---- la palette ---- */
+.col-palette {
+  --sw: max(var(--tap-min), calc(var(--tile) * .72));
+  align-self: center;
+  display: grid;
+  grid-template-columns: repeat(3, var(--sw));
+  grid-auto-rows: var(--sw);
+  gap: var(--gap-s);
+  touch-action: none;
+}
+
+.col-swatch {
+  border-radius: var(--r-round);
+  background:
+    radial-gradient(circle at 32% 28%, var(--shine) 0 14%, transparent 15%),
+    var(--sw-color);
+  border: var(--edge-w) solid var(--white);
+  box-shadow: 0 var(--line) 0 var(--shadow-strong);
+  transition: transform .2s var(--spring);
+  animation: choice-in .4s var(--spring) both;
+  animation-delay: calc(var(--i) * 40ms);
+}
+
+.col-swatch.is-on {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 var(--line) var(--lagoon-ink), 0 var(--lift) 0 var(--shadow-strong);
+}
+
+.col-done {
+  grid-column: span 2;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-m);
+  background: linear-gradient(160deg, var(--sun), var(--sun-deep));
+  border: var(--edge-w) solid var(--white);
+  box-shadow: var(--sh-sun);
+  font-size: calc(var(--sw) * .5);
+  visibility: hidden;
+}
+
+.col-done.is-on {
+  visibility: visible;
+  animation: choice-in .45s var(--spring) both;
+}
+
+/* ---- la galerie ---- */
+.col-gallery {
+  grid-column: 1 / -1;
+  align-self: center;
+  justify-self: center;
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 3), auto);
+  gap: var(--gap);
+}
+
+.col-frame {
+  width: min(19vw, 38vh);
+  aspect-ratio: 4 / 3;
+  padding: var(--gap-s);
+  border-radius: var(--r-s);
+  background: var(--cream);
+  border: var(--edge-w) solid var(--sun);
+  box-shadow: var(--sh-card);
+  animation: choice-in .4s var(--spring) both;
+  animation-delay: calc(var(--i) * 60ms);
+}
+
+.col-frame.is-empty {
+  background: var(--shadow);
+  border: var(--line) dashed var(--shine);
+  box-shadow: none;
+}
+
+.col-frame .col-line,
+.col-frame .col-deco { stroke-width: 4; }
+
+.col-frame.is-new {
+  border-color: var(--coral);
+  animation: col-arrive .9s var(--spring-big) both;
+  animation-delay: .3s;
+}
+
+@keyframes col-arrive {
+  from { transform: scale(2.2) rotate(-12deg); opacity: 0; }
+  to { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .col-paper.is-done, .col-frame.is-new { animation: none; }
+}

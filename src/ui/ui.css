@@ -1,0 +1,585 @@
+/* Les pièces d'interface partagées. Aucune couleur ni taille en px ici : tout vient de theme.css. */
+
+@property --p {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  height: 100dvh;
+  overflow: hidden;
+  background: radial-gradient(circle at 20% 10%, var(--lagoon-light), var(--lagoon) 60%);
+  color: var(--lagoon-ink);
+  font: var(--fw) var(--fs-m) / 1.4 var(--font);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+  background: transparent;
+  padding: 0;
+  touch-action: manipulation;
+}
+
+button:focus-visible {
+  outline: var(--line) solid var(--coral);
+  outline-offset: var(--line);
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+  padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+}
+
+/* ---------- Bouton rond (soleil) ---------- */
+.btn-sun {
+  display: grid;
+  place-items: center;
+  width: var(--round-btn);
+  height: var(--round-btn);
+  border-radius: var(--r-round);
+  background: radial-gradient(circle at 35% 30%, var(--coin-light), var(--sun) 45%, var(--sun-deep));
+  box-shadow: var(--sh-sun);
+  color: var(--sun-ink);
+  font-size: calc(var(--round-btn) * .45);
+  font-weight: var(--fw-bold);
+  transition: transform .12s;
+}
+
+.btn-sun:active {
+  transform: translateY(var(--lift));
+  box-shadow: 0 0 0 var(--sun-edge);
+}
+
+.btn-sun.is-big {
+  width: var(--go-btn);
+  height: var(--go-btn);
+  font-size: calc(var(--go-btn) * .42);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: var(--sh-sun), 0 0 0 calc(var(--go-btn) * .1) var(--bar);
+  }
+}
+
+.btn-coral {
+  min-height: var(--tap-min);
+  padding: 0 1.4em;
+  border-radius: var(--r-m);
+  background: var(--coral);
+  color: var(--white);
+  font-size: var(--fs-l);
+  font-weight: var(--fw-bold);
+  box-shadow: var(--sh-coral);
+}
+
+/* ---------- Le dragon ---------- */
+.dragon {
+  display: block;
+  width: var(--dragon-s);
+  height: auto;
+  aspect-ratio: 200 / 220;
+  max-width: 100%;
+  filter: drop-shadow(0 var(--lift) 0 var(--shadow));
+}
+
+.dragon-big {
+  width: var(--dragon-l);
+  max-height: 80vh;
+}
+
+/* ---------- Étoiles ---------- */
+.stars {
+  display: flex;
+  gap: var(--gap-s);
+  justify-content: center;
+}
+
+.star {
+  width: var(--star);
+  aspect-ratio: 1;
+}
+
+.star svg {
+  width: 100%;
+  height: 100%;
+  fill: var(--bar);
+  stroke: var(--white);
+  stroke-width: 6;
+  overflow: visible;
+  filter: drop-shadow(0 var(--line) 0 var(--shadow));
+}
+
+.star.is-on svg {
+  fill: var(--sun);
+  stroke: var(--sun-edge);
+  animation: star-pop .5s var(--spring-big);
+}
+
+@keyframes star-pop {
+  0% { transform: scale(.3) rotate(-40deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+/* ---------- Bouton retour (appui long) ---------- */
+.back-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--round-btn);
+  height: var(--round-btn);
+  border-radius: var(--r-round);
+  background: var(--bar);
+  box-shadow: var(--sh-soft);
+  font-size: calc(var(--round-btn) * .42);
+}
+
+.back-ring {
+  position: absolute;
+  inset: calc(var(--line) * -1);
+  border-radius: var(--r-round);
+  background: conic-gradient(var(--coral) calc(var(--p) * 360deg), transparent 0);
+  -webkit-mask: radial-gradient(circle, transparent 62%, var(--white) 63%);
+  mask: radial-gradient(circle, transparent 62%, var(--white) 63%);
+}
+
+.back-btn.is-holding {
+  transform: scale(1.08);
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: var(--round-btn);
+  height: var(--round-btn);
+  border-radius: var(--r-round);
+  background: var(--bar);
+  box-shadow: var(--sh-soft);
+  font-size: calc(var(--round-btn) * .45);
+}
+
+.icon-btn:active {
+  transform: translateY(var(--line));
+}
+
+/* ---------- Pièces ---------- */
+.coin {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--coin-size);
+  height: var(--coin-size);
+  border-radius: var(--r-round);
+  background: radial-gradient(circle at 35% 30%, var(--coin-light), var(--coin) 45%, var(--coin-edge));
+  box-shadow: inset 0 0 0 calc(var(--coin-size) * .08) var(--coin-edge), 0 calc(var(--coin-size) * .1) 0 var(--coin-ink);
+  color: var(--coin-edge);
+  font-size: calc(var(--coin-size) * .55);
+  line-height: 1;
+  flex: none;
+}
+
+.coin-star {
+  text-shadow: 0 calc(var(--coin-size) * -.03) 0 var(--coin-light);
+}
+
+.coin-small {
+  --coin-size: var(--coin-small);
+}
+
+.coin-fly {
+  --coin-size: var(--coin-fly);
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+
+/* ---------- Tirelire ---------- */
+.piggy {
+  display: grid;
+  justify-items: center;
+  gap: var(--gap-s);
+}
+
+.piggy-body {
+  width: var(--piggy-w);
+  filter: drop-shadow(0 var(--lift) 0 var(--shadow));
+}
+
+.piggy-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.coin-pile {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: calc(var(--gap-s) * .5);
+  max-width: var(--pile-w);
+}
+
+.coin-badge {
+  margin-left: .2em;
+  padding: 0 .5em;
+  border-radius: var(--r-s);
+  background: var(--cream);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-s);
+}
+
+/* ---------- Choisis parmi N ---------- */
+.choices {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+}
+
+.choices-grid {
+  display: grid;
+  gap: var(--gap);
+  justify-content: center;
+}
+
+.choice {
+  width: var(--cs);
+  height: var(--cs);
+  display: grid;
+  place-items: center;
+  animation: choice-in .45s var(--spring) both;
+  animation-delay: calc(var(--i) * 70ms);
+}
+
+@keyframes choice-in {
+  from { transform: scale(.2); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.choice-face {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  transition: transform .12s;
+}
+
+.choice:active .choice-face {
+  transform: scale(.94);
+}
+
+.look-card .choice-face {
+  border-radius: var(--r-m);
+  background: var(--cream);
+  border: var(--edge-w) solid var(--white);
+  box-shadow: var(--sh-card);
+}
+
+.look-bubble .choice-face {
+  border-radius: var(--r-round);
+  background:
+    radial-gradient(circle at 30% 26%, var(--white) 0 7%, transparent 8%),
+    radial-gradient(circle at 36% 32%, var(--shine) 0 20%, transparent 40%),
+    var(--tint);
+  border: var(--edge-w) solid var(--white);
+  box-shadow: 0 var(--lift) 0 var(--shadow), inset 0 calc(var(--cs) * -.06) 0 var(--shadow);
+}
+
+.look-bubble .choice:nth-child(odd) .choice-face {
+  animation: float 3s ease-in-out infinite;
+}
+
+.look-bubble .choice:nth-child(even) .choice-face {
+  animation: float 3.4s ease-in-out infinite reverse;
+}
+
+@keyframes float {
+  50% { transform: translateY(-4%); }
+}
+
+.vis-emoji {
+  font-size: calc(var(--cs) * .6);
+  line-height: 1;
+  filter: drop-shadow(0 var(--line) 0 var(--shadow));
+}
+
+.vis-text {
+  font-size: calc(var(--cs) * .58);
+  font-weight: var(--fw-bold);
+  line-height: 1;
+  color: var(--lagoon-ink);
+}
+
+.look-bubble .vis-text {
+  color: var(--white);
+  text-shadow: 0 calc(var(--cs) * .03) 0 var(--shadow-strong);
+  -webkit-text-stroke: calc(var(--cs) * .012) var(--shadow);
+}
+
+.vis-swatch {
+  width: 72%;
+  height: 72%;
+  border-radius: var(--r-round);
+  border: var(--edge-w) solid var(--white);
+  box-shadow: 0 var(--line) 0 var(--shadow);
+}
+
+.choices .choice.is-wobble .choice-face {
+  animation: wob .45s;
+}
+
+@keyframes wob {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-7deg) translateX(-3%); }
+  50% { transform: rotate(6deg) translateX(3%); }
+  75% { transform: rotate(-3deg); }
+}
+
+.choices .choice.is-glow .choice-face {
+  animation: glow 1s ease-in-out infinite;
+}
+
+@keyframes glow {
+  0%, 100% { box-shadow: 0 0 0 0 var(--glow), var(--sh-card); transform: scale(1); }
+  50% { box-shadow: 0 0 0 calc(var(--cs) * .07) var(--glow), var(--sh-card); transform: scale(1.04); }
+}
+
+.look-card .choice.is-win .choice-face {
+  background: var(--good);
+  box-shadow: var(--sh-good);
+  animation: hop .6s var(--spring);
+}
+
+@keyframes hop {
+  40% { transform: translateY(-14%) scale(1.1); }
+}
+
+.look-bubble .choice.is-win .choice-face {
+  animation: burst .45s ease-out forwards;
+}
+
+@keyframes burst {
+  0% { transform: scale(1); opacity: 1; }
+  40% { transform: scale(1.25); opacity: 1; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+
+.choice.is-dim {
+  opacity: .35;
+  transition: opacity .3s;
+}
+
+/* ---------- Écran de jeu ---------- */
+.game-screen {
+  grid-template-rows: var(--bar-h) 1fr;
+  grid-template-columns: var(--dragon-s) 1fr;
+}
+
+.game-top {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: var(--round-btn) 1fr var(--round-btn);
+  align-items: center;
+  gap: var(--gap);
+  padding: var(--gap-s) var(--gap);
+}
+
+.game-side {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: var(--gap);
+  cursor: pointer;
+}
+
+.game-stage {
+  position: relative;
+  overflow: hidden;
+  padding: var(--gap-s) var(--gap) var(--gap);
+}
+
+.game-stage.is-full {
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  padding: 0;
+}
+
+.choose-stage {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  gap: var(--gap-s);
+}
+
+.scene {
+  display: grid;
+  place-items: center;
+  --cs: var(--scene-size);
+}
+
+.scene:empty {
+  display: none;
+}
+
+.choose-area {
+  grid-row: 2;
+  min-height: 0;
+}
+
+/* ---------- Fête du dragon ---------- */
+.celebration {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 55%, var(--sun) 0 18%, var(--lagoon-light) 45%, var(--lagoon-deep));
+  overflow: hidden;
+}
+
+.celebration-spot {
+  display: grid;
+  place-items: center;
+}
+
+.celebration-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fx {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.fx-note {
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  text-shadow: 0 var(--line) 0 var(--shadow);
+}
+
+.fx-confetti {
+  width: var(--confetti-w);
+  height: var(--confetti-h);
+  border-radius: var(--line);
+}
+
+.fx-heart {
+  width: var(--heart-big);
+  aspect-ratio: 10 / 9;
+  filter: drop-shadow(0 var(--lift) 0 var(--shadow));
+}
+
+.fx-heart-small {
+  width: var(--heart-small);
+  aspect-ratio: 10 / 9;
+}
+
+/* ---------- Fin de partie : pièces dans la tirelire ---------- */
+.end-screen {
+  place-items: center;
+  align-content: center;
+  gap: var(--gap);
+  grid-template-columns: auto auto;
+  z-index: 20;
+  background: radial-gradient(circle at 50% 40%, var(--lagoon-light), var(--lagoon) 70%);
+}
+
+.end-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: calc(var(--gap) * 2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .3s;
+}
+
+.end-actions.is-on {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ---------- Petites animations communes ---------- */
+@keyframes pop-in {
+  from { transform: scale(.3); }
+  to { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-sun.is-big,
+  .look-bubble .choice-face,
+  .choice {
+    animation: none !important;
+  }
+}
+
+/* ---------- Jeux sur mesure : la barre flotte au-dessus du plateau ---------- */
+.game-top {
+  position: relative;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.game-top > * {
+  pointer-events: auto;
+}
+
+.game-stage.is-full {
+  z-index: 1;
+}
+
+.game-side.is-corner {
+  position: absolute;
+  left: var(--gap-s);
+  bottom: 0;
+  z-index: 2;
+  width: var(--dragon-corner);
+  padding-bottom: var(--gap-s);
+  pointer-events: none;
+}
+
+.game-side.is-corner .dragon {
+  width: 100%;
+}
+
+/* Mode test : les animations d'entrée des cibles sont quasi instantanées (le temps du jeu
+   est accéléré, pas les animations CSS ; une cible touchée en pleine entrée était ratée). */
+.is-test .choice { animation-duration: 1ms !important; }

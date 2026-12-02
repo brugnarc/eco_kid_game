@@ -1,0 +1,156 @@
+/* Le piano des animaux : de grosses touches en carton coloré. Couleurs et tailles : theme.css. */
+
+.pia-wrap {
+  position: absolute;
+  inset: 0;
+  padding: calc(var(--bar-h) + var(--gap-s)) var(--gap) calc(var(--gap) * 1.6) calc(var(--dragon-corner) + var(--gap));
+  display: grid;
+  background:
+    radial-gradient(circle at 50% 0, var(--lagoon-light), transparent 70%),
+    var(--lagoon);
+}
+
+.pia-keys {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--gap-s);
+  padding: var(--gap-s);
+  border-radius: var(--r-l);
+  background: linear-gradient(180deg, var(--lagoon-ink), var(--lagoon-deep));
+  box-shadow: 0 var(--lift) 0 var(--shadow-strong);
+  touch-action: none;
+}
+
+.pia-key {
+  position: relative;
+  min-width: var(--tap-min);
+  display: grid;
+  animation: choice-in .45s var(--spring) both;
+  animation-delay: calc(var(--i) * 60ms);
+}
+
+.pia-face {
+  display: grid;
+  place-items: end center;
+  padding-bottom: 18%;
+  border-radius: var(--r-s) var(--r-s) var(--r-m) var(--r-m);
+  background:
+    linear-gradient(180deg, var(--shine), transparent 30%),
+    var(--key);
+  border: var(--edge-w) solid var(--white);
+  box-shadow: 0 var(--lift) 0 var(--shadow-strong), inset 0 calc(var(--lift) * -2) 0 var(--shadow);
+  transition: transform .08s;
+}
+
+.pia-key.is-down .pia-face {
+  animation: pia-press .35s;
+}
+
+@keyframes pia-press {
+  0% { transform: translateY(0); }
+  20% { transform: translateY(var(--lift)) scaleY(.97); box-shadow: 0 0 0 var(--shadow-strong), inset 0 calc(var(--lift) * -1) 0 var(--shadow); }
+  100% { transform: translateY(0); }
+}
+
+.pia-animal,
+.pia-note {
+  font-size: min(9vw, 13vh);
+  line-height: 1;
+  filter: drop-shadow(0 var(--line) 0 var(--shadow));
+}
+
+.pia-note {
+  display: none;
+  color: var(--white);
+  font-weight: var(--fw-bold);
+}
+
+.pia-wrap[data-mode="notes"] .pia-animal { display: none; }
+.pia-wrap[data-mode="notes"] .pia-note { display: block; }
+
+.pia-key.is-down .pia-animal,
+.pia-key.is-down .pia-note {
+  animation: pia-hop .45s var(--spring);
+}
+
+@keyframes pia-hop {
+  40% { transform: translateY(-30%) scale(1.15) rotate(-6deg); }
+}
+
+.pia-fly {
+  position: absolute;
+  left: 50%;
+  top: 20%;
+  z-index: 2;
+  font-size: min(7vw, 10vh);
+  color: var(--white);
+  pointer-events: none;
+  animation: pia-fly 1s ease-out forwards;
+}
+
+@keyframes pia-fly {
+  from { transform: translate(-50%, 0) scale(.6); opacity: 1; }
+  to { transform: translate(calc(-50% + var(--dx) * 1%), -160%) scale(1.2); opacity: 0; }
+}
+
+.pia-toggle {
+  position: absolute;
+  top: var(--gap-s);
+  left: 50%;
+  z-index: 4;
+  width: max(var(--tap-min), var(--round-btn));
+  height: max(var(--tap-min), var(--round-btn));
+  transform: translateX(-50%);
+}
+
+.pia-toggle-face {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--r-round);
+  background: linear-gradient(160deg, var(--sun), var(--sun-deep));
+  border: var(--edge-w) solid var(--white);
+  box-shadow: var(--sh-sun);
+  font-size: calc(var(--round-btn) * .5);
+}
+
+.pia-toggle:active .pia-toggle-face {
+  transform: translateY(var(--line));
+}
+
+.pia-timer {
+  position: absolute;
+  left: calc(var(--dragon-corner) + var(--gap) * 2);
+  right: calc(var(--gap) * 2);
+  bottom: calc(var(--gap) * .5);
+  height: var(--gap-s);
+  border-radius: var(--r-s);
+  background: var(--shadow);
+  overflow: hidden;
+}
+
+.pia-timer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--sun);
+  transform-origin: left;
+  animation: pia-time var(--d) linear forwards;
+}
+
+@keyframes pia-time {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.pia-wrap.is-end .pia-face {
+  animation: pia-hop .6s var(--spring);
+  animation-delay: calc(var(--i) * 80ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pia-fly, .pia-key.is-down .pia-face, .pia-key.is-down .pia-animal { animation: none; }
+}

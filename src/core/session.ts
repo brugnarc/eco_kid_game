@@ -1,0 +1,285 @@
+// Le moteur de partie. Pour tous les jeux :
+//   écran (retour protégé, étoiles, haut-parleur, petit dragon) → manches → fin.
+// Jeu « choisis parmi N » : 5 manches. Erreur = l'objet tremble, le dragon fait « hmm » ;
+// après 2 erreurs la bonne réponse brille. Fin = fête du dragon puis pièces qui tombent une à
+// une dans la tirelire en comptant.
+// Jeu sur mesure : il reçoit un GameContext et appelle ctx.finish() pour la même fin.
+
+import type { ChooseGame, CustomGame, GameContext, GameModule, Round } from './types';
+import { maxLevel } from './types';
+import { createRng, type Rng } from './rng';
+import { SkillTracker } from './progress';
+import * as voice from './voice';
+import * as sound from './sound';
+import { wait, dur } from './time';
+import { earn, rewardOf, balance } from './wallet';
+import { Dragon } from '../mascot/dragon';
+import { cheer, ponder } from '../mascot/reactions';
+import { playCelebration } from '../mascot/celebrations/index';
+import { createChoices, renderVisual } from '../ui/choices';
+import { createStars, type Stars } from '../ui/stars';
+import { createBackButton } from '../ui/back-button';
+import { createPiggy, flyCoin } from '../ui/piggy';
+import { h, onTap } from '../ui/tap';
+
+export const ROUNDS = 5;
+
+export interface SessionOptions {
+  /** Retour à l'accueil (bouton retour ou fin). */
+  onExit: () => void;
+  /** Rejouer (bouton ↻ de fin de partie). */
+  onReplay?: () => void;
+  seed?: number;
+  /** Mode test : la bonne réponse est exposée dans le DOM (data-answer). */
+  test?: boolean;
+  /** Forcer un numéro de fête (captures). */
+  celebrate?: string;
+}
+
+const PRAISES = ['Bravo !', 'Super !', 'Oui !', 'Bien joué !', 'Génial !'];
+
+export function runGame(game: GameModule, host: HTMLElement, opts: SessionOptions): () => void {
+  const rng: Rng = createRng(opts.seed ?? Date.now());
+  const tracker = new SkillTracker(game.skill?.id ?? game.id, maxLevel(game));
+  let over = false;
+  let cleanupGame: void | (() => void);
+
+  const screen = h('div', 'screen game-screen');
+  screen.dataset.game = game.id;
+  const top = h('div', 'game-top');
+  const side = h('div', 'game-side');
+  const stage = h('div', 'game-stage');
+  const stars: Stars = createStars(game.type === 'choose' ? ROUNDS : 0);
+  const speaker = h('button', 'icon-btn', '🔊');
+  speaker.type = 'button';
+  speaker.setAttribute('aria-label', 'Répéter la consigne');
+  const dragon = new Dragon();
+  side.append(dragon.el);
+  top.append(createBackButton(() => exit()), stars.el, speaker);
+  screen.append(top, side, stage);
+  host.append(screen);
+
+  let prompt = '';
+  let promptAnimal: string | undefined;
+  const repeatPrompt = () => {
+    if (over) return;
+    if (promptAnimal) sound.animal(promptAnimal);
+    if (prompt) void voice.say(prompt);
+    dragon.point('right');
+    setTimeout(() => !over && dragon.idle(), dur(1400));
+  };
+  onTap(speaker, repeatPrompt);
+  onTap(side, repeatPrompt);
+
+  function exit(): void {
+    if (over) return;
+    over = true;
+    voice.stop();
+    if (typeof cleanupGame === 'function') cleanupGame();
+    dragon.destroy();
+    screen.remove();
+    opts.onExit();
+  }
+
+  async function finish(): Promise<void> {
+    if (over) return;
+    over = true;
+    if (typeof cleanupGame === 'function') cleanupGame();
+    if (game.kind === 'earn') {
+      void voice.say(rng.pick(['Bravo Arthur !', 'Tu as gagné !', 'Bravo, tu as réussi !']));
+      sound.play('bravo');
+      await wait(600);
+      await playCelebration(rng, opts.celebrate);
+      await endEarn();
+    } else {
+      sound.play('bravo');
+      void voice.say("C'était super !");
+      await dragon.happy();
+      await wait(600);
+      endScreen(false).showActions();
+    }
+  }
+
+  /** Les pièces gagnées tombent une à une dans la tirelire, en comptant. */
+  async function endEarn(): Promise<void> {
+    const before = balance();
+    const got = earn(rewardOf(game.id, game.reward));
+    const end = endScreen(true);
+    end.piggy.setCoins(before);
+    await wait(500);
+    if (got === 0) {
+      await voice.say("Bravo ! Les pièces, c'est fini pour aujourd'hui !");
+    } else {
+      await voice.say(got > 1 ? `Tu as gagné ${got} pièces !` : 'Tu as gagné une pièce !');
+      let shown = before;
+      await voice.count(got, () => {
+        const r = end.el.getBoundingClientRect();
+        void flyCoin({ x: r.left + r.width / 2, y: r.top - 20 }, end.piggy.slot(), 700, 0.1).then(() => {
+          shown++;
+          sound.play('coin');
+          end.piggy.setCoins(shown);
+          end.piggy.bump();
+        });
+      }, 1000);
+      await wait(800);
+    }
+    end.showActions();
+  }
+
+  function endScreen(withPiggy: boolean) {
+    stage.textContent = '';
+    const el = h('div', 'screen end-screen');
+    el.dataset.end = game.kind;
+    const piggy = createPiggy();
+    piggy.setCoins(balance());
+    const bigDragon = new Dragon('dragon');
+    el.append(bigDragon.el);
+    if (withPiggy) el.append(piggy.el);
+    const actions = h('div', 'end-actions');
+    const home = h('button', 'btn-sun', '🏠');
+    home.setAttribute('aria-label', "Retour à l'accueil");
+    home.dataset.action = 'home';
+    actions.append(home);
+    if (game.kind === 'earn' && opts.onReplay) {
+      const again = h('button', 'btn-sun', '↻');
+      again.setAttribute('aria-label', 'Rejouer');
+      again.dataset.action = 'replay';
+      actions.prepend(again);
+      onTap(again, () => {
+        bigDragon.destroy();
+        dragon.destroy();
+        screen.remove();
+        opts.onReplay!();
+      });
+    }
+    onTap(home, () => {
+      bigDragon.destroy();
+      dragon.destroy();
+      screen.remove();
+      opts.onExit();
+    });
+    el.append(actions);
+    screen.append(el);
+    return {
+      el,
+      piggy,
+      showActions() {
+        actions.classList.add('is-on');
+        void bigDragon.happy();
+      },
+    };
+  }
+
+  if (game.type === 'choose') {
+    void playChoose(game);
+  } else {
+    stage.classList.add('is-full');
+    side.hidden = true;
+    stars.el.hidden = true;
+    cleanupGame = startCustom(game);
+  }
+
+  async function playChoose(g: ChooseGame): Promise<void> {
+    const wrap = h('div', 'choose-stage');
+    const scene = h('div', 'scene');
+    const area = h('div', 'choose-area');
+    area.style.height = '100%';
+    wrap.append(scene, area);
+    stage.append(wrap);
+    let previous: Round | undefined;
+    await wait(300);
+    for (let i = 0; i < ROUNDS && !over; i++) {
+      const round = g.makeRound(tracker.level, rng, previous);
+      previous = round;
+      await playRound(g, round, scene, area);
+      if (over) return;
+      stars.fill();
+      await wait(300);
+    }
+    if (!over) await finish();
+  }
+
+  function playRound(g: ChooseGame, round: Round, scene: HTMLElement, area: HTMLElement): Promise<void> {
+    return new Promise((resolve) => {
+      scene.textContent = '';
+      if (round.scene) {
+        const s = h('div', 'scene-face');
+        renderVisual(s, round.scene);
+        scene.append(s);
+      }
+      area.textContent = '';
+      let errors = 0;
+      const answerName = round.choices.find((c) => c.id === round.answer)?.name ?? round.answer;
+      const board = createChoices(round.choices, g.look ?? 'card', (id) => {
+        if (over) return;
+        if (id === round.answer) {
+          board.setEnabled(false);
+          board.win(id);
+          sound.play(g.look === 'bubble' ? 'pop' : 'bravo');
+          void cheer(dragon);
+          if (errors === 0) tracker.success(answerName);
+          void voice.say(`${rng.pick(PRAISES)} ${round.praise ?? ''}`.trim());
+          setTimeout(() => {
+            board.destroy();
+            board.el.remove();
+            resolve();
+          }, dur(1500));
+        } else {
+          errors++;
+          tracker.error(answerName);
+          board.wobble(id);
+          sound.play('wobble');
+          void ponder(dragon);
+          if (errors >= 2) board.glow(round.answer);
+          setTimeout(() => {
+            if (!over) void voice.say(round.prompt);
+          }, dur(700));
+        }
+      });
+      if (opts.test) board.el.dataset.answer = round.answer;
+      area.append(board.el);
+      prompt = round.prompt;
+      promptAnimal = round.promptAnimal;
+      setTimeout(async () => {
+        if (over) return;
+        if (round.promptAnimal) {
+          sound.animal(round.promptAnimal);
+          await wait(1600);
+        }
+        if (!over) void voice.say(round.prompt);
+        dragon.point('right');
+        setTimeout(() => !over && dragon.idle(), dur(1400));
+      }, dur(250));
+    });
+  }
+
+  function startCustom(g: CustomGame): void | (() => void) {
+    const ctx: GameContext = {
+      stage,
+      level: tracker.level,
+      rng,
+      voice,
+      sound,
+      dragon,
+      setStars(total) {
+        stars.setTotal(total);
+        stars.el.hidden = total === 0;
+      },
+      roundWon() {
+        stars.fill();
+      },
+      success: (item) => tracker.success(item),
+      error: (item) => tracker.error(item),
+      finish: () => void finish(),
+      get over() {
+        return over;
+      },
+    };
+    // le dragon reste visible dans un coin pour les jeux sur mesure
+    side.hidden = false;
+    side.classList.add('is-corner');
+    return g.start(ctx);
+  }
+
+  return exit;
+}

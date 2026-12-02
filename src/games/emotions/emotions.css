@@ -1,0 +1,135 @@
+/* Les visages des émotions : couleurs de theme.css, chaque pièce animée par transform. */
+
+.em-face {
+  width: 88%;
+  height: 88%;
+  overflow: visible;
+}
+
+.em-face * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.em-skin {
+  fill: var(--sun);
+  stroke: var(--sun-edge);
+  stroke-width: 3;
+}
+
+.em-colere .em-skin {
+  fill: var(--c-orange);
+  stroke: var(--coral-edge);
+}
+
+.em-peur .em-skin {
+  fill: var(--coin-light);
+}
+
+.em-ink {
+  fill: var(--lagoon-ink);
+}
+
+.em-white {
+  fill: var(--white);
+  stroke: var(--lagoon-ink);
+  stroke-width: 3;
+}
+
+.em-line {
+  fill: none;
+  stroke: var(--lagoon-ink);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.em-thick {
+  stroke-width: 6;
+}
+
+.em-mouth {
+  fill: var(--coral-edge);
+  stroke: var(--lagoon-ink);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.em-tongue {
+  fill: var(--pig);
+}
+
+.em-cheek {
+  fill: var(--pig);
+  opacity: .7;
+}
+
+.em-tear,
+.em-sweat {
+  fill: var(--c-bleu);
+  stroke: var(--white);
+  stroke-width: 1.5;
+}
+
+.em-puff {
+  fill: none;
+  stroke: var(--white);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.em-zzz text {
+  fill: var(--c-bleu);
+  font-family: var(--font);
+  font-weight: var(--fw-bold);
+}
+
+/* ---- les pièces bougent : chaque émotion se lit aussi au mouvement ---- */
+.em-content .em-head { animation: em-bounce 1.2s ease-in-out infinite; transform-origin: 50% 100%; }
+.em-content .em-eyes { animation: em-squint 1.2s ease-in-out infinite; }
+.em-triste .em-tear { animation: em-tear 1.8s ease-in infinite; }
+.em-triste .em-head { animation: em-droop 3s ease-in-out infinite; }
+.em-colere .em-head { animation: em-shake .5s ease-in-out infinite; }
+.em-colere .em-steam { animation: em-steam 1s ease-out infinite; }
+.em-surpris .em-brow { animation: em-brow 1.4s ease-in-out infinite; }
+.em-surpris .em-o { animation: em-o 1.4s ease-in-out infinite; }
+.em-peur .em-head { animation: em-tremble .18s linear infinite; }
+.em-peur .em-sweat { animation: em-tear 2.2s ease-in infinite; }
+.em-fatigue .em-head { animation: em-nod 3s ease-in-out infinite; }
+.em-fatigue .em-zzz { animation: em-zzz 2.4s ease-out infinite; }
+.em-fatigue .em-yawn { animation: em-yawn 3s ease-in-out infinite; }
+
+@keyframes em-bounce { 50% { transform: translateY(-5%) scale(1.03, .97); } }
+@keyframes em-squint { 50% { transform: scaleY(.75); } }
+@keyframes em-tear {
+  0% { transform: translateY(0) scale(.4); opacity: 0; }
+  20% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(180%); opacity: 0; }
+}
+@keyframes em-droop { 50% { transform: rotate(-4deg) translateY(2%); } }
+@keyframes em-shake {
+  25% { transform: translateX(-2.5%) rotate(-2deg); }
+  75% { transform: translateX(2.5%) rotate(2deg); }
+}
+@keyframes em-steam {
+  0% { transform: translateY(20%); opacity: 0; }
+  40% { opacity: 1; }
+  100% { transform: translateY(-40%); opacity: 0; }
+}
+@keyframes em-brow { 40%, 60% { transform: translateY(-25%); } }
+@keyframes em-o { 40%, 60% { transform: scale(1.2); } }
+@keyframes em-tremble {
+  25% { transform: translateX(-1.2%); }
+  75% { transform: translateX(1.2%); }
+}
+@keyframes em-nod { 50% { transform: rotate(8deg) translateY(3%); } }
+@keyframes em-zzz {
+  0% { transform: translate(0, 30%) scale(.6); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translate(15%, -30%) scale(1.1); opacity: 0; }
+}
+@keyframes em-yawn { 40%, 60% { transform: scaleY(1.35); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .em-face * { animation: none !important; }
+}

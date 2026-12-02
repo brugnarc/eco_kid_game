@@ -1,0 +1,150 @@
+# Les jeux d'Arthur — brainstorm (2 déc. 2026)
+
+Arthur, 2 ans et demi bientôt 3. Mini-jeux éducatifs qui rapportent des **dollarinos**,
+dépensés dans des jeux « plaisir » (marble race…). Téléphone + tablette, page web.
+Statut : brainstorm, rien de lancé. Gros lot prévu après le reset de 14 h.
+
+## Contraintes d'un enfant de 2-3 ans (elles décident de tout)
+
+- **Il ne lit pas** : toute consigne est dite à voix haute, rejouable en touchant un
+  haut-parleur ou le personnage. Aucun texte nécessaire pour jouer.
+- **Toucher simple** : des taps sur de grosses cibles (≥ 2 cm). Le glisser-déposer est
+  difficile à cet âge — le réserver aux jeux « niveau 2 ». Pas d'appui long, pas de multitouch.
+  Ignorer les touches parasites (paume posée sur l'écran).
+- **Pas d'échec** : mauvaise réponse → l'objet tremble gentiment, aucune pénalité, aucun
+  son négatif. Après 2 erreurs la bonne réponse brille (apprentissage sans erreur).
+- **Parties courtes** : 5 manches ≈ 1-2 min, puis récompense. Fin visible (5 étoiles qui se
+  remplissent).
+- **Ne pas sortir par accident** : plein écran, bouton retour protégé ; zone parent derrière
+  un appui de 3 s dans un coin (réglages, plafond du jour, progrès).
+- Personnage et monnaie à nous (pas de personnages Bluey). NB : dans Bluey c'est
+  « dollarbucks » — « dollarinos » est très bien, c'est le vôtre.
+
+## La monnaie
+
+- Une **tirelire** visible sur l'écran d'accueil ; les pièces tombent dedans avec un son.
+- Proposition de taux : 1 jeu éducatif terminé (5 manches) = 2 dollarinos ; 1 course de
+  billes = 1 dollarino. La partie plaisir a une fin naturelle (une course = une pièce).
+- Payer = **compter les pièces** une à une à voix haute (« un, deux… ») : la dépense est
+  elle-même un exercice de comptage.
+- Plafond quotidien réglable côté parent (ex. 10 pièces / jour).
+
+## Jeux éducatifs (par ordre de difficulté)
+
+Chiffres et quantités
+1. **Nourris l'animal** — « La girafe veut 3 pommes ! » Il touche les pommes une par une,
+   chacune comptée à voix haute, la girafe mange. Correspondance terme à terme. *Le meilleur
+   pour apprendre à compter.*
+2. **Combien ?** — 1 à 3 objets puis 1 à 5, choisir entre 2 réponses (en points, puis en
+   chiffres). Reconnaître une petite quantité d'un coup d'œil.
+3. **Éclate le chiffre** — « Où est le 4 ? » des bulles avec des chiffres, toucher la bonne.
+4. **Le plus grand tas** — quel panier a le plus de bonbons ?
+5. Plus tard : relier chiffre et quantité, suite 1-2-3-? (le train des wagons).
+
+Lettres et mots
+6. **La lettre d'Arthur** — commencer par A, puis les lettres de son prénom. « Où est le A ? »
+7. **Qui fait ce bruit ?** — cri d'animal → toucher l'animal (écoute, vocabulaire).
+8. Plus tard : premier son d'un mot (« Ballon commence par B »), prénom à reconstituer.
+
+Autour
+9. **Range les couleurs** — l'objet rouge va dans la boîte rouge (tap sur la boîte).
+10. **Suite de motifs** — rouge, bleu, rouge, … ? (pré-maths).
+11. Puzzles de 2 à 4 pièces, grand / petit, formes.
+
+Le **memory** peut être côté éducatif (mémoire) ou côté plaisir — à décider.
+
+## Jeux plaisir (payants)
+
+Marble race (existant), memory (existant ?), éclater des bulles / feu d'artifice, piano
+d'animaux, construire son circuit de billes, lavage de voiture, la tirelire elle-même
+(faire pleuvoir ses pièces).
+
+## Difficulté adaptative + suivi parent
+
+- Chaque compétence (chiffres 1-3, 1-5, reconnaissance de chaque chiffre, chaque lettre) a
+  son niveau ; il monte après ~5 réussites d'affilée, redescend après des erreurs répétées.
+  Arthur ne voit rien, il ne fait que jouer.
+- Page parent : ce qu'il sait (ex. « reconnaît 1, 2, 3, 5 ; hésite sur 4 et 7 »).
+
+## Technique
+
+- **Un seul site statique**, installable sur l'écran d'accueil (PWA) : plein écran, hors
+  ligne, sans application à publier. Hébergé sur GitHub Pages (HTTPS requis pour l'installation).
+- Portefeuille et progrès en `localStorage` (par appareil ; synchro entre téléphone et
+  tablette = plus tard, si besoin).
+- Mise en page qui s'adapte : téléphone en paysage, tablette plus aérée.
+- **Chaque jeu est un module** déclaré dans une liste (nom, icône, éducatif ou plaisir,
+  prix/gain) : ajouter un jeu = ajouter un fichier, sans toucher au reste.
+- Voix : pack de phrases enregistrées (chiffres 1-10, lettres, « Bravo Arthur ! ») —
+  ElevenLabs, ou la voix d'un parent. La synthèse vocale du navigateur en secours.
+
+## Décisions ouvertes
+
+Tranché le 2 déc. :
+- Hébergement : à mon choix → GitHub Pages en PWA, données en localStorage.
+- Voix : celle du téléphone (speechSynthesis fr-FR).
+- Cris d'animaux : ElevenLabs, un cri par consigne (script audio de Hameau réutilisé).
+- Memory : « un jeu qui rapporte des pièces » → classé côté gain (à confirmer, la phrase
+  était ambiguë).
+- Premier lot : beaucoup plus ambitieux, plein de jeux. Propositions à valider une par une
+  dans `propositions.html` (choix pré-réglés sur ma recommandation, export par copier-coller).
+
+### Retour de Rudy sur `propositions.html` (2 déc.)
+
+Tout selon mes recommandations (colonne « reco » de la page), sauf :
+- **S5 mascotte : un dragon.**
+- **E8 lettres** : en plus d'ARTHUR, les mots **PAPA** et **MAMAN**.
+- **E12 émotions** : passe dans le premier lot.
+- **E15 couleurs** : il en connaît beaucoup, toutes les exploiter (progressivement) :
+  rouge, bleu, jaune, vert, marron, violet, rose, orange, noir, blanc.
+- **P7 aquarium** : reste « plus tard », mais l'idée à garder : il **achète des poissons**
+  avec ses pièces pour son aquarium, puis s'en occupe (nourrir…). Objectif à long terme.
+
+### Animations de fête en fin de partie (demande du 2 déc.)
+
+Arthur adore, dans un autre jeu, la petite animation rigolote de fin de partie (une taupe
+qui joue de la guitare, lui fait un bisou…). « Ça compte beaucoup. »
+- À chaque partie réussie (5 manches), **le dragon fait un petit numéro** de 3-5 s, tiré au
+  hasard sans répéter le précédent : joue de la guitare, envoie un bisou, danse, jongle avec
+  des pièces, éternue un feu d'artifice, fait une roulade, souffle des bulles en forme de
+  cœur, tape du tambour, fait coucou caché derrière l'écran, s'envole en tournoyant.
+- Animé **par pièces** (tête, ailes, bras, queue bougés par le code), pas d'images en suite.
+- Une banque d'environ 10 numéros pour le premier lot ; en ajouter = ajouter une entrée.
+- Petite réaction aussi à chaque bonne réponse (saut, clin d'œil), le grand numéro reste
+  réservé à la fin de partie.
+
+## Frictions
+
+- Les deux jeux d'hier (memory, marble race) sont introuvables sous `C:\dev` : demander
+  où ils sont (artefact claude.ai ? autre machine ?) avant de les intégrer au hub.
+- (2 déc.) Projet déplacé de `C:\dev\projects\arthur` vers `C:\dev\eco_kid_game` (dossier
+  créé par Rudy). Les deux jeux d'origine y sont, copiés sans espaces dans `references/`
+  (un nom avec espace n'est pas un lien tapable).
+- (lot 01) Un module qui exporte une fonction nommée `then` devient « thenable » : tout
+  `await import()` de ce module pend sans erreur (vitest bloqué 90 s). Corrigé (`sayNext`),
+  règle ajoutée dans `AGENTS.md`.
+- (lot 01) `npm test` dure 12-14 s sur la machine partagée chargée, au-dessus de la cible
+  de 10 s : les tests eux-mêmes font 1 à 5 s, le reste est le démarrage de Chromium et de
+  Vite. Pas réglable dans le dépôt ; à remesurer machine calme.
+- (lot 01) `npx` coûte 1 à 2 s par appel sur cette machine : les scripts appellent
+  `node node_modules/...` directement.
+- `python` dans Git Bash tombe sur l'alias du Microsoft Store : utiliser `py` ou
+  `C:\Users\brugn\AppData\Local\Programs\Python\Python312\python.exe` (utile pour le
+  script de sons ElevenLabs).
+
+## Avancement
+
+- 2 déc. : lot 01 (socle, dragon orange, accueil, tirelire, zone parent, eclate-chiffre,
+  memory, billes) livré sur `main` (`ce35c03`), captures dans `docs/captures/lot01/`.
+- 2 déc. : lots 02, 03, 04, 05, 07 lancés en parallèle (worktrees) ; lot 06 (piano,
+  coloriage, lavage, autocollants) lancé dès qu'une place se libère. Ensuite : fusion,
+  dépôt GitHub public + Pages.
+- Décision : cible de 10 s de `npm test` gardée (12-14 s mesurés sur machine chargée).
+- 2 déc. : lots 02, 03, 04, 05, 07 fusionnés sur `main` (25 jeux + 10 numéros du dragon).
+  Reste : lot 06, puis un petit lot socle (`Round.onWin`, `ctx.setPrompt`, variables de
+  thème ciel/feu, `tools/captures.mjs` générique et séquentiel), puis mise en ligne.
+- Friction ouverte : les fumées Playwright échouent au hasard sous forte charge (une
+  manche « ratée » alors que le toucher tombe sur la bonne cible ; 0 échec sur 35 à vide,
+  plusieurs en pleine charge). Mesures prises : temps de test ×5 au lieu de ×20, attente
+  10 s, 1 nouvel essai, 3 workers. Pas de cause trouvée dans le jeu : à rejouer sur PC
+  calme avant de conclure.

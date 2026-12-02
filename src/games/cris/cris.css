@@ -1,0 +1,53 @@
+/* Qui fait ce bruit ? Le gros haut-parleur jaune soleil et ses ondes. */
+
+.cr-speaker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--scene-size);
+  height: var(--scene-size);
+  border-radius: var(--r-round);
+  background: var(--sun);
+  border: var(--edge-w) solid var(--white);
+  box-shadow: var(--sh-sun);
+  transition: transform .12s;
+}
+
+.cr-speaker:active {
+  transform: translateY(var(--line)) scale(.95);
+}
+
+.cr-icon {
+  font-size: calc(var(--scene-size) * .5);
+  line-height: 1;
+}
+
+.cr-wave {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-round);
+  border: var(--edge-w) solid var(--sun);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cr-speaker.is-on .cr-wave {
+  animation: cr-wave .8s ease-out 2;
+}
+
+.cr-speaker.is-on .cr-wave + .cr-wave {
+  animation-delay: .4s;
+}
+
+.cr-speaker.is-on .cr-icon {
+  animation: cr-shake .2s ease-in-out 6;
+}
+
+@keyframes cr-wave {
+  0% { transform: scale(1); opacity: .9; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+
+@keyframes cr-shake {
+  50% { transform: scale(1.12) rotate(-6deg); }
+}

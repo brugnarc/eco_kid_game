@@ -1,0 +1,26 @@
+/* Les ombres : l'objet en couleur au-dessus, des silhouettes noires dessous. */
+
+[data-game="ombres"] .scene-face {
+  animation: ombre-bob 1.8s ease-in-out infinite;
+}
+
+@keyframes ombre-bob {
+  50% { transform: translateY(-6%) rotate(-4deg); }
+}
+
+[data-game="ombres"] .ombre-emoji {
+  font-size: calc(var(--cs) * .62);
+  line-height: 1;
+  filter: brightness(0) opacity(.82);
+  transition: filter .5s ease-out;
+}
+
+/* réussite : l'ombre reprend ses couleurs */
+[data-game="ombres"] .choice.is-win .ombre-emoji {
+  filter: drop-shadow(0 var(--line) 0 var(--shadow));
+}
+
+/* l'objet un peu plus grand que la scène par défaut : c'est lui qu'on compare */
+[data-game="ombres"] .scene {
+  --cs: calc(var(--scene-size) * 1.2);
+}

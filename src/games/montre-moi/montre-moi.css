@@ -1,0 +1,130 @@
+/* Montre-moi : la zone de jeu sous la barre, à droite du dragon, et le grand visage. */
+
+.mm-wrap {
+  position: absolute;
+  inset: var(--bar-h) var(--gap) var(--gap) var(--dragon-corner);
+  display: grid;
+  place-items: center;
+}
+
+.mm-wrap > .choices {
+  width: 100%;
+  height: 100%;
+}
+
+.mm-face-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  animation: choice-in .45s var(--spring) both;
+}
+
+/* le SVG remplit la zone et garde ses proportions (preserveAspectRatio par défaut) */
+.mm-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.mm-face * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.mm-skin {
+  fill: var(--sun);
+  stroke: var(--sun-edge);
+  stroke-width: 4;
+}
+
+.mm-inner {
+  fill: var(--sun-deep);
+}
+
+.mm-hair {
+  fill: var(--c-marron);
+}
+
+.mm-cheek {
+  fill: var(--pig);
+  opacity: .6;
+}
+
+.mm-white {
+  fill: var(--white);
+  stroke: var(--lagoon-ink);
+  stroke-width: 3;
+}
+
+.mm-pupil {
+  fill: var(--lagoon-ink);
+}
+
+.mm-glint {
+  fill: var(--white);
+}
+
+.mm-nose-ball {
+  fill: var(--coral);
+  stroke: var(--coral-edge);
+  stroke-width: 3;
+}
+
+.mm-lips {
+  fill: var(--coral-edge);
+  stroke: var(--lagoon-ink);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.mm-hit {
+  fill: transparent;
+  pointer-events: all;
+}
+
+/* sur la peau jaune, l'indice doit trancher : halo blanc cerné de corail */
+.mm-halo {
+  fill: var(--white);
+  stroke: var(--coral);
+  stroke-width: 5;
+  opacity: 0;
+}
+
+/* ---- réactions : tremblement doux, brillance (indice), réussite ---- */
+.mm-part.is-wobble > :not(.mm-hit, .mm-halo) {
+  animation: wob .45s;
+}
+
+.mm-part.is-glow .mm-halo {
+  animation: mm-glow 1s ease-in-out infinite;
+}
+
+.mm-part.is-win .mm-halo {
+  fill: var(--good-edge);
+  animation: mm-flash .9s ease-out;
+}
+
+.mm-part.is-win .mm-eye { animation: mm-blink .5s ease-in-out 2; }
+.mm-part.is-win .mm-nose { animation: mm-boing .7s var(--spring-big); }
+.mm-part.is-win .mm-mouth { animation: mm-smile .8s var(--spring); }
+.mm-part.is-win .mm-ear-l { animation: mm-wiggle-l .3s ease-in-out 3; }
+.mm-part.is-win .mm-ear-r { animation: mm-wiggle-r .3s ease-in-out 3; }
+
+@keyframes mm-glow {
+  0%, 100% { opacity: .6; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+
+@keyframes mm-flash {
+  0% { opacity: .9; transform: scale(.8); }
+  100% { opacity: 0; transform: scale(1.4); }
+}
+
+@keyframes mm-blink { 50% { transform: scaleY(.1); } }
+@keyframes mm-boing { 40% { transform: scale(1.5); } }
+@keyframes mm-smile { 50% { transform: scale(1.3, 1.5); } }
+@keyframes mm-wiggle-l { 50% { transform: rotate(-18deg) translateX(-8%); } }
+@keyframes mm-wiggle-r { 50% { transform: rotate(18deg) translateX(8%); } }

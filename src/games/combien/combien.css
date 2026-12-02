@@ -1,0 +1,39 @@
+/* Combien ? : le plateau d'objets à compter et les faces de dé. Variables de theme.css seulement. */
+
+.cb-tray {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--gap) * 1.4);
+  padding: var(--gap-s) calc(var(--gap) * 1.6);
+  border-radius: var(--r-l);
+  background: var(--cream);
+  border: var(--edge-w) solid var(--white);
+  box-shadow: var(--sh-card);
+}
+
+.cb-thing {
+  font-size: clamp(2.4rem, 15vmin, 6.5rem);
+  line-height: 1.1;
+  filter: drop-shadow(0 var(--line) 0 var(--shadow));
+  animation: cb-drop .5s var(--spring-big) both;
+  animation-delay: calc(var(--i) * 120ms);
+}
+
+@keyframes cb-drop {
+  0% { transform: translateY(-60%) scale(.4); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+
+.cb-dice {
+  display: grid;
+  place-items: center;
+  width: 78%;
+  height: 78%;
+}
+
+.cb-dice svg {
+  width: 100%;
+  height: 100%;
+  fill: var(--lagoon-ink);
+}

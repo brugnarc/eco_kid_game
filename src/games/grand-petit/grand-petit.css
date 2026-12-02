@@ -1,0 +1,37 @@
+/* Grand et petit : chaque animal debout sur un petit sol, mis à l'échelle --k. */
+
+[data-game="grand-petit"] .gp-cell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 14%;
+}
+
+[data-game="grand-petit"] .gp-ground {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 10%;
+  height: 9%;
+  border-radius: var(--r-round);
+  background: var(--cream-edge);
+}
+
+[data-game="grand-petit"] .gp-animal {
+  position: relative;
+  font-size: calc(var(--cs) * .66 * var(--k));
+  line-height: 1;
+  filter: drop-shadow(0 var(--line) 0 var(--shadow));
+  transform-origin: 50% 100%;
+}
+
+[data-game="grand-petit"] .choice.is-win .gp-animal {
+  animation: gp-jump .7s var(--spring);
+}
+
+@keyframes gp-jump {
+  40% { transform: translateY(-18%) scale(1.08, .94); }
+}

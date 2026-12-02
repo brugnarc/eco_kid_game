@@ -1,0 +1,72 @@
+/* Les motifs : une rangée de cases crème qui arrivent une à une, la dernière est « ? ». */
+
+[data-game="motifs"] .motif-row {
+  --t: min(var(--scene-size) * .72, 64vw / var(--n));
+  display: flex;
+  gap: calc(var(--t) * .12);
+  padding: var(--gap-s);
+  border-radius: var(--r-l);
+  background: var(--bar);
+}
+
+[data-game="motifs"] .motif-tok {
+  position: relative;
+  width: var(--t);
+  height: var(--t);
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-m);
+  background: var(--cream);
+  box-shadow: var(--sh-soft);
+  animation: choice-in .4s var(--spring) both;
+  animation-delay: calc(var(--i) * 90ms);
+}
+
+[data-game="motifs"] .motif-dot {
+  width: 74%;
+  height: 74%;
+  border-radius: var(--r-round);
+  border: var(--line) solid var(--white);
+  box-shadow: 0 var(--line) 0 var(--shadow);
+}
+
+[data-game="motifs"] .motif-emoji {
+  font-size: calc(var(--t) * .7);
+  line-height: 1;
+}
+
+[data-game="motifs"] .motif-q {
+  background: var(--sun);
+  box-shadow: var(--sh-sun);
+}
+
+[data-game="motifs"] .motif-mark {
+  font-size: calc(var(--t) * .7);
+  font-weight: var(--fw-bold);
+  line-height: 1;
+  color: var(--white);
+  text-shadow: var(--sh-text);
+  animation: motif-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes motif-pulse {
+  50% { transform: scale(1.18); }
+}
+
+[data-game="motifs"] .motif-ans {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(.3);
+  transition: transform .4s var(--spring), opacity .2s;
+  animation: none;
+}
+
+[data-game="motifs"] .choose-stage:has(.choice.is-win) .motif-ans {
+  opacity: 1;
+  transform: scale(1);
+}
+
+[data-game="motifs"] .choose-stage:has(.choice.is-win) .motif-mark {
+  opacity: 0;
+}

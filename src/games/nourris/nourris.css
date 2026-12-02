@@ -1,0 +1,242 @@
+/* Nourris l'animal : à gauche celui qui mange et sa bulle (le chiffre + une case par aliment),
+   à droite le plateau en carton crème. Couleurs et tailles : theme.css. */
+
+.nr-wrap {
+  position: absolute;
+  inset: var(--bar-h) 0 0 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: var(--gap);
+  padding: 0 var(--gap) var(--gap) calc(var(--dragon-corner) * .7);
+  background: radial-gradient(ellipse at 28% 92%, var(--lagoon-light) 0 30%, transparent 31%);
+}
+
+.nr-left {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  justify-items: center;
+  align-items: end;
+  min-height: 0;
+}
+
+/* ---- la bulle : ce qu'il veut ---- */
+.nr-bubble {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  margin-top: var(--gap-s);
+  padding: var(--gap-s) var(--gap);
+  background: var(--white);
+  border-radius: var(--r-l);
+  box-shadow: var(--sh-card);
+  --gs: min(11vmin, 7vw);
+}
+
+.nr-bubble.is-many {
+  --gs: min(7.5vmin, 4.4vw);
+}
+
+.nr-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--gap) * -1);
+  width: calc(var(--gap) * 2);
+  height: calc(var(--gap) * 2);
+  background: var(--white);
+  transform: translateX(-50%) rotate(45deg);
+  border-radius: var(--line);
+  z-index: -1;
+}
+
+.nr-bubble.is-full {
+  box-shadow: var(--sh-good);
+  background: var(--good);
+}
+
+.nr-bubble.is-full::after {
+  background: var(--good);
+}
+
+.nr-num {
+  font: var(--fw-bold) calc(var(--gs) * 1.5) / 1 var(--font);
+  color: var(--coral);
+  text-shadow: 0 var(--line) 0 var(--coral-edge);
+  min-width: 1ch;
+  text-align: center;
+}
+
+.nr-ghosts {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  justify-content: start;
+  gap: calc(var(--gs) * .12);
+}
+
+.nr-ghost {
+  font-size: var(--gs);
+  line-height: 1.1;
+  filter: grayscale(1) opacity(.28);
+  transition: filter .25s;
+}
+
+.nr-ghost.is-on {
+  filter: none;
+  animation: nr-pop .4s var(--spring);
+}
+
+@keyframes nr-pop {
+  from { transform: scale(.4); }
+  to { transform: scale(1); }
+}
+
+/* ---- celui qui mange ---- */
+.nr-eater {
+  position: relative;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+}
+
+.nr-face {
+  display: block;
+  font-size: min(36vmin, 24vw);
+  line-height: 1;
+  filter: drop-shadow(0 var(--lift) 0 var(--shadow));
+  transform-origin: 50% 90%;
+}
+
+/* le gâteau dessiné, et les bougies posées dessus */
+.nr-face {
+  position: relative;
+}
+
+.nr-cake {
+  display: block;
+  width: min(46vmin, 30vw);
+  height: auto;
+  overflow: visible;
+}
+
+.nr-cake-plate { fill: var(--white); }
+.nr-cake-base { fill: var(--sun-deep); }
+.nr-cake-top { fill: var(--sun); }
+.nr-cake-band { fill: var(--cream); }
+.nr-cake-icing { fill: var(--pig-light); }
+.nr-cake-dots rect:nth-child(3n) { fill: var(--c-bleu); }
+.nr-cake-dots rect:nth-child(3n + 1) { fill: var(--coral); }
+.nr-cake-dots rect:nth-child(3n + 2) { fill: var(--c-vert); }
+
+.nr-top {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.nr-candle {
+  position: absolute;
+  left: calc(var(--x, .5) * 100%);
+  top: calc(var(--y, .2) * 100%);
+  font-size: min(9vmin, 6vw);
+  line-height: 1;
+  translate: -50% -88%;
+  animation: nr-pop .35s var(--spring);
+}
+
+/* ---- le plateau ---- */
+.nr-tray-box {
+  position: relative;
+  min-height: 0;
+  background: var(--cream);
+  border: var(--edge-w) solid var(--white);
+  border-radius: var(--r-l);
+  box-shadow: var(--sh-card);
+  align-self: center;
+  height: 92%;
+}
+
+.nr-tray {
+  position: absolute;
+  inset: var(--gap);
+  display: grid;
+  place-content: center;
+  grid-auto-rows: var(--is);
+  touch-action: none;
+}
+
+.nr-item {
+  width: var(--is);
+  height: var(--is);
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-round);
+  animation: choice-in .45s var(--spring) both;
+  animation-delay: calc(var(--i) * 50ms);
+  transition: opacity .15s;
+}
+
+.nr-item span {
+  font-size: calc(var(--is) * .7);
+  line-height: 1;
+  filter: drop-shadow(0 var(--line) 0 var(--shadow));
+  pointer-events: none;
+}
+
+.nr-item.is-gone {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.nr-item.is-done {
+  pointer-events: none;
+}
+
+.nr-item.is-hint span {
+  animation: nr-wiggle 1.2s ease-in-out 2;
+}
+
+@keyframes nr-wiggle {
+  0%, 100% { transform: rotate(0) scale(1); }
+  20% { transform: rotate(-12deg) scale(1.15); }
+  40% { transform: rotate(10deg) scale(1.15); }
+  60% { transform: rotate(-6deg) scale(1.08); }
+}
+
+/* ---- ce qui vole ---- */
+.nr-fly {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  font-size: calc(var(--fs) * .7);
+  line-height: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 var(--line) 0 var(--shadow));
+}
+
+.nr-fx {
+  position: absolute;
+  z-index: 4;
+  font-size: min(8vmin, 5vw);
+  pointer-events: none;
+}
+
+@media (orientation: portrait) {
+  .nr-wrap {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    padding-left: var(--gap);
+    padding-bottom: var(--dragon-corner);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nr-item,
+  .nr-ghost.is-on,
+  .nr-candle { animation: none; }
+}

@@ -1,0 +1,24 @@
+{
+  "groups": [
+    {"title": "Animaux", "items": [
+      {"id": "vache", "seconds": 2.5, "prompt": "One single cow moo, clear and friendly, isolated, close-up, no music, no other sounds"},
+      {"id": "chat", "seconds": 1.5, "prompt": "One single cute cat meow, clear, isolated, close-up, no music, no other sounds"},
+      {"id": "chien", "seconds": 1.5, "prompt": "One single friendly dog bark, two short woofs, isolated, close-up, no music, no other sounds"},
+      {"id": "canard", "seconds": 1.5, "prompt": "One single duck quacking, three quacks, isolated, close-up, no music, no other sounds"},
+      {"id": "mouton", "seconds": 2, "prompt": "One single sheep bleating baa, isolated, close-up, no music, no other sounds"},
+      {"id": "cochon", "seconds": 2, "prompt": "One single pig oinking, a few happy oinks, isolated, close-up, no music, no other sounds"},
+      {"id": "coq", "seconds": 3, "prompt": "One single rooster crowing cock-a-doodle-doo, isolated, no music, no other sounds"},
+      {"id": "cheval", "seconds": 2.5, "prompt": "One single horse neighing whinny, isolated, close-up, no music, no other sounds"},
+      {"id": "lion", "seconds": 2.5, "prompt": "One single lion roar, impressive but not scary, isolated, no music, no other sounds"},
+      {"id": "elephant", "seconds": 2.5, "prompt": "One single elephant trumpeting, isolated, no music, no other sounds"},
+      {"id": "singe", "seconds": 2, "prompt": "One single monkey chattering ooh ooh aah aah, playful, isolated, no music, no other sounds"},
+      {"id": "grenouille", "seconds": 1.5, "prompt": "One single frog croaking ribbit, isolated, close-up, no music, no other sounds"},
+      {"id": "chevre", "seconds": 2, "prompt": "One single goat bleating, isolated, close-up, no music, no other sounds"},
+      {"id": "oiseau", "seconds": 2, "prompt": "One single small songbird chirping a short tweet tweet, isolated, no music, no other sounds"},
+      {"id": "hibou", "seconds": 2, "prompt": "One single owl hooting hoo hoo, isolated, no music, no other sounds"},
+      {"id": "loup", "seconds": 3, "prompt": "One single wolf howling awoo, not scary, isolated, no music, no other sounds"},
+      {"id": "poule", "seconds": 2, "prompt": "One single hen clucking, a few clucks, isolated, close-up, no music, no other sounds"},
+      {"id": "abeille", "seconds": 2, "prompt": "One single bee buzzing past, isolated, close-up, no music, no other sounds"}
+    ]}
+  ]
+}

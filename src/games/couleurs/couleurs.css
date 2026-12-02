@@ -1,0 +1,45 @@
+/* Range les couleurs : le jouet en haut, les boîtes en dessous. Tailles : theme.css. */
+
+[data-game="couleurs"] .scene-face {
+  width: var(--scene-size);
+  height: var(--scene-size);
+  animation: coul-bob 1.6s ease-in-out infinite;
+}
+
+[data-game="couleurs"] .scene-face svg {
+  overflow: visible;
+  filter: drop-shadow(0 var(--line) 0 var(--shadow));
+}
+
+@keyframes coul-bob {
+  50% { transform: translateY(-6%) rotate(-4deg); }
+}
+
+/* réussite : le jouet d'en haut s'efface, il apparaît dans sa boîte */
+[data-game="couleurs"] .choose-stage:has(.choice.is-win) .scene-face {
+  animation: coul-leave .5s ease-in forwards;
+}
+
+@keyframes coul-leave {
+  to { transform: translateY(60%) scale(.4); opacity: 0; }
+}
+
+[data-game="couleurs"] .choice-face {
+  padding: 8%;
+}
+
+[data-game="couleurs"] .coul-box {
+  overflow: visible;
+}
+
+[data-game="couleurs"] .coul-in {
+  opacity: 0;
+  transform-box: fill-box;
+  transform: translateY(-60%);
+  transition: transform .45s var(--spring), opacity .2s;
+}
+
+[data-game="couleurs"] .choice.is-win .coul-in {
+  opacity: 1;
+  transform: translateY(0);
+}

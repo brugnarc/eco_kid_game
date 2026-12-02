@@ -1,0 +1,12 @@
+/* L'intrus : formes colorées et emoji à l'échelle --k. */
+
+[data-game="intrus"] .intrus-shape {
+  overflow: visible;
+  filter: drop-shadow(0 var(--line) 0 var(--shadow));
+}
+
+[data-game="intrus"] .intrus-emoji {
+  font-size: calc(var(--cs) * .6 * var(--k));
+  line-height: 1;
+  filter: drop-shadow(0 var(--line) 0 var(--shadow));
+}

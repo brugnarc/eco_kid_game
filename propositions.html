@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jeux d'Arthur — propositions</title>
+<style>
+  :root { --bg:#fbf7f0; --card:#fff; --ink:#2b2b2b; --mute:#777; --oui:#2e9e5b; --non:#d0453b; --tard:#d98b1c; --line:#e7e0d4; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:16px 16px 8px; max-width:760px; margin:auto; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  header p { margin:4px 0; color:var(--mute); font-size:14px; }
+  main { max-width:760px; margin:auto; padding:0 12px 120px; }
+  h2 { font-size:18px; margin:24px 4px 8px; }
+  h2 small { font-weight:normal; color:var(--mute); font-size:13px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; margin:8px 0; }
+  .top { display:flex; gap:10px; align-items:flex-start; }
+  .emo { font-size:30px; line-height:1; width:38px; text-align:center; flex:none; }
+  .t { flex:1; min-width:0; }
+  .t b { display:block; font-size:16px; }
+  .t span { color:#444; font-size:14px; }
+  .reco { display:inline-block; font-size:11px; padding:1px 7px; border-radius:9px; background:#eef3ff; color:#3858a8; margin-left:4px; vertical-align:middle; }
+  .btns { display:flex; gap:6px; margin-top:10px; }
+  .btns button { flex:1; padding:9px 4px; border-radius:10px; border:1.5px solid var(--line); background:#fff; font-size:14px; cursor:pointer; }
+  .btns button.on[data-v="oui"] { background:var(--oui); border-color:var(--oui); color:#fff; }
+  .btns button.on[data-v="tard"] { background:var(--tard); border-color:var(--tard); color:#fff; }
+  .btns button.on[data-v="non"] { background:var(--non); border-color:var(--non); color:#fff; }
+  details { margin-top:8px; }
+  summary { cursor:pointer; color:#3858a8; font-size:14px; }
+  dl { margin:6px 0 0; font-size:14px; }
+  dt { font-weight:600; margin-top:6px; }
+  dd { margin:0 0 0 0; color:#333; }
+  textarea { width:100%; margin-top:8px; border:1px solid var(--line); border-radius:10px; padding:8px; font:inherit; font-size:14px; min-height:38px; resize:vertical; background:#fffdf8; }
+  .bar { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); padding:10px 12px; display:flex; gap:8px; align-items:center; justify-content:center; }
+  .bar button { padding:12px 18px; border-radius:12px; border:none; background:#3858a8; color:#fff; font-size:16px; cursor:pointer; }
+  .bar .count { font-size:13px; color:var(--mute); }
+  #out { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); padding:20px; }
+  #out div { background:#fff; border-radius:14px; padding:14px; max-width:700px; margin:auto; }
+  #out textarea { min-height:50vh; font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Les jeux d'Arthur — propositions</h1>
+  <p>Chaque ligne est pré-réglée sur ma recommandation (étiquette bleue). Change ce qui ne te va pas : <b>Oui</b> = premier lot, <b>Plus tard</b>, <b>Non</b>. Une zone de commentaire sous chaque idée.</p>
+  <p>Tes choix sont gardés sur cet appareil. À la fin : « Copier mes réponses », puis colle-les dans la conversation.</p>
+</header>
+<main id="m"></main>
+<div class="bar"><span class="count" id="cnt"></span><button id="copy">Copier mes réponses</button></div>
+<div id="out"><div><p>Copié (sinon, sélectionne le texte ci-dessous et copie-le) :</p><textarea id="outt"></textarea><div class="btns"><button id="close">Fermer</button></div></div></div>
+
+<script>
+// [id, emoji, titre, une ligne, reco ("oui"|"tard"), détails [[libellé, texte], ...]]
+const SECTIONS = [
+ ["Le cadre", "ce qui entoure tous les jeux", [
+  ["S1","🏠","Accueil à deux étagères","« Jeux pour gagner » en haut, « Jeux pour s'amuser » en bas, la tirelire au milieu.","oui",[
+    ["Il voit","De grosses icônes rondes. Sous chaque jeu pour gagner : une pièce « +2 ». Sous chaque jeu pour s'amuser : son prix en pièces dessinées (pas en chiffre seul)."],
+    ["Il fait","Il touche une icône : le jeu se lance. Si un jeu pour s'amuser est trop cher, l'icône est voilée et la mascotte dit « Il te manque 1 pièce ! »."],
+    ["Écran","Téléphone en paysage ; sur tablette, plus d'icônes par ligne, même taille de doigt."]]],
+  ["S2","🐷","Tirelire et paiement en comptant","Les pièces gagnées tombent dans la tirelire ; pour payer, il les fait sortir une à une en comptant.","oui",[
+    ["Gagner","À la fin d'un jeu éducatif, 2 pièces tombent dans la tirelire avec un « cling » chacune, comptées à voix haute."],
+    ["Payer","Une course coûte 1 pièce. Il touche la tirelire, une pièce saute dans la fente du jeu : « Une ! C'est parti ! ». Pour 2-3 pièces, il touche une fois par pièce."],
+    ["Pourquoi","La dépense devient elle-même un petit exercice de comptage."],
+    ["Réglage","Gains et prix réglables dans la zone parent."]]],
+  ["S3","🔒","Zone parent cachée","Appui de 3 secondes dans un coin : réglages, plafond du jour, progrès.","oui",[
+    ["Contenu","Plafond de pièces par jour (défaut 10), gain par jeu, prix par jeu, jeux affichés ou masqués, ajouter des pièces à la main, remise à zéro."],
+    ["Progrès","Ce qu'Arthur sait : « reconnaît 1, 2, 3, 5 — hésite sur 4 et 7 », lettres reconnues, jeux préférés, temps joué par jour."],
+    ["Protection","L'appui long de 3 s est hors de portée d'un enfant de 3 ans qui tapote."]]],
+  ["S4","🗣️","Voix du téléphone","Chaque consigne est dite par la voix française du téléphone ; toucher la mascotte la répète.","oui",[
+    ["Phrases","« Où est le 4 ? », « Bravo Arthur ! », comptage « un, deux, trois »… Voix posée, un peu lente, un peu aiguë si le téléphone le permet."],
+    ["Limite","La voix change d'un appareil à l'autre (iPhone, Android). Elle ne parle qu'après un premier toucher : l'accueil commence par un gros bouton « Jouer »."]]],
+  ["S5","🦊","Une mascotte qui accompagne","Un petit animal à nous (pas Bluey) qui donne les consignes, applaudit, danse quand il gagne.","oui",[
+    ["Rôle","Elle est dans chaque jeu, dans un coin. Toucher = répéter la consigne. Réussite = elle saute. Erreur = elle fait « hmm » et montre doucement."],
+    ["Choix","Renard, chiot, dragon, ou Arthur choisit — à toi de dire."],
+    ["Animation","Par pièces (tête, bras, oreilles qui bougent par le code), pas de suite d'images."]]],
+  ["S6","📈","Difficulté qui s'adapte toute seule","Chaque compétence a son niveau, qui monte après 5 réussites et redescend après des erreurs.","oui",[
+    ["Exemple","Compter : jusqu'à 3, puis 4, puis 5, puis 10. Chiffres : 1-3, puis 1-5, puis 1-9."],
+    ["Arthur","Ne voit rien de tout ça : il joue, c'est tout. Toi tu le vois dans la zone parent."]]],
+  ["S7","😌","Jamais d'échec","Une erreur fait trembler l'objet, sans son négatif ; après 2 erreurs la bonne réponse brille.","oui",[
+    ["Règle","Aucun compteur d'erreurs visible, aucune vie perdue, aucune pièce retirée. Une partie = 5 manches, 5 étoiles qui se remplissent."]]],
+  ["S8","📲","Installable et hors ligne","Un site qu'on ajoute à l'écran d'accueil : plein écran, marche sans internet, données gardées sur l'appareil.","oui",[
+    ["Hébergement","GitHub Pages (gratuit, HTTPS, nécessaire pour l'installation). Les pièces et les progrès restent sur le téléphone ou la tablette."],
+    ["Limite","Téléphone et tablette ont chacun leur tirelire. Les relier = plus tard, si ça manque."]]],
+  ["S9","🎨","Images : emoji d'abord","Les objets à compter, animaux, fruits sont des emoji : gratuits, colorés, nombreux.","oui",[
+    ["Ensuite","Mascotte, décors et tirelire dessinés à part (génération d'image) dans un second temps."],
+    ["Limite","Les emoji diffèrent un peu entre iPhone et Android."]]],
+  ["S10","🔊","Cris d'animaux par ElevenLabs","Un son par animal, généré un par un (vache, chat, chien, lion, canard…).","oui",[
+    ["Méthode","Une consigne = un seul cri, environ 15 animaux, fichiers courts. Le script de génération de Hameau est réutilisé."],
+    ["Aussi","Petits sons de jeu : pièce, bulle, applaudissements, « pop »."]]],
+ ]],
+ ["Jeux pour gagner — chiffres", "rapportent des pièces", [
+  ["E1","🦒","Nourris l'animal","« La girafe veut 3 pommes ! » Il touche les pommes une par une, chacune comptée à voix haute.","oui",[
+    ["Apprend","Compter vraiment : un toucher = un nombre dit (correspondance terme à terme)."],
+    ["Fin de manche","Quand il en a donné assez, l'animal croque. S'il en donne trop, l'animal dit « Oh ! J'en voulais 3 » et en rend une."],
+    ["Variantes de décor","Bougies sur un gâteau, poissons au chat, carottes au lapin."],
+    ["Niveaux","Jusqu'à 3, 5, puis 10."]]],
+  ["E2","👀","Combien ?","Des objets apparaissent ; il touche la bonne quantité parmi 2 choix.","oui",[
+    ["Niveaux","1 à 3 objets avec des réponses en points, puis 1 à 5, puis réponses en chiffres."],
+    ["Apprend","Reconnaître une petite quantité d'un coup d'œil."]]],
+  ["E3","🫧","Éclate le chiffre","« Où est le 4 ? » Des bulles portent des chiffres, il touche la bonne qui éclate.","oui",[
+    ["Niveaux","2 bulles parmi 1-3, puis 3 bulles parmi 1-5, puis 4 bulles parmi 1-9."],
+    ["Apprend","Reconnaître les chiffres écrits."]]],
+  ["E4","🖐️","Les doigts","Une main montre 3 doigts ; il touche le chiffre (ou la quantité) qui va avec.","oui",[
+    ["Apprend","Le lien doigts–nombre, qu'il utilisera pour compter tout seul."],
+    ["Images","Mains en emoji jusqu'à 5, puis deux mains dessinées."]]],
+  ["E5","🧺","Le plus gros tas","Deux paniers : « Lequel a le plus de bonbons ? »","oui",[
+    ["Niveaux","Écart évident (1 contre 5), puis plus proche (3 contre 4). Plus tard : « le moins »."],
+    ["Apprend","Comparer des quantités."]]],
+  ["E6","🚂","Le train des chiffres","Les wagons 1, 2, 3, ? — il touche le wagon manquant pour que le train parte.","oui",[
+    ["Niveaux","Il manque le dernier, puis un au milieu, suites jusqu'à 5 puis 10."],
+    ["Apprend","L'ordre des nombres."]]],
+  ["E7","🎲","Le dé et le chemin","Il lance un gros dé, puis avance son pion en touchant chaque case : « un, deux, trois ».","tard",[
+    ["Apprend","Lire un dé + compter en avançant."],
+    ["Pourquoi plus tard","Il faut un plateau et une arrivée qui donnent envie ; à faire après les premiers retours."]]],
+ ]],
+ ["Jeux pour gagner — lettres et langage", "rapportent des pièces", [
+  ["E8","🅰️","La lettre d'Arthur","« Où est le A ? » parmi des lettres ; puis les autres lettres de son prénom.","oui",[
+    ["Niveaux","A contre une lettre très différente (O), puis 3 lettres, puis R, T, H, U."],
+    ["Récompense","Quand il a trouvé tout son prénom une fois, « ARTHUR » s'écrit en grand et la mascotte danse."]]],
+  ["E9","🐮","Qui fait ce bruit ?","Un cri d'animal ; il touche le bon animal parmi 2 ou 3.","oui",[
+    ["Sons","Cris générés par ElevenLabs (voir S10)."],
+    ["Apprend","Écouter, nommer les animaux. Le nom est dit après la bonne réponse."]]],
+  ["E10","🍌","Montre-moi…","« Montre-moi la banane » parmi 3 images d'objets du quotidien.","oui",[
+    ["Thèmes","Fruits, véhicules, vêtements, maison, corps (« montre-moi le nez »)."],
+    ["Apprend","Le vocabulaire."]]],
+  ["E11","🙈","Où se cache le chat ?","Le chat est sur, sous, dans ou derrière la boîte : « Touche le chat qui est sous la boîte ».","tard",[
+    ["Apprend","Les mots de position, très utiles vers 3 ans."],
+    ["Pourquoi plus tard","Un peu difficile à 2 ans et demi ; à ouvrir vers 3 ans."]]],
+  ["E12","😊","Les émotions","« Qui est content ? », « Qui est triste ? » parmi des visages.","tard",[
+    ["Apprend","Nommer ce qu'on ressent."]]],
+  ["E13","✍️","Reconstituer ARTHUR","Les lettres de son prénom en désordre, à remettre dans l'ordre par glisser.","tard",[
+    ["Pourquoi plus tard","Le glisser est difficile à cet âge ; après E8."]]],
+ ]],
+ ["Jeux pour gagner — logique et observation", "rapportent des pièces", [
+  ["E14","🃏","Le memory","Retrouver les paires. Rapporte des pièces (ce que j'ai compris de ta réponse).","oui",[
+    ["Niveaux","2 paires, puis 3, 4, 6."],
+    ["À reprendre","Celui d'hier, si on le retrouve ; sinon refait dans le même esprit."]]],
+  ["E15","🎨","Range les couleurs","Un objet rouge apparaît ; il touche la boîte rouge.","oui",[
+    ["Niveaux","2 couleurs, puis 3, puis 4. La couleur est nommée après chaque bonne réponse."]]],
+  ["E16","🔺","Les formes","Rond, carré, triangle : il touche le trou où la forme rentre.","oui",[
+    ["Plus tard","Étoile, cœur, ovale."]]],
+  ["E17","🐘","Grand ou petit","« Touche le plus grand éléphant ».","oui",[
+    ["Niveaux","2 animaux très différents, puis 3 tailles."]]],
+  ["E18","🔴","La suite de motifs","Rouge, bleu, rouge, bleu, … ? Il choisit la suivante.","oui",[
+    ["Niveaux","AB, puis AAB, puis ABC. Avec des couleurs, puis des animaux."]]],
+  ["E19","🍎","L'intrus","Trois pommes et une voiture : « Lequel n'est pas pareil ? »","oui",[
+    ["Niveaux","Intrus très différent, puis plus subtil (couleur, taille)."]]],
+  ["E20","🌑","Les ombres","Quelle ombre va avec l'objet ?","oui",[
+    ["Apprend","Reconnaître une forme."]]],
+  ["E21","☔","Qu'est-ce qu'on met ?","« Il pleut ! » — bottes ou sandales ? « Il fait nuit » — pyjama ou maillot ?","tard",[
+    ["Apprend","Raisonner sur le quotidien."]]],
+  ["E22","🧩","Puzzle","Une image coupée en 2, puis 3, puis 4 pièces à remettre en place.","tard",[
+    ["Pourquoi plus tard","Glisser-déposer : à essayer après avoir vu comment il manie le reste."]]],
+ ]],
+ ["Jeux pour s'amuser", "coûtent des pièces", [
+  ["P1","🔵","La course de billes","La marble race d'hier, branchée sur la tirelire : 1 pièce la course.","oui",[
+    ["Il fait","Il choisit sa bille, la course se lance, on encourage. Une course = une pièce : fin naturelle."],
+    ["À reprendre","Celle d'hier, si on la retrouve."]]],
+  ["P2","🎆","Feu d'artifice","Chaque toucher lance une fusée qui explose en couleurs, pendant 1 minute.","oui",[
+    ["Prix","1 pièce."]]],
+  ["P3","🎹","Le piano des animaux","Chaque touche fait un cri d'animal ou une note ; une petite mélodie à rejouer.","oui",[
+    ["Prix","1 pièce, 2 minutes."],["Sons","Les cris de S10, réutilisés."]]],
+  ["P4","🖍️","Coloriage magique","Il touche une zone du dessin : elle se remplit de la couleur choisie.","oui",[
+    ["Prix","1 pièce par dessin."],["Bonus","Le dessin fini est gardé dans une galerie."]]],
+  ["P5","🚗","Lavage de voiture","La voiture est couverte de boue ; il frotte avec le doigt pour la nettoyer, elle brille.","oui",[
+    ["Prix","1 pièce."],["Variantes","Laver le chien, découvrir un trésor sous le sable."]]],
+  ["P6","⭐","L'album d'autocollants","Il pose des autocollants sur un décor (ferme, espace, mer) ; chaque autocollant s'achète.","oui",[
+    ["Prix","1 pièce = 3 autocollants tirés au hasard."],
+    ["Pourquoi","Un objectif à long terme : remplir son album."]]],
+  ["P7","🐠","L'aquarium","Il touche les poissons qui font des bulles, leur donne à manger, en ajoute.","tard",[
+    ["Prix","1 pièce."]]],
+  ["P8","🥁","La batterie","Grosses percussions, chacune un son et une couleur.","tard",[
+    ["Prix","1 pièce."]]],
+  ["P9","🛤️","Construis ton circuit de billes","Il pose des pièces de circuit puis lâche la bille dessus.","tard",[
+    ["Pourquoi plus tard","Gros morceau ; à faire une fois la course de billes appréciée dans le hub."]]],
+  ["P10","🚀","Le lancement de fusée","Compte à rebours à voix haute « 5, 4, 3, 2, 1… » puis il appuie sur le gros bouton.","oui",[
+    ["Prix","1 pièce."],["Bonus","Le compte à rebours fait entendre les nombres dans l'autre sens."]]],
+ ]],
+];
+
+const KEY = "arthur-propositions-v1";
+const state = JSON.parse(localStorage.getItem(KEY) || "{}");
+const save = () => { localStorage.setItem(KEY, JSON.stringify(state)); count(); };
+const lab = { oui:"Oui (lot 1)", tard:"Plus tard", non:"Non" };
+const m = document.getElementById("m");
+const esc = s => s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+
+for (const [titre, sous, items] of SECTIONS) {
+  const h = document.createElement("h2");
+  h.innerHTML = esc(titre) + " <small>— " + esc(sous) + "</small>";
+  m.appendChild(h);
+  for (const [id, emo, t, ligne, reco, det] of items) {
+    const st = state[id] || (state[id] = { v: reco, c: "" });
+    const c = document.createElement("div");
+    c.className = "card";
+    c.innerHTML = `<div class="top"><div class="emo">${emo}</div><div class="t"><b>${id} · ${esc(t)} <span class="reco">reco : ${lab[reco]}</span></b><span>${esc(ligne)}</span></div></div>
+      <details><summary>Détail</summary><dl>${det.map(([a,b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl></details>
+      <div class="btns">${["oui","tard","non"].map(v => `<button data-v="${v}">${lab[v]}</button>`).join("")}</div>
+      <textarea placeholder="Commentaire (facultatif)"></textarea>`;
+    const btns = c.querySelectorAll("button");
+    const paint = () => btns.forEach(b => b.classList.toggle("on", b.dataset.v === st.v));
+    btns.forEach(b => b.onclick = () => { st.v = b.dataset.v; paint(); save(); });
+    const ta = c.querySelector("textarea");
+    ta.value = st.c;
+    ta.oninput = () => { st.c = ta.value; save(); };
+    paint();
+    m.appendChild(c);
+    st.reco = reco; st.t = t;
+  }
+}
+
+function count() {
+  const all = Object.values(state);
+  const n = v => all.filter(s => s.v === v).length;
+  document.getElementById("cnt").textContent = `${n("oui")} oui · ${n("tard")} plus tard · ${n("non")} non`;
+}
+count();
+
+document.getElementById("copy").onclick = async () => {
+  const lines = ["Réponses propositions Arthur :"];
+  for (const [id, s] of Object.entries(state)) {
+    if (!s.t) continue;
+    const change = s.v !== s.reco;
+    if (!change && !s.c) continue;
+    lines.push(`${id} ${s.t} : ${lab[s.v]}${change ? " (changé)" : ""}${s.c ? " — " + s.c.replace(/\n/g, " ") : ""}`);
+  }
+  if (lines.length === 1) lines.push("Tout selon tes recommandations.");
+  else lines.push("Le reste : selon tes recommandations.");
+  const txt = lines.join("\n");
+  const out = document.getElementById("outt");
+  out.value = txt;
+  document.getElementById("out").style.display = "block";
+  out.focus(); out.select();
+  try { await navigator.clipboard.writeText(txt); } catch { try { document.execCommand("copy"); } catch {} }
+};
+document.getElementById("close").onclick = () => document.getElementById("out").style.display = "none";
+</script>
+</body>
+</html>

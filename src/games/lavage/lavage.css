@@ -1,0 +1,166 @@
+/* Lavage de voiture : une grande boîte (la scène), la boue en canvas par-dessus. Tout vient de theme.css. */
+
+.lav-wrap {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--bar-h) var(--gap) var(--gap) calc(var(--dragon-corner) + var(--gap));
+  background: radial-gradient(circle at 30% 20%, var(--lagoon-light), var(--lagoon) 70%);
+}
+
+.lav-wrap[data-variant] {
+  touch-action: none;
+}
+
+.lav-pick {
+  position: absolute;
+  inset: var(--bar-h) var(--gap) var(--gap) calc(var(--dragon-corner) + var(--gap));
+}
+
+.lav-box {
+  position: relative;
+  width: min(100%, calc((100dvh - var(--bar-h) - var(--gap) * 2) * 1.538));
+  aspect-ratio: 400 / 260;
+  border-radius: var(--r-l);
+  border: var(--edge-w) solid var(--white);
+  box-shadow: var(--sh-card);
+  overflow: hidden;
+  animation: choice-in .45s var(--spring) both;
+}
+
+.lav-box.is-voiture {
+  background:
+    linear-gradient(180deg, transparent 78%, var(--cream-edge) 78%),
+    repeating-linear-gradient(90deg, var(--cream) 0 12%, var(--white) 12% 24%);
+}
+
+.lav-box.is-chien {
+  background: linear-gradient(180deg, var(--bubble-2) 0 62%, var(--c-vert) 62%);
+}
+
+.lav-box.is-tresor {
+  background: radial-gradient(circle at 50% 55%, var(--coin-ink), var(--sun-ink) 70%);
+}
+
+.lav-thing {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.lav-car {
+  width: 100%;
+  height: 100%;
+}
+
+.lav-shadow { fill: var(--shadow); }
+.lav-body { fill: var(--c-rouge); stroke: var(--lagoon-ink); stroke-width: 4; stroke-linejoin: round; }
+.lav-glass { fill: var(--bubble-2); stroke: var(--lagoon-ink); stroke-width: 4; stroke-linejoin: round; }
+.lav-ink { fill: none; stroke: var(--lagoon-ink); stroke-width: 4; stroke-linecap: round; }
+.lav-wheel { fill: var(--c-noir); stroke: var(--lagoon-ink); stroke-width: 4; }
+.lav-hub { fill: var(--cream); }
+.lav-light { fill: var(--glow); stroke: var(--lagoon-ink); stroke-width: 3; }
+.lav-back { fill: var(--coral); stroke: var(--lagoon-ink); stroke-width: 3; }
+
+.lav-emoji {
+  font-size: min(42vh, 26vw);
+  line-height: 1;
+  filter: drop-shadow(0 var(--lift) 0 var(--shadow));
+}
+
+.is-chien .lav-emoji {
+  transform: translateY(6%);
+}
+
+.lav-gem {
+  position: absolute;
+  font-size: min(16vh, 10vw);
+  line-height: 1;
+}
+
+.lav-gem.is-a { left: 14%; top: 52%; transform: rotate(-14deg); }
+.lav-gem.is-b { right: 16%; top: 58%; }
+.lav-gem.is-c { right: 26%; top: 14%; transform: rotate(12deg); }
+
+.lav-mud {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  transition: opacity .7s;
+}
+
+.lav-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.lav-foam {
+  position: absolute;
+  width: calc(var(--tap-min) * .45 * var(--s));
+  aspect-ratio: 1;
+  border-radius: var(--r-round);
+  background: radial-gradient(circle at 32% 30%, var(--white) 0 18%, var(--shine) 40%, transparent 72%);
+  border: var(--line) solid var(--white);
+  animation: lav-foam 1s ease-out forwards;
+}
+
+@keyframes lav-foam {
+  from { transform: translate(-50%, -50%) scale(.4); opacity: 1; }
+  to { transform: translate(calc(-50% + var(--dx) * 1%), -260%) scale(1.1); opacity: 0; }
+}
+
+.lav-hint {
+  position: absolute;
+  left: 40%;
+  top: 40%;
+  font-size: calc(var(--tap-min) * .9);
+  pointer-events: none;
+  animation: lav-rub 1.4s ease-in-out infinite;
+  animation-delay: 2s;
+  opacity: 0;
+}
+
+@keyframes lav-rub {
+  0% { transform: translate(-60%, 0) rotate(-10deg); opacity: 1; }
+  50% { transform: translate(80%, 10%) rotate(10deg); opacity: 1; }
+  100% { transform: translate(-60%, 0) rotate(-10deg); opacity: 1; }
+}
+
+.lav-hint.is-off {
+  display: none;
+}
+
+/* ---- tout propre : la boue part, l'objet brille et saute ---- */
+.lav-box.is-clean .lav-mud {
+  opacity: 0;
+}
+
+.lav-box.is-clean .lav-thing {
+  animation: lav-hop .7s var(--spring) .5s 2;
+}
+
+@keyframes lav-hop {
+  40% { transform: translateY(-6%) scale(1.04); }
+}
+
+.lav-sparkle {
+  position: absolute;
+  font-size: calc(var(--tap-min) * .6);
+  animation: lav-twinkle 1.2s ease-in-out both infinite;
+  animation-delay: calc(var(--i) * 110ms);
+}
+
+@keyframes lav-twinkle {
+  0%, 100% { transform: scale(0) rotate(0); opacity: 0; }
+  50% { transform: scale(1.2) rotate(90deg); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lav-hint, .lav-box.is-clean .lav-thing, .lav-sparkle, .lav-foam { animation: none; }
+}

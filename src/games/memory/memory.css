@@ -1,0 +1,104 @@
+/* Memory des animaux : le carton épais du jeu d'origine. Couleurs et tailles : theme.css. */
+
+.mem-wrap {
+  position: absolute;
+  inset: var(--bar-h) 0 0 0;
+  display: grid;
+  place-items: center;
+}
+
+.mem-board {
+  display: grid;
+  gap: var(--gap);
+  touch-action: none;
+}
+
+.mem-card {
+  width: var(--cs);
+  height: var(--cs);
+  perspective: calc(var(--cs) * 4);
+  border-radius: var(--r-m);
+  animation: choice-in .45s var(--spring) both;
+  animation-delay: calc(var(--i) * 60ms);
+}
+
+.mem-in {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transition: transform .45s var(--spring);
+  transform-style: preserve-3d;
+}
+
+.mem-card.is-up .mem-in,
+.mem-card.is-ok .mem-in,
+.mem-card.is-peek .mem-in {
+  transform: rotateY(180deg);
+}
+
+.mem-side {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-m);
+  border: var(--edge-w) solid var(--white);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.mem-back {
+  background:
+    radial-gradient(circle, var(--coral) 0 9%, transparent 10%) 0 0 / 34% 34%,
+    linear-gradient(160deg, var(--sun), var(--sun-deep));
+  box-shadow: var(--sh-sun);
+}
+
+.mem-back::after {
+  content: "?";
+  font: var(--fw-bold) calc(var(--cs) * .42) / 1 var(--font);
+  color: var(--white);
+  text-shadow: var(--sh-text);
+}
+
+.mem-front {
+  background: var(--cream);
+  transform: rotateY(180deg);
+  box-shadow: var(--sh-card);
+}
+
+.mem-front span {
+  font-size: calc(var(--cs) * .6);
+  line-height: 1;
+  filter: drop-shadow(0 var(--line) 0 var(--shadow));
+}
+
+.mem-card.is-ok .mem-front {
+  background: var(--good);
+  box-shadow: var(--sh-good);
+}
+
+.mem-card.is-ok .mem-in {
+  animation: mem-hop .6s .35s;
+}
+
+.mem-card.is-no .mem-in {
+  animation: mem-wob .4s;
+}
+
+@keyframes mem-hop {
+  0%, 100% { transform: rotateY(180deg) translateY(0); }
+  40% { transform: rotateY(180deg) translateY(-14%) scale(1.08); }
+}
+
+@keyframes mem-wob {
+  0%, 100% { transform: rotateY(180deg); }
+  30% { transform: rotateY(180deg) rotate(-5deg); }
+  70% { transform: rotateY(180deg) rotate(5deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mem-in { transition: none; }
+  .mem-card.is-ok .mem-in,
+  .mem-card.is-no .mem-in { animation: none; }
+}

@@ -1,0 +1,114 @@
+/* La lettre d'Arthur : lettres aimantées (une couleur par lettre), le mot du haut, le mot en grand. */
+
+.lt-letter {
+  font-size: calc(var(--cs) * .66);
+  font-weight: var(--fw-bold);
+  line-height: 1;
+  color: var(--ink);
+  text-shadow: 0 calc(var(--cs) * .035) 0 var(--shadow);
+  -webkit-text-stroke: calc(var(--cs) * .014) var(--white);
+  paint-order: stroke fill;
+}
+
+/* ---- le mot du haut ---- */
+.lt-word {
+  display: flex;
+  gap: var(--gap-s);
+  padding: var(--gap-s) var(--gap);
+  border-radius: var(--r-l);
+  background: var(--cream);
+  border: var(--edge-w) solid var(--white);
+  box-shadow: var(--sh-card);
+}
+
+.lt-slot {
+  display: grid;
+  place-items: center;
+  width: calc(var(--scene-size) * .5);
+  height: calc(var(--scene-size) * .62);
+  font-size: calc(var(--scene-size) * .5);
+  font-weight: var(--fw-bold);
+  line-height: 1;
+  color: var(--cream-edge);
+  border-radius: var(--r-s);
+}
+
+.lt-slot.is-found {
+  color: var(--ink);
+  text-shadow: 0 var(--line) 0 var(--shadow);
+}
+
+.lt-slot.is-target {
+  background: var(--glow);
+  color: var(--sun-edge);
+  animation: lt-pulse 1.1s ease-in-out infinite;
+}
+
+.lt-slot.is-new {
+  animation: lt-pop .5s var(--spring-big);
+}
+
+@keyframes lt-pulse {
+  50% { transform: scale(1.1); }
+}
+
+@keyframes lt-pop {
+  0% { transform: scale(.3) rotate(-15deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+/* ---- le mot complet, en grand ---- */
+.lt-big {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--gap-s);
+  background: var(--veil);
+  pointer-events: none;
+  animation: lt-fade .25s;
+}
+
+.lt-big.is-out {
+  opacity: 0;
+  transition: opacity .35s;
+}
+
+.lt-big-word {
+  display: flex;
+  gap: var(--gap-s);
+}
+
+.lt-big-letter {
+  display: grid;
+  place-items: center;
+  width: min(14vw, 26vh);
+  height: min(17vw, 32vh);
+  border-radius: var(--r-m);
+  background: var(--cream);
+  border: var(--edge-w) solid var(--white);
+  box-shadow: var(--sh-card);
+  font-size: min(12vw, 24vh);
+  font-weight: var(--fw-bold);
+  line-height: 1;
+  color: var(--ink);
+  animation: lt-jump .55s var(--spring-big) both;
+  animation-delay: calc(var(--i) * 90ms);
+}
+
+.lt-big-emoji {
+  font-size: min(12vw, 22vh);
+  line-height: 1;
+  animation: lt-jump .55s var(--spring-big) .5s both;
+}
+
+@keyframes lt-jump {
+  0% { transform: translateY(60%) scale(.2); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+
+@keyframes lt-fade {
+  from { opacity: 0; }
+}

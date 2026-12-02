@@ -1,0 +1,55 @@
+/* Le plus gros tas : un panier en osier (dessiné en CSS) et son tas d'objets posé dedans. */
+
+.tas {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding-bottom: 8%;
+}
+
+.tas-pile {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  margin-bottom: calc(var(--cs) * -.035);
+}
+
+.tas-row {
+  display: flex;
+  justify-content: center;
+  margin-top: calc(var(--cs) * -.05);
+}
+
+.tas-thing {
+  font-size: calc(var(--cs) * .23);
+  line-height: 1.05;
+  margin: 0 calc(var(--cs) * -.004);
+  filter: drop-shadow(0 calc(var(--line) * .7) 0 var(--shadow));
+  animation: tas-drop .45s var(--spring-big) both;
+  animation-delay: calc(var(--k) * 70ms + 150ms);
+}
+
+@keyframes tas-drop {
+  0% { transform: translateY(-80%); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+
+.tas-basket {
+  position: relative;
+  z-index: 2;
+  width: 80%;
+  height: 22%;
+  border-radius: var(--r-s) var(--r-s) 45% 45% / var(--r-s) var(--r-s) 70% 70%;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 10%, var(--shadow) 10% 13%),
+    repeating-linear-gradient(0deg, transparent 0 30%, var(--shadow) 30% 38%),
+    var(--c-marron);
+  border-top: calc(var(--edge-w) * 1.2) solid var(--sun-edge);
+  box-shadow: 0 var(--line) 0 var(--shadow);
+}

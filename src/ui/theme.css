@@ -1,0 +1,176 @@
+/* LE seul endroit des couleurs, tailles, rayons, ombres et polices du projet.
+   Tiré des deux jeux d'origine (references/memory-animaux.html, references/billes-magiques.html) :
+   un lagon turquoise, des cartes crème en carton épais, du jaune soleil, un accent corail,
+   des ombres « posées » (un bord plein dessous + une ombre douce), Baloo 2 partout.
+   Partout ailleurs (src/**, hors src/mascot/), on NOMME une variable d'ici :
+   tools/check-style.mjs refuse les #hex, rgb(), hsl() et les tailles en px. */
+
+:root {
+  color-scheme: light;
+
+  /* ---- Fond : le tapis de jeu ---- */
+  --lagoon: #2fb5a8;
+  --lagoon-light: #38c4b6;
+  --lagoon-deep: #1f8f85;
+  --lagoon-ink: #0f3a36;
+  --bar: #ffffffcc;
+
+  /* ---- Cartes et panneaux : carton crème ---- */
+  --cream: #fffaf0;
+  --cream-edge: #e6d9bd;
+  --white: #ffffff;
+
+  /* ---- Accents ---- */
+  --sun: #ffc93c;
+  --sun-deep: #ffb100;
+  --sun-edge: #c98600;
+  --sun-ink: #4a3000;
+  --coral: #ff7a59;
+  --coral-edge: #c4502f;
+  --good: #e2ffd6;
+  --good-edge: #8ed36f;
+  --glow: #fff36b;
+
+  /* ---- Pièces (dollarinos) ---- */
+  --coin: #ffcf3a;
+  --coin-light: #fff6a8;
+  --coin-edge: #d99a00;
+  --coin-ink: #8a5a00;
+
+  /* ---- Tirelire ---- */
+  --pig: #ff9ec4;
+  --pig-light: #ffc4dc;
+  --pig-edge: #e0709d;
+  --pig-ink: #8c2f57;
+
+  /* ---- Ombres et voiles ---- */
+  --shadow: #00000033;
+  --shadow-strong: #00000055;
+  --veil: #0f3a3666;
+  --veil-dark: #0b1640cc;
+  --shine: #ffffff88;
+
+  /* ---- Bulles (éclate le chiffre, etc.) ---- */
+  --bubble-1: #ff6f91;
+  --bubble-2: #4dabf7;
+  --bubble-3: #ffd43b;
+  --bubble-4: #69db7c;
+  --bubble-5: #b197fc;
+  --bubble-6: #ff922b;
+
+  /* ---- Les 10 couleurs du contenu (content/colors.ts) ---- */
+  --c-rouge: #e8343a;
+  --c-bleu: #2f7bff;
+  --c-jaune: #ffd400;
+  --c-vert: #22b24c;
+  --c-marron: #8b5a2b;
+  --c-violet: #8e4fe0;
+  --c-rose: #ff7eb9;
+  --c-orange: #ff8a00;
+  --c-noir: #1d1d1f;
+  --c-blanc: #ffffff;
+
+  /* ---- Course de billes (lues par le canvas) ---- */
+  --billes-night: #0b1640;
+  --billes-sky-top: #2a8fd4;
+  --billes-sky-bottom: #3a1450;
+  --billes-ink: #1b2a6b;
+  --billes-shade: #00000055;
+  --billes-light: #ffffff88;
+  --billes-faint: #ffffff0d;
+  --billes-wall: #ffffffaa;
+  --billes-black: #111111;
+  --billes-mouth: #7a1020;
+  --billes-1: #ff3b3b;
+  --billes-2: #2f7bff;
+  --billes-3: #22c55e;
+  --billes-4: #ffd400;
+  --billes-5: #ff8a00;
+  --billes-6: #9b5cff;
+  --billes-7: #ff5fb8;
+  --billes-8: #14d6c8;
+  --billes-9: #f4f4f4;
+  --billes-10: #b6f000;
+  --billes-11: #a0612f;
+  --billes-12: #9aa7b4;
+  --billes-gold: #ffcc00;
+  --billes-orange: #ff9f43;
+  --billes-pink: #ff4d6d;
+  --billes-blue: #4dabf7;
+  --billes-yellow: #ffd43b;
+  --billes-green: #22c55e;
+  --billes-purple: #c77dff;
+  --billes-magenta: #f72585;
+  --billes-indigo: #7209b7;
+  --billes-cyan: #4cc9f0;
+  --billes-amber: #ffbe0b;
+  --billes-red: #ff4757;
+  --billes-teal: #2ec4b6;
+  --billes-teal-light: #8ffff2;
+  --billes-sand: #ffd166;
+  --billes-violet: #c04dff;
+  --billes-tangerine: #ff7b00;
+  --billes-lilac: #ffe8ff;
+  --billes-mint: #06d6a0;
+  --billes-note: #ffe066;
+  --billes-white: #ffffff;
+
+  /* ---- Typographie ---- */
+  --font: "Baloo 2", system-ui, sans-serif;
+  --fw: 600;
+  --fw-bold: 800;
+  --fs-s: 0.95rem;
+  --fs-m: 1.25rem;
+  --fs-l: 2rem;
+  --fs-xl: 3.2rem;
+  --fs-icon: 2.6rem;
+
+  /* ---- Tailles ---- */
+  --tap-min: 76px;          /* ≈ 2 cm : la plus petite cible qu'un enfant touche */
+  --tile: clamp(76px, 18vmin, 190px);
+  --bar-h: clamp(56px, 14vmin, 84px);
+  --round-btn: clamp(64px, 15vmin, 96px);
+  --go-btn: clamp(140px, 40vmin, 220px);
+  --gap: clamp(10px, 2.4vmin, 20px);
+  --gap-s: clamp(6px, 1.4vmin, 12px);
+  --edge-w: 5px;            /* le liseré blanc des cartes */
+  --line: 3px;
+  --lift: 6px;              /* épaisseur du carton sous une carte */
+  --coin-size: clamp(22px, 5.4vmin, 38px);
+  --coin-fly: clamp(40px, 10vmin, 70px);
+  --dragon-s: clamp(90px, 28vmin, 190px);
+  --dragon-l: min(70vmin, 520px);
+  --hit-corner: 90px;
+  --star: clamp(30px, 8vmin, 54px);
+  --coin-small: clamp(16px, 4vmin, 26px);
+  --piggy-w: clamp(120px, 34vmin, 240px);
+  --pile-w: clamp(140px, 40vmin, 280px);
+  --scene-size: clamp(80px, 26vmin, 180px);
+  --confetti-w: clamp(8px, 1.8vmin, 14px);
+  --confetti-h: clamp(12px, 2.8vmin, 22px);
+  --heart-big: min(70vmin, 520px);
+  --heart-small: clamp(30px, 9vmin, 64px);
+  --tile-emoji: calc(var(--tile) * .5);
+  --dragon-home: clamp(70px, 22vmin, 150px);
+  --tile-big: clamp(120px, 34vmin, 220px);
+  --dragon-corner: clamp(60px, 18vmin, 120px);
+
+  /* ---- Rayons ---- */
+  --r-s: 12px;
+  --r-m: 22px;
+  --r-l: 32px;
+  --r-round: 50%;
+
+  /* ---- Ombres composées ---- */
+  --sh-card: 0 var(--lift) 0 var(--cream-edge), 0 10px 18px var(--shadow);
+  --sh-sun: 0 var(--lift) 0 var(--sun-edge), 0 10px 18px var(--shadow);
+  --sh-coral: 0 var(--lift) 0 var(--coral-edge), 0 10px 18px var(--shadow);
+  --sh-good: 0 var(--lift) 0 var(--good-edge), 0 10px 18px var(--shadow);
+  --sh-pressed: 0 2px 0 var(--cream-edge), 0 4px 8px var(--shadow);
+  --sh-soft: 0 4px 0 var(--shadow);
+  --sh-text: 0 3px 0 var(--sun-edge);
+
+  /* ---- Mouvements ---- */
+  --spring: cubic-bezier(.3, 1.4, .5, 1);
+  --spring-big: cubic-bezier(.3, 1.6, .5, 1);
+}

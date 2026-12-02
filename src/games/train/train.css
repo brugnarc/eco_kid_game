@@ -1,0 +1,109 @@
+/* Le train des chiffres : locomotive (emoji), wagons dessinés en CSS, rails. */
+
+.tr-scene {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+}
+
+.tr-train {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--gap-s) * .8);
+  animation: tr-arrive 1s var(--spring) both;
+}
+
+@keyframes tr-arrive {
+  0% { transform: translateX(110vw); }
+  100% { transform: none; }
+}
+
+.tr-train.is-leaving {
+  animation: tr-leave 1.3s ease-in forwards;
+}
+
+@keyframes tr-leave {
+  0% { transform: none; }
+  15% { transform: translateX(3%); }
+  100% { transform: translateX(-130vw); }
+}
+
+.tr-loco {
+  font-size: clamp(3.4rem, 22vmin, 10rem);
+  line-height: .9;
+  filter: drop-shadow(0 var(--line) 0 var(--shadow));
+}
+
+.tr-wagon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(3.6rem, 17vmin, 8.5rem);
+  aspect-ratio: 1 / .9;
+  margin-bottom: calc(var(--gap-s) * 1.4);
+  border-radius: var(--r-s);
+  background: var(--tint);
+  border: var(--line) solid var(--white);
+  box-shadow: 0 var(--line) 0 var(--shadow);
+  animation: tr-bob .6s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -150ms);
+}
+
+@keyframes tr-bob {
+  100% { transform: translateY(-4%); }
+}
+
+.tr-plate {
+  display: grid;
+  place-items: center;
+  width: 72%;
+  height: 72%;
+  border-radius: var(--r-s);
+  background: var(--cream);
+  font-size: clamp(1.8rem, 10vmin, 4.6rem);
+  font-weight: var(--fw-bold);
+  line-height: 1;
+  color: var(--lagoon-ink);
+}
+
+.tr-wagon.is-hole .tr-plate {
+  color: var(--coral);
+  animation: tr-ask 1.2s ease-in-out infinite;
+}
+
+@keyframes tr-ask {
+  50% { transform: scale(1.12) rotate(-6deg); }
+}
+
+.tr-wagon.is-filled .tr-plate {
+  background: var(--good);
+  animation: tr-fill .5s var(--spring-big);
+}
+
+@keyframes tr-fill {
+  0% { transform: scale(.3); }
+  100% { transform: none; }
+}
+
+.tr-wheel {
+  position: absolute;
+  bottom: -18%;
+  width: 26%;
+  aspect-ratio: 1;
+  border-radius: var(--r-round);
+  background: radial-gradient(circle, var(--cream) 0 22%, var(--lagoon-ink) 24%);
+  border: var(--line) solid var(--white);
+}
+
+.tr-wheel:nth-of-type(2) { left: 10%; }
+.tr-wheel:nth-of-type(3) { right: 10%; }
+
+.tr-rails {
+  width: 100%;
+  height: calc(var(--line) * 2);
+  margin-top: calc(var(--line) * -1);
+  border-radius: var(--r-s);
+  background: var(--lagoon-deep);
+  box-shadow: 0 var(--line) 0 var(--lagoon-ink);
+}

@@ -1,0 +1,279 @@
+/* L'album d'autocollants : une page-décor à gauche, la pochette à droite. Tout vient de theme.css.
+   Les tailles dans une page sont en unités de conteneur : la vignette du choix et la grande page
+   se dessinent avec le même code. */
+
+.aut-wrap {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--gap);
+  padding: var(--bar-h) var(--gap) var(--gap-s) calc(var(--dragon-corner) * .6 + var(--gap));
+  background: radial-gradient(circle at 30% 20%, var(--lagoon-light), var(--lagoon) 70%);
+}
+
+.aut-pick {
+  position: absolute;
+  inset: var(--bar-h) var(--gap) var(--gap) calc(var(--dragon-corner) + var(--gap));
+}
+
+/* ---- une page ---- */
+.aut-scene {
+  position: relative;
+  container-type: size;
+  overflow: hidden;
+  border-radius: var(--r-l);
+  border: var(--edge-w) solid var(--white);
+  box-shadow: var(--sh-card);
+  touch-action: none;
+}
+
+.aut-scene.is-big {
+  min-height: 0;
+  animation: choice-in .45s var(--spring) both;
+}
+
+.aut-scene.is-mini {
+  width: 92%;
+  height: 92%;
+  border-radius: var(--r-s);
+  border-width: var(--line);
+  box-shadow: none;
+}
+
+.aut-scene i,
+.aut-prop {
+  position: absolute;
+  pointer-events: none;
+}
+
+.aut-scene.is-ferme {
+  background: linear-gradient(180deg, var(--bubble-2), var(--cream) 70%);
+}
+
+.aut-sun {
+  right: 6%;
+  top: 6%;
+  width: 18cqmin;
+  aspect-ratio: 1;
+  border-radius: var(--r-round);
+  background: var(--sun);
+  box-shadow: 0 0 0 3cqmin var(--glow);
+}
+
+.aut-hill {
+  left: -20%;
+  right: -20%;
+  bottom: -40%;
+  height: 80%;
+  border-radius: var(--r-round);
+  background: var(--c-vert);
+}
+
+.aut-hill.is-back {
+  left: 30%;
+  right: -40%;
+  bottom: -30%;
+  background: var(--good-edge);
+}
+
+.aut-fence {
+  left: 0;
+  right: 0;
+  bottom: 30%;
+  height: 9cqh;
+  background:
+    linear-gradient(180deg, transparent 20%, var(--cream-edge) 20% 34%, transparent 34% 64%, var(--cream-edge) 64% 78%, transparent 78%),
+    repeating-linear-gradient(90deg, var(--cream) 0 2.5cqw, transparent 2.5cqw 9cqw);
+}
+
+.aut-scene.is-espace {
+  background:
+    radial-gradient(circle, var(--white) 0 4%, transparent 7%) 0 0 / 14% 17%,
+    radial-gradient(circle, var(--white) 0 5%, transparent 8%) 71% 13% / 31% 37%,
+    radial-gradient(circle, var(--billes-cyan) 0 3%, transparent 6%) 12% 63% / 27% 19%,
+    radial-gradient(circle, var(--billes-note) 0 3%, transparent 6%) 37% 41% / 19% 23%,
+    radial-gradient(circle at 70% 30%, var(--billes-indigo), var(--billes-night) 70%);
+}
+
+.aut-planet {
+  left: -8%;
+  bottom: -18%;
+  width: 46cqmin;
+  aspect-ratio: 1;
+  border-radius: var(--r-round);
+  background: radial-gradient(circle at 35% 30%, var(--c-orange), var(--coral-edge) 75%);
+}
+
+.aut-ring {
+  left: -16%;
+  bottom: 4%;
+  width: 62cqmin;
+  height: 12cqmin;
+  border-radius: var(--r-round);
+  border: 2cqmin solid var(--sun);
+  transform: rotate(-14deg);
+}
+
+.aut-scene.is-mer {
+  background: linear-gradient(180deg, var(--bubble-2), var(--c-bleu) 55%, var(--billes-ink));
+}
+
+.aut-ray {
+  left: 10%;
+  top: -10%;
+  width: 60%;
+  height: 90%;
+  background: linear-gradient(100deg, transparent 20%, var(--shine) 30%, transparent 40%, transparent 55%, var(--shine) 62%, transparent 70%);
+  opacity: .35;
+}
+
+.aut-sand {
+  left: -10%;
+  right: -10%;
+  bottom: -14%;
+  height: 30%;
+  border-radius: var(--r-round);
+  background: var(--billes-sand);
+}
+
+.aut-prop {
+  font-size: 18cqh;
+  line-height: 1;
+  transform-origin: bottom;
+}
+
+.aut-prop.is-weed1 { left: 8%; bottom: 6%; }
+.aut-prop.is-weed2 { right: 12%; bottom: 4%; font-size: 14cqh; }
+
+/* ---- un autocollant collé ---- */
+.aut-sticker {
+  position: absolute;
+  z-index: 1;
+  font-size: 17cqh;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  filter:
+    drop-shadow(0 .05em 0 var(--white)) drop-shadow(0 -.05em 0 var(--white))
+    drop-shadow(.05em 0 0 var(--white)) drop-shadow(-.05em 0 0 var(--white))
+    drop-shadow(0 .06em .04em var(--shadow-strong));
+}
+
+.aut-scene.is-done .aut-sticker {
+  animation: aut-hop .6s var(--spring) 2;
+}
+
+@keyframes aut-hop {
+  40% { transform: translate(-50%, -62%) scale(1.12); }
+}
+
+.aut-dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 3%;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  gap: 1.5cqw;
+}
+
+.aut-dots i {
+  position: static;
+  width: 5cqmin;
+  aspect-ratio: 1;
+  border-radius: var(--r-round);
+  background: var(--shadow-strong);
+  border: .8cqmin solid var(--white);
+}
+
+.aut-dots i.is-on {
+  background: var(--sun);
+}
+
+/* ---- la pochette ---- */
+.aut-pouch {
+  position: relative;
+  align-self: center;
+  display: grid;
+  gap: var(--gap-s);
+  padding: calc(var(--gap) * 1.6) var(--gap-s) var(--gap-s);
+  border-radius: var(--r-m);
+  background:
+    repeating-linear-gradient(45deg, transparent 0 10%, var(--shine) 10% 12%),
+    var(--pig);
+  border: var(--edge-w) solid var(--white);
+  box-shadow: 0 var(--lift) 0 var(--pig-edge), 0 calc(var(--lift) * 2) calc(var(--lift) * 3) var(--shadow);
+  animation: aut-pouch .7s var(--spring) both;
+}
+
+@keyframes aut-pouch {
+  0% { transform: translateX(140%) rotate(20deg); }
+  60% { transform: translateX(0) rotate(-6deg); }
+  80% { transform: rotate(4deg); }
+}
+
+.aut-flap {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: calc(var(--gap) * .4);
+  height: var(--gap);
+  border-radius: var(--r-s);
+  background: var(--pig-edge);
+}
+
+.aut-slot {
+  width: max(var(--tap-min), calc(var(--tile) * .82));
+  aspect-ratio: 1;
+  display: grid;
+  animation: aut-out .5s var(--spring) both;
+  animation-delay: calc(.6s + var(--i) * 180ms);
+}
+
+@keyframes aut-out {
+  from { transform: translateY(40%) scale(.2); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.aut-slot-face {
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-m);
+  background: var(--cream);
+  border: var(--line) dashed var(--cream-edge);
+  font-size: calc(max(var(--tap-min), calc(var(--tile) * .82)) * .58);
+  line-height: 1;
+  transition: transform .2s var(--spring);
+}
+
+.aut-slot.is-on .aut-slot-face {
+  transform: scale(1.1) rotate(-4deg);
+  border: var(--line) solid var(--sun);
+  box-shadow: 0 0 0 var(--line) var(--glow), var(--sh-sun);
+  animation: aut-glow 1.2s ease-in-out infinite;
+}
+
+@keyframes aut-glow {
+  50% { transform: scale(1.16) rotate(4deg); }
+}
+
+.aut-slot.is-used .aut-slot-face {
+  font-size: 0;
+  background: var(--shadow);
+  border-color: var(--shine);
+}
+
+.aut-pouch.is-empty {
+  animation: aut-bye .6s ease-in forwards;
+}
+
+@keyframes aut-bye {
+  to { transform: translateX(160%) rotate(24deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aut-slot.is-on .aut-slot-face, .aut-scene.is-done .aut-sticker { animation: none; }
+}

@@ -1,0 +1,41 @@
+/* Les formes : la pièce en haut, les trous dans des plaques en dessous. Tailles : theme.css. */
+
+[data-game="formes"] .scene-face {
+  width: var(--scene-size);
+  height: var(--scene-size);
+  animation: forme-bob 1.8s ease-in-out infinite;
+}
+
+[data-game="formes"] .forme-piece {
+  overflow: visible;
+  filter: drop-shadow(0 var(--line) 0 var(--shadow));
+}
+
+@keyframes forme-bob {
+  50% { transform: translateY(-6%) rotate(5deg); }
+}
+
+[data-game="formes"] .choose-stage:has(.choice.is-win) .scene-face {
+  animation: forme-leave .45s ease-in forwards;
+}
+
+@keyframes forme-leave {
+  to { transform: translateY(70%) scale(.5); opacity: 0; }
+}
+
+[data-game="formes"] .choice-face {
+  padding: 14%;
+}
+
+[data-game="formes"] .forme-fill {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(1.5);
+  transition: transform .35s var(--spring), opacity .15s;
+}
+
+[data-game="formes"] .choice.is-win .forme-fill {
+  opacity: 1;
+  transform: scale(1);
+}
