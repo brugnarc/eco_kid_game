@@ -29,6 +29,7 @@ import * as voice from './core/voice';
 import { setLevel } from './core/progress';
 import { installLock } from './core/lock';
 import { registerSW } from 'virtual:pwa-register';
+import { readGameData, writeGameData } from './core/storage';
 
 installLock();
 
@@ -41,6 +42,19 @@ if (test) {
   document.documentElement.classList.add('is-test');
 }
 if (params.has('coins')) adjust(Number(params.get('coins')) - balance());
+
+// Cadeaux ponctuels de la part des parents, donnés une seule fois par appareil.
+// 2026-12-02 : 30 pièces pour les parties jouées pendant que l'ancienne version (limite
+// du jour) ne comptait plus rien.
+const GIFTS: { id: string; coins: number }[] = [{ id: '2026-12-02-parties-perdues', coins: 30 }];
+if (!test) {
+  const given = readGameData<string[]>('_cadeaux', []);
+  const fresh = GIFTS.filter((g) => !given.includes(g.id));
+  if (fresh.length) {
+    adjust(fresh.reduce((s, g) => s + g.coins, 0));
+    writeGameData('_cadeaux', [...given, ...fresh.map((g) => g.id)]);
+  }
+}
 
 // Les tests de fumée lisent ce qui a été dit.
 (window as unknown as { __spoken: string[] }).__spoken = voice.spoken;
