@@ -153,3 +153,7 @@ qui joue de la guitare, lui fait un bisou…). « Ça compte beaucoup. »
   pousse un instantané de `main` sans l'historique local (qui contient 80 Mo de captures).
   24 jeux (17 pour gagner, 7 pour s'amuser), vérifiés chargés en ligne sans erreur.
   Lot 08 (crochets du socle + gameData) en cours, à fusionner puis republier.
+- 2 déc. : lot 08 fusionné et publié (haut-parleur dans tous les jeux, `onWin`,
+  `gameData`, galeries gardées à la remise à zéro). Tous les tests verts (105 + 36 fumées).
+  Worktrees des agents supprimés (leurs captures avec : celles de main restent sous
+  `docs/captures/`). Prochaine étape : retours de Rudy après essai avec Arthur.

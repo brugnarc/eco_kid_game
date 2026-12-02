@@ -27,6 +27,9 @@ import { showParent } from './screens/parent';
 import { playCelebration } from './mascot/celebrations/index';
 import * as voice from './core/voice';
 import { setLevel } from './core/progress';
+import { installLock } from './core/lock';
+
+installLock();
 
 const app = document.getElementById('app')!;
 const params = new URLSearchParams(location.search);
