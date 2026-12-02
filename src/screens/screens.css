@@ -69,6 +69,8 @@
   justify-items: center;
   gap: var(--gap);
   overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
   padding: var(--gap-s);
   scrollbar-width: none;
 }

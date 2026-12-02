@@ -55,7 +55,7 @@ export function showHome(host: HTMLElement, actions: HomeActions): () => void {
     tile.append(h('span', 'tile-icon', g.icon));
     if (g.kind === 'earn') {
       tile.append(coinRow(rewardOf(g.id, g.reward), '+'));
-      onTap(tile, () => actions.play(g));
+      onTap(tile, () => actions.play(g), { inScroll: true });
       earn.grid.append(tile);
     } else {
       const price = priceOf(g.id, g.price);
@@ -74,7 +74,7 @@ export function showHome(host: HTMLElement, actions: HomeActions): () => void {
           void voice.say(m > 1 ? `Il te manque ${m} pièces !` : 'Il te manque une pièce !');
           tile.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-6deg)' }, { transform: 'rotate(6deg)' }, { transform: 'rotate(0)' }], { duration: dur(400) });
         } else actions.buy(g);
-      });
+      }, { inScroll: true });
       fun.grid.append(tile);
     }
   }

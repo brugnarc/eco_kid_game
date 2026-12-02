@@ -157,3 +157,7 @@ qui joue de la guitare, lui fait un bisou…). « Ça compte beaucoup. »
   `gameData`, galeries gardées à la remise à zéro). Tous les tests verts (105 + 36 fumées).
   Worktrees des agents supprimés (leurs captures avec : celles de main restent sous
   `docs/captures/`). Prochaine étape : retours de Rudy après essai avec Arthur.
+- 2 déc. : **plus de limite de pièces par jour** (demande de Rudy) : réglage retiré de la
+  zone parent, qui affiche seulement « Gagné aujourd'hui ». Verrou enfant ajouté
+  (`src/core/lock.ts` : plein écran repris au toucher, zoom bloqué) ; le reste passe par
+  Accès guidé (iOS) / Épinglage d'écran (Android).

@@ -13,7 +13,15 @@ const PALM = 110;
 export interface TapOptions {
   /** Délai mini entre deux appuis sur la même cible (ms). */
   cooldown?: number;
+  /**
+   * Cible posée dans une liste qui défile (étagères de l'accueil) : on réagit au lever du
+   * doigt, et seulement s'il n'a presque pas bougé. Un doigt qui fait défiler ne lance rien.
+   */
+  inScroll?: boolean;
 }
+
+/** Déplacement (px CSS) au-delà duquel un appui devient un défilement. */
+const SCROLL_SLOP = 12;
 
 /**
  * Appelle `fn` quand on touche `el` (ou un de ses enfants). Rend une fonction pour se désabonner.
@@ -28,18 +36,52 @@ export function onTap(el: HTMLElement | SVGElement, fn: (ev: Event) => void, opt
     last = now;
     fn(ev);
   };
-  const down = (e: Event) => {
-    const ev = e as PointerEvent;
-    if (!ev.isPrimary || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
-    if (ev.pointerType === 'touch' && (ev.width > PALM || ev.height > PALM)) return;
-    ev.preventDefault();
-    fire(ev);
-  };
+  const valid = (ev: PointerEvent) =>
+    ev.isPrimary &&
+    !(ev.pointerType === 'mouse' && ev.button !== 0) &&
+    !(ev.pointerType === 'touch' && (ev.width > PALM || ev.height > PALM));
   const click = (e: Event) => {
     if ((e as MouseEvent).detail === 0) fire(e);
   };
-  el.addEventListener('pointerdown', down);
   el.addEventListener('click', click);
+
+  if (opts.inScroll) {
+    // pas de preventDefault au posé : le navigateur doit pouvoir faire défiler
+    let start: { id: number; x: number; y: number } | null = null;
+    const down = (e: Event) => {
+      const ev = e as PointerEvent;
+      start = valid(ev) ? { id: ev.pointerId, x: ev.clientX, y: ev.clientY } : null;
+    };
+    const move = (e: Event) => {
+      const ev = e as PointerEvent;
+      if (start && ev.pointerId === start.id && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > SCROLL_SLOP) start = null;
+    };
+    const up = (e: Event) => {
+      const ev = e as PointerEvent;
+      if (start && ev.pointerId === start.id && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) <= SCROLL_SLOP) fire(ev);
+      start = null;
+    };
+    const cancel = () => (start = null); // le navigateur a pris la main pour défiler
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', cancel);
+    return () => {
+      el.removeEventListener('pointerdown', down);
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', cancel);
+      el.removeEventListener('click', click);
+    };
+  }
+
+  const down = (e: Event) => {
+    const ev = e as PointerEvent;
+    if (!valid(ev)) return;
+    ev.preventDefault();
+    fire(ev);
+  };
+  el.addEventListener('pointerdown', down);
   return () => {
     el.removeEventListener('pointerdown', down);
     el.removeEventListener('click', click);
