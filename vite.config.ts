@@ -6,8 +6,8 @@ export default defineConfig({
   base: './',
   plugins: [
     VitePWA({
-      registerType: 'autoUpdate',
-      injectRegister: 'auto',
+      registerType: 'prompt',
+      injectRegister: false, // enregistré dans main.ts (mise à jour appliquée à l'accueil)
       includeAssets: ['icon.svg', 'sounds/animals/*.mp3'],
       manifest: {
         name: "Les jeux d'Arthur",

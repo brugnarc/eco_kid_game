@@ -20,8 +20,9 @@ export interface TapOptions {
   inScroll?: boolean;
 }
 
-/** Déplacement (px CSS) au-delà duquel un appui devient un défilement. */
-const SCROLL_SLOP = 12;
+/** Déplacement (px CSS) au-delà duquel un appui n'est plus un toucher, même sans défilement
+ *  (doigt qui balaie en travers). Large exprès : un enfant appuie en glissant. */
+const SCROLL_SLOP = 60;
 
 /**
  * Appelle `fn` quand on touche `el` (ou un de ses enfants). Rend une fonction pour se désabonner.
@@ -47,10 +48,18 @@ export function onTap(el: HTMLElement | SVGElement, fn: (ev: Event) => void, opt
 
   if (opts.inScroll) {
     // pas de preventDefault au posé : le navigateur doit pouvoir faire défiler
-    let start: { id: number; x: number; y: number } | null = null;
+    // Critère : la liste a-t-elle VRAIMENT défilé ? Un doigt d'enfant qui appuie fort glisse
+    // un peu sans faire défiler : ça doit quand même lancer le jeu (retour de Rudy, 2 déc.).
+    const scroller = () => {
+      for (let p = el.parentElement; p; p = p.parentElement) {
+        if (p.scrollHeight > p.clientHeight + 1 && getComputedStyle(p).overflowY !== 'visible') return p;
+      }
+      return null;
+    };
+    let start: { id: number; x: number; y: number; top: number } | null = null;
     const down = (e: Event) => {
       const ev = e as PointerEvent;
-      start = valid(ev) ? { id: ev.pointerId, x: ev.clientX, y: ev.clientY } : null;
+      start = valid(ev) ? { id: ev.pointerId, x: ev.clientX, y: ev.clientY, top: scroller()?.scrollTop ?? 0 } : null;
     };
     const move = (e: Event) => {
       const ev = e as PointerEvent;
@@ -58,7 +67,8 @@ export function onTap(el: HTMLElement | SVGElement, fn: (ev: Event) => void, opt
     };
     const up = (e: Event) => {
       const ev = e as PointerEvent;
-      if (start && ev.pointerId === start.id && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) <= SCROLL_SLOP) fire(ev);
+      const scrolled = start ? Math.abs((scroller()?.scrollTop ?? 0) - start.top) > 3 : true;
+      if (start && ev.pointerId === start.id && !scrolled) fire(ev);
       start = null;
     };
     const cancel = () => (start = null); // le navigateur a pris la main pour défiler

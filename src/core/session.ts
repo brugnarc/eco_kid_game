@@ -112,7 +112,7 @@ export function runGame(game: GameModule, host: HTMLElement, opts: SessionOption
     end.piggy.setCoins(before);
     await wait(500);
     if (got === 0) {
-      await voice.say("Bravo ! Les pièces, c'est fini pour aujourd'hui !");
+      await voice.say('Bravo !'); // gain réglé à 0 pour ce jeu dans la zone parent
     } else {
       await voice.say(got > 1 ? `Tu as gagné ${got} pièces !` : 'Tu as gagné une pièce !');
       let shown = before;

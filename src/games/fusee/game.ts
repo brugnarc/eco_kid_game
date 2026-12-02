@@ -67,16 +67,24 @@ const game: CustomGame = {
     let idle = 0;
     const timers: number[] = [];
 
-    onTap(go, () => {
-      if (ctx.over) return;
-      if (!armed) {
-        go.animate([{ transform: 'scale(1)' }, { transform: 'scale(.94)' }, { transform: 'scale(1)' }], { duration: dur(200) });
-        ctx.sound.play('tap');
-        return;
-      }
-      armed = false;
-      pressed?.();
-    });
+    // Pendant le compte à rebours, chaque appui fait passer au nombre suivant : un enfant
+    // qui tape sur le bouton voit toujours quelque chose se passer (retour de Rudy, 2 déc.).
+    let skip: (() => void) | null = null;
+    onTap(
+      go,
+      () => {
+        if (ctx.over) return;
+        if (!armed) {
+          go.animate([{ transform: 'scale(1)' }, { transform: 'scale(.9)' }, { transform: 'scale(1)' }], { duration: dur(200) });
+          ctx.sound.play('tap');
+          skip?.();
+          return;
+        }
+        armed = false;
+        pressed?.();
+      },
+      { cooldown: 120 },
+    );
 
     const puff = (n: number, spread: number) => {
       const r = rocket.getBoundingClientRect();
@@ -144,7 +152,11 @@ const game: CustomGame = {
           puff(3, 160);
           rumble(400);
         }
-        await wait(1300);
+        await new Promise<void>((resolve) => {
+          skip = resolve;
+          void wait(1300).then(resolve);
+        });
+        skip = null;
         if (ctx.over) return;
       }
       big.textContent = '';

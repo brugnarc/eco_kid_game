@@ -28,6 +28,7 @@ import { playCelebration } from './mascot/celebrations/index';
 import * as voice from './core/voice';
 import { setLevel } from './core/progress';
 import { installLock } from './core/lock';
+import { registerSW } from 'virtual:pwa-register';
 
 installLock();
 
@@ -46,12 +47,34 @@ if (params.has('coins')) adjust(Number(params.get('coins')) - balance());
 
 let closeHome: (() => void) | null = null;
 
+// Mises à jour du site : la nouvelle version se télécharge en fond et s'applique à l'accueil
+// (jamais en pleine partie). Sans ça, le téléphone gardait l'ancienne version en cache.
+let applyUpdate: (() => void) | null = null;
+let onHome = false;
+const updateSW = registerSW({
+  immediate: true,
+  onNeedRefresh() {
+    applyUpdate = () => void updateSW(true);
+    if (onHome) applyUpdate();
+  },
+  onRegisteredSW(_url, reg) {
+    if (!reg) return;
+    setInterval(() => void reg.update(), 30 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') void reg.update();
+    });
+  },
+});
+
 function home(): void {
+  if (applyUpdate) return applyUpdate();
+  onHome = true;
   app.textContent = '';
   closeHome = showHome(app, {
     play: (g) => startGame(g),
     buy: (g) => {
       closeHome?.();
+      onHome = false;
       showPayment(app, g, () => startGame(g), home);
     },
     parent: () => showParent(app, home),
@@ -61,6 +84,7 @@ function home(): void {
 function startGame(g: GameModule): void {
   // `?level=N` : force le niveau du jeu lancé (captures, tests).
   if (params.has('level') && g.skill) setLevel(g.skill.id, Number(params.get('level')));
+  onHome = false;
   closeHome?.();
   closeHome = null;
   app.textContent = '';
