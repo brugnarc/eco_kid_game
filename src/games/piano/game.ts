@@ -113,6 +113,7 @@ const game: CustomGame = {
 
     // le temps qui passe : une barre douce en bas, pas de compte à rebours
     timer.style.setProperty('--d', `${dur(DURATION) / 1000}s`);
+    ctx.setPrompt('Joue du piano !');
     later(() => void ctx.voice.say('Joue du piano !'), 300);
     later(() => {
       if (ctx.over) return;

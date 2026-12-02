@@ -30,6 +30,11 @@ export interface SaveData {
     games: Record<string, GameSettings>;
   };
   skills: Record<string, SkillState>;
+  /**
+   * Ce qu'un jeu garde d'une partie à l'autre (galerie, album), par id de jeu. Lu et écrit
+   * par `ctx.store` ; la remise à zéro de la zone parent le garde (effacement à part).
+   */
+  gameData: Record<string, unknown>;
 }
 
 export function defaultData(): SaveData {
@@ -40,6 +45,7 @@ export function defaultData(): SaveData {
     earnedToday: 0,
     settings: { dailyCap: 10, defaultReward: 2, defaultPrice: 1, games: {} },
     skills: {},
+    gameData: {},
   };
 }
 
@@ -95,6 +101,7 @@ function migrate(raw: unknown): SaveData {
     ...r,
     settings: { ...d.settings, ...(r.settings ?? {}), games: { ...(r.settings?.games ?? {}) } },
     skills: { ...(r.skills ?? {}) },
+    gameData: { ...(r.gameData ?? {}) },
   };
 }
 
@@ -128,9 +135,31 @@ export function update(fn: (d: SaveData) => void): SaveData {
   return d;
 }
 
-/** Remise à zéro complète (zone parent). */
+/** Les données gardées par un jeu (`fallback` si rien encore). */
+export function readGameData<T>(gameId: string, fallback: T): T {
+  const v = load().gameData[gameId];
+  return v === undefined || v === null ? fallback : (v as T);
+}
+
+/** Remplace les données gardées par un jeu (une valeur JSON). */
+export function writeGameData<T>(gameId: string, value: T): void {
+  update((d) => {
+    d.gameData[gameId] = value;
+  });
+}
+
+/** Efface les galeries et albums de tous les jeux (zone parent, à part). */
+export function clearGameData(): void {
+  update((d) => {
+    d.gameData = {};
+  });
+}
+
+/** Remise à zéro (zone parent) : pièces, réglages, progrès. Les galeries des jeux restent. */
 export function resetAll(): SaveData {
+  const kept = load().gameData;
   cache = defaultData();
+  cache.gameData = kept;
   save();
   return cache;
 }

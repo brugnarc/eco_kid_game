@@ -115,6 +115,30 @@
   --billes-note: #ffe066;
   --billes-white: #ffffff;
 
+  /* ---- Ciel (fusée, feu d'artifice) ---- */
+  --sky-day: #2a8fd4;
+  --sky-night: #0b1640;
+  --sky-dusk: #3a1450;
+  --sky-star: #ffffff;
+  --sky-hill: #111111;
+  /* Gerbes du feu d'artifice (lues par le canvas) */
+  --spark-1: #ff3b3b;
+  --spark-2: #2f7bff;
+  --spark-3: #22c55e;
+  --spark-4: #ffd400;
+  --spark-5: #ff8a00;
+  --spark-6: #9b5cff;
+  --spark-7: #ff5fb8;
+  --spark-8: #14d6c8;
+  --spark-9: #b6f000;
+  --spark-10: #ff4d6d;
+  --spark-11: #4cc9f0;
+  --spark-gold: #ffcc00;
+
+  /* ---- Peau (main, visage : ton clair) ---- */
+  --skin: #ffd9b8;
+  --skin-edge: #e0a27a;
+
   /* ---- Typographie ---- */
   --font: "Baloo 2", system-ui, sans-serif;
   --fw: 600;

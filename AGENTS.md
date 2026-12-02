@@ -11,7 +11,7 @@ demi qui ne lit pas. Lire `ARCHITECTURE.md` (contrats, arborescence) avant tout 
 | Construire | `npm run build` (tsc strict puis vite build, sortie `dist/`) |
 | Tester | `npm test` = garde-fou de style + vitest + fumée Playwright (headless, lance Vite tout seul sur le port 5199) |
 | Tests rapides | `npm run test:unit` (style + vitest, sans navigateur) |
-| Captures | `npm run build && node tools/captures.mjs docs/captures/<lot>` (headless, 844×390 et 1180×820) |
+| Captures | `node tools/captures.mjs docs/captures/<lot> [vues…]` (headless, une à la fois, 844×390 et 1180×820 ; détail plus bas) |
 | Voir un jeu | `npx vite` puis `http://localhost:5173/?test&speed=1&game=<id>` — **jamais de fenêtre visible** sur la machine partagée : préférer les captures headless |
 
 Paramètres d'URL utiles : `?test` (temps ×20, pas d'écran « Jouer », bonne réponse exposée
@@ -46,8 +46,16 @@ en `data-answer`), `&speed=1` (temps réel), `&seed=N`, `&game=<id>`, `&coins=N`
 5. `game.smoke.ts` (Playwright) : copier celui d'`eclate-chiffre` (lit `data-answer`, tape).
 6. Ajouter une ligne d'import + une entrée dans `GAMES` de `src/core/registry.ts`.
 
+Animer la scène quand la bonne réponse est touchée : `onWin(gagnant)` dans la manche (le
+socle l'appelle ; voir `games/train/`). Jeu à cri : `promptAnimal`, rejoué aussi après une erreur.
+
 Jeu sur mesure : `type: 'custom'` et `start(ctx)` (voir `games/memory/`, `games/billes/`).
 Appeler `ctx.setStars(n)`, `ctx.roundWon()`, `ctx.success()/error()`, puis `ctx.finish()` une fois.
+Consigne : `ctx.setPrompt(texte, rejouer?)` à chaque manche — le haut-parleur et le dragon du
+socle la répètent (`rejouer` passe avant : un cri, un saut). Ne pas brancher le haut-parleur à la main.
+Données gardées d'une partie à l'autre (galerie, album) : `ctx.store.read(défaut)` /
+`ctx.store.write(valeur)` (JSON, rangé sous `gameData[<id>]`). La remise à zéro de la zone
+parent les garde ; un bouton à part les efface.
 
 ## Ajouter un numéro de fête du dragon
 
@@ -62,3 +70,20 @@ Un fichier `src/mascot/celebrations/<id>.ts` + une ligne dans `CELEBRATIONS`
 - La fumée Playwright tourne sur un port propre à chaque checkout : des worktrees en
   parallèle ne se testent plus les uns les autres.
 - Python : `py -3` (la commande `python` tombe sur l'alias du Microsoft Store).
+
+## Captures (`tools/captures.mjs`)
+
+Lance son propre serveur de dev (pas de build), photographie **une vue à la fois** après la
+fin des animations d'entrée, puis s'arrête. Les captures ne se commitent pas
+(`docs/captures/` est ignoré) : donner leurs chemins dans le rapport.
+
+```
+node tools/captures.mjs docs/captures/lot08                       # tous les jeux (niveau 1) + toutes les fêtes
+node tools/captures.mjs docs/captures/x games --levels            # chaque jeu à chaque niveau
+node tools/captures.mjs docs/captures/x game:train game:lettres:3:win fete:bisou@2500 --size tel
+node tools/captures.mjs docs/captures/x accueil parent=?test&parent@600
+```
+
+Vues : `accueil`, `games`, `fetes`, `game:<id>[:<niveau>][:win]` (`win` touche la bonne
+réponse et photographie l'effet), `fete:<id>[@ms]`, `<nom>=<requête>[@ms]`. Les listes de jeux
+et de numéros sont lues dans le code : un ajout est capturé sans toucher l'outil.

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 // Fumée : le memory se charge, on retourne toutes les paires, la fin donne des pièces.
 test('memory : une partie complète', async ({ page }) => {
-  await page.goto('./?test&seed=5&game=memory');
+  await page.goto('./?test&speed=0.05&seed=5&game=memory');
   const cards = page.locator('.mem-card');
   await expect(cards).toHaveCount(4); // niveau 1 : 2 paires
   await expect(page.locator('.mem-card.is-peek')).toHaveCount(0, { timeout: 5000 }); // fin de l'aperçu

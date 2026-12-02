@@ -4,12 +4,11 @@
 // Jeu sur mesure (le visage n'est pas une grille de cartes), mais il reprend à l'identique les
 // règles d'un « choisis parmi N » : 5 manches, consigne dite, tremblement doux, indice après
 // 2 erreurs, suivi par objet. Les images passent par ui/choices comme les autres jeux.
-// Le socle ne répète la consigne (haut-parleur, dragon) que pour les jeux « choose » : ce jeu
-// branche donc lui-même ces deux cibles sur sa consigne (besoin noté dans le rapport du lot 03).
+// La consigne passe par ctx.setPrompt : le haut-parleur et le dragon du socle la répètent.
 
 import type { CustomGame, GameContext } from '../../core/types';
 import { createChoices } from '../../ui/choices';
-import { h, onTap } from '../../ui/tap';
+import { h } from '../../ui/tap';
 import { dur, wait } from '../../core/time';
 import { cheer, ponder } from '../../mascot/reactions';
 import { createFace } from './face';
@@ -37,13 +36,6 @@ const game: CustomGame = {
     const sayPrompt = () => {
       if (!ctx.over && prompt) void ctx.voice.say(prompt);
     };
-    // le haut-parleur et le dragon du socle répètent la consigne de ce jeu
-    const screen = ctx.stage.closest('.game-screen');
-    const unhook = [
-      screen?.querySelector<HTMLElement>('.game-top .icon-btn'),
-      screen?.querySelector<HTMLElement>('.game-side'),
-    ].flatMap((el) => (el ? [onTap(el, sayPrompt)] : []));
-
     const timers: number[] = [];
     const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, dur(ms)));
 
@@ -86,6 +78,7 @@ const game: CustomGame = {
         if (test) board.el.dataset.answer = round.answer;
         wrap.append(board.el);
         prompt = round.prompt;
+        ctx.setPrompt(prompt);
         later(() => {
           sayPrompt();
           ctx.dragon.point('right');
@@ -108,7 +101,6 @@ const game: CustomGame = {
 
     return () => {
       timers.forEach(clearTimeout);
-      unhook.forEach((f) => f());
     };
   },
 };

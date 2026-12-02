@@ -9,7 +9,6 @@ import { createChoices } from '../../ui/choices';
 import { onTap, h } from '../../ui/tap';
 import { dur, wait } from '../../core/time';
 import { DECORS, addToPage, clampPlace, drawPouch, ownedOn, stickerPool, type Album, type DecorId, type Placed, type Sticker } from './stickers';
-import { readGameData, writeGameData } from './store';
 import './autocollants.css';
 
 const ID = 'autocollants';
@@ -61,7 +60,7 @@ const game: CustomGame = {
     const timers: number[] = [];
     const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, dur(ms)));
     const cleanups: (() => void)[] = [];
-    const album = readGameData<Album>(ID, {});
+    const album = ctx.store.read<Album>({});
 
     // ---- 1. quelle page ? ----
     const pickArea = h('div', 'aut-pick');
@@ -85,6 +84,7 @@ const game: CustomGame = {
     );
     pickArea.append(board.el);
     cleanups.push(() => board.destroy());
+    ctx.setPrompt('Quelle page de ton album ?');
     later(() => void ctx.voice.say('Quelle page de ton album ?'), 300);
 
     // ---- 2. la pochette et le collage ----
@@ -123,6 +123,7 @@ const game: CustomGame = {
       ctx.sound.play('whoosh');
       later(() => {
         select(0);
+        ctx.setPrompt('Touche le décor pour coller un autocollant !');
         void ctx.voice.say('Trois autocollants ! Touche le décor pour les coller !');
       }, 900);
 
@@ -156,7 +157,7 @@ const game: CustomGame = {
         wrap.dataset.placed = String(placed);
         page = addToPage(page, spot);
         album[decor] = page;
-        writeGameData(ID, album);
+        ctx.store.write(album);
         ctx.sound.play('pop');
         void ctx.voice.say(`${cap(st.name)} !`).then(() => {
           if (!ctx.over && st.sound && placed < pouch.length) ctx.sound.animal(st.sound);

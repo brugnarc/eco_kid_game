@@ -50,12 +50,12 @@ const game: CustomGame = {
   price: 1,
 
   start(ctx: GameContext) {
-    const palette = [1, 2, 3, 4, 5, 6, 7, 8, 10].map((i) => css(`--billes-${i}`)).concat([css('--billes-gold'), css('--glow'), css('--billes-pink'), css('--billes-cyan')]);
-    const white = css('--billes-white');
-    const skyTop = css('--billes-night');
-    const skyBottom = css('--billes-sky-bottom');
-    const hill = css('--billes-black');
-    const gold = css('--billes-gold');
+    const palette = Array.from({ length: 11 }, (_, i) => css(`--spark-${i + 1}`)).concat([css('--spark-gold'), css('--glow')]);
+    const white = css('--sky-star');
+    const skyTop = css('--sky-night');
+    const skyBottom = css('--sky-dusk');
+    const hill = css('--sky-hill');
+    const gold = css('--spark-gold');
 
     const cv = document.createElement('canvas');
     cv.className = 'fa-canvas';

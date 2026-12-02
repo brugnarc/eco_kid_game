@@ -6,7 +6,7 @@ import type { GameModule } from '../core/types';
 import { maxLevel } from '../core/types';
 import { adjust, balance, dailyCap, earnedToday, gameSettings, priceOf, rewardOf, setDailyCap, setGameSettings } from '../core/wallet';
 import { skillState, setLevel } from '../core/progress';
-import { resetAll } from '../core/storage';
+import { clearGameData, resetAll } from '../core/storage';
 import { h } from '../ui/tap';
 
 function stepper(value: number, onChange: (v: number) => void, min = 0, max = 99): HTMLElement {
@@ -124,21 +124,28 @@ export function showParent(host: HTMLElement, onClose: () => void): void {
 
     // --- Remise à zéro ---
     const reset = h('section', 'parent-sec parent-danger', '<h2>Remise à zéro</h2>');
-    const ask = h('button', 'parent-btn', 'Tout effacer (pièces, réglages, progrès)');
-    ask.addEventListener('click', () => {
-      ask.hidden = true;
-      const confirm = h('span', 'parent-btns', '<span>Vraiment tout effacer ?</span>');
-      const yes = h('button', 'parent-btn is-danger', 'Oui, effacer');
-      const no = h('button', 'parent-btn', 'Non');
-      yes.addEventListener('click', () => {
-        resetAll();
-        render();
+    /** Un bouton d'effacement, avec sa question de confirmation. */
+    const eraser = (label: string, question: string, act: () => void) => {
+      const ask = h('button', 'parent-btn', label);
+      ask.addEventListener('click', () => {
+        ask.hidden = true;
+        const confirm = h('span', 'parent-btns', `<span>${question}</span>`);
+        const yes = h('button', 'parent-btn is-danger', 'Oui, effacer');
+        const no = h('button', 'parent-btn', 'Non');
+        yes.addEventListener('click', () => {
+          act();
+          render();
+        });
+        no.addEventListener('click', () => render());
+        confirm.append(yes, no);
+        ask.after(confirm);
       });
-      no.addEventListener('click', () => render());
-      confirm.append(yes, no);
-      reset.append(confirm);
-    });
-    reset.append(ask);
+      return ask;
+    };
+    reset.append(
+      eraser('Tout effacer (pièces, réglages, progrès ; les dessins restent)', 'Vraiment tout effacer ?', () => resetAll()),
+      eraser('Effacer les dessins et l’album d’autocollants', 'Effacer la galerie et l’album ?', () => clearGameData()),
+    );
     panel.append(reset);
   };
   render();

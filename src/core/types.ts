@@ -63,6 +63,11 @@ export interface Round {
   answer: string;
   /** Dit après « Bravo ! » (« C'est le 4 ! »). */
   praise?: string;
+  /**
+   * Appelé par le socle quand la bonne réponse est touchée, avec l'élément gagnant (avant
+   * « Bravo ! »). Pour animer la scène : le train part, la lettre s'allume…
+   */
+  onWin?: (winner: ChoiceItem) => void;
 }
 
 export interface ChooseGame extends GameBase {
@@ -85,6 +90,16 @@ export interface GameContext {
   dragon: Dragon;
   /** Affiche `total` étoiles vides (les jeux sur mesure choisissent leur nombre). */
   setStars(total: number): void;
+  /**
+   * La consigne courante : le haut-parleur du socle (et le petit dragon) la répètent.
+   * `replay` est joué juste avant (rejouer un cri, faire sauter l'animal…).
+   */
+  setPrompt(text: string, replay?: () => void): void;
+  /** Données gardées par ce jeu d'une partie à l'autre (galerie, album) : une valeur JSON. */
+  store: {
+    read<T>(fallback: T): T;
+    write<T>(value: T): void;
+  };
   /** Remplit une étoile. */
   roundWon(): void;
   /** Suivi de progression (compétence du jeu). */

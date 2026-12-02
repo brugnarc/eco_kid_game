@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { useBackend, load, resetAll } from './storage';
+import { useBackend, load, resetAll, readGameData, writeGameData, clearGameData } from './storage';
 import { earn, pay, balance, remainingToday, setDailyCap, rewardOf, priceOf, setGameSettings, adjust } from './wallet';
 import { SkillTracker, levelOf, UP_AFTER, DOWN_AFTER } from './progress';
 import { createRng } from './rng';
@@ -50,6 +50,18 @@ describe('tirelire', () => {
     expect(JSON.parse(store.get('arthur-jeux')!).version).toBe(1);
     useBackend({ getItem: (k) => store.get(k) ?? null, setItem: () => undefined, removeItem: () => undefined });
     expect(load().coins).toBe(2);
+  });
+});
+
+describe('données des jeux', () => {
+  it('la remise à zéro garde les galeries ; leur effacement est à part', () => {
+    writeGameData('coloriage', [{ id: 1 }]);
+    earn(3);
+    resetAll();
+    expect(balance()).toBe(0);
+    expect(readGameData('coloriage', [])).toEqual([{ id: 1 }]);
+    clearGameData();
+    expect(readGameData('coloriage', 'vide')).toBe('vide');
   });
 });
 

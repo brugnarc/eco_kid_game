@@ -13,6 +13,7 @@ import * as voice from './voice';
 import * as sound from './sound';
 import { wait, dur } from './time';
 import { earn, rewardOf, balance } from './wallet';
+import { readGameData, writeGameData } from './storage';
 import { Dragon } from '../mascot/dragon';
 import { cheer, ponder } from '../mascot/reactions';
 import { playCelebration } from '../mascot/celebrations/index';
@@ -61,9 +62,12 @@ export function runGame(game: GameModule, host: HTMLElement, opts: SessionOption
 
   let prompt = '';
   let promptAnimal: string | undefined;
+  /** Jeu sur mesure : rejoué avant la consigne par le haut-parleur (ctx.setPrompt). */
+  let promptReplay: (() => void) | undefined;
   const repeatPrompt = () => {
     if (over) return;
     if (promptAnimal) sound.animal(promptAnimal);
+    promptReplay?.();
     if (prompt) void voice.say(prompt);
     dragon.point('right');
     setTimeout(() => !over && dragon.idle(), dur(1400));
@@ -215,6 +219,8 @@ export function runGame(game: GameModule, host: HTMLElement, opts: SessionOption
         if (id === round.answer) {
           board.setEnabled(false);
           board.win(id);
+          const winner = round.choices.find((c) => c.id === id);
+          if (round.onWin && winner) round.onWin(winner);
           sound.play(g.look === 'bubble' ? 'pop' : 'bravo');
           void cheer(dragon);
           if (errors === 0) tracker.success(answerName);
@@ -231,7 +237,13 @@ export function runGame(game: GameModule, host: HTMLElement, opts: SessionOption
           sound.play('wobble');
           void ponder(dragon);
           if (errors >= 2) board.glow(round.answer);
-          setTimeout(() => {
+          // la consigne est redite ; pour un jeu à cri, le cri d'abord
+          setTimeout(async () => {
+            if (over) return;
+            if (round.promptAnimal) {
+              sound.animal(round.promptAnimal);
+              await wait(1600);
+            }
             if (!over) void voice.say(round.prompt);
           }, dur(700));
         }
@@ -267,6 +279,15 @@ export function runGame(game: GameModule, host: HTMLElement, opts: SessionOption
       },
       roundWon() {
         stars.fill();
+      },
+      store: {
+        read: (fallback) => readGameData(g.id, fallback),
+        write: (value) => writeGameData(g.id, value),
+      },
+      setPrompt(text, replay) {
+        prompt = text;
+        promptAnimal = undefined;
+        promptReplay = replay;
       },
       success: (item) => tracker.success(item),
       error: (item) => tracker.error(item),

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 // Fumée : le piano se charge, une touche réagit, la bascule passe en notes, le concert finit seul.
 test('piano : un concert complet', async ({ page }) => {
-  await page.goto('./?test&seed=1&game=piano');
+  await page.goto('./?test&speed=0.05&seed=1&game=piano');
   const keys = page.locator('.pia-key');
   await expect(keys).toHaveCount(8);
   await keys.nth(2).tap();

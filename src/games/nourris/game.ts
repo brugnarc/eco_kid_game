@@ -92,10 +92,6 @@ const game: CustomGame = {
       hop(eater.firstElementChild as HTMLElement | null);
     };
     onTap(eater, sayPrompt, { cooldown: 600 });
-    // Le haut-parleur du socle ne répète que les consignes des jeux « choisis parmi N » :
-    // on lui branche la nôtre (besoin du socle signalé : ctx.setPrompt).
-    const speaker = ctx.stage.parentElement?.querySelector<HTMLElement>('.game-top .icon-btn');
-    const offSpeaker = speaker ? onTap(speaker, sayPrompt) : undefined;
 
     // ---------- petites animations par pièces ----------
     function hop(el: HTMLElement | null, big = false): void {
@@ -191,6 +187,8 @@ const game: CustomGame = {
         const { scene, target } = round;
         const feed = new Feeding(target);
         prompt = promptOf(round);
+        // le haut-parleur du socle répète la consigne ; l'animal saute en même temps
+        ctx.setPrompt(prompt, () => hop(eater.firstElementChild as HTMLElement | null));
         wrap.dataset.round = String(index);
         wrap.dataset.target = String(target);
         wrap.dataset.given = '0';
@@ -404,7 +402,6 @@ const game: CustomGame = {
       timers.forEach(clearTimeout);
       clearTimeout(idleTimer);
       ro.disconnect();
-      offSpeaker?.();
     };
   },
 };

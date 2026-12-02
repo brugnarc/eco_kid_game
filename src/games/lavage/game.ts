@@ -70,6 +70,7 @@ const game: CustomGame = {
     );
     pickArea.append(board.el);
     cleanups.push(() => board.destroy());
+    ctx.setPrompt("Qu'est-ce qu'on lave ?");
     later(() => void ctx.voice.say("Qu'est-ce qu'on lave ?"), 300);
 
     // ---- 2. frotter ----
@@ -216,6 +217,7 @@ const game: CustomGame = {
       wrap.addEventListener('touchstart', noTouch, { passive: false });
       wrap.addEventListener('touchmove', noTouch, { passive: false });
 
+      ctx.setPrompt(LOOK[variant].prompt);
       void ctx.voice.say(LOOK[variant].prompt);
       // il n'a pas encore frotté : on le lui redit une fois
       later(() => {

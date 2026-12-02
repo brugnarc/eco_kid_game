@@ -148,3 +148,8 @@ qui joue de la guitare, lui fait un bisou…). « Ça compte beaucoup. »
   plusieurs en pleine charge). Mesures prises : temps de test ×5 au lieu de ×20, attente
   10 s, 1 nouvel essai, 3 workers. Pas de cause trouvée dans le jeu : à rejouer sur PC
   calme avant de conclure.
+- 2 déc. : lot 06 fusionné. **En ligne** : https://brugnarc.github.io/eco_kid_game/
+  (dépôt public brugnarc/eco_kid_game). Publier = `bash tools/publish.sh "message"` :
+  pousse un instantané de `main` sans l'historique local (qui contient 80 Mo de captures).
+  24 jeux (17 pour gagner, 7 pour s'amuser), vérifiés chargés en ligne sans erreur.
+  Lot 08 (crochets du socle + gameData) en cours, à fusionner puis republier.

@@ -10,7 +10,6 @@ import { createChoices } from '../../ui/choices';
 import { onTap, h } from '../../ui/tap';
 import { dur, wait } from '../../core/time';
 import { DRAWINGS, VIEWBOX, addToGallery, isComplete, type Artwork, type Drawing } from './drawings';
-import { readGameData, writeGameData } from './store';
 import './coloriage.css';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -77,6 +76,7 @@ const game: CustomGame = {
     );
     pickArea.append(board.el);
     cleanups.push(() => board.destroy());
+    ctx.setPrompt('Quel dessin ?');
     later(() => void ctx.voice.say('Quel dessin ?'), 300);
 
     // ---- 2. colorier ----
@@ -181,6 +181,7 @@ const game: CustomGame = {
         }, { cooldown: 120 });
       }
 
+      ctx.setPrompt('Choisis une couleur, et touche le dessin !');
       later(() => void ctx.voice.say('Choisis une couleur, et touche le dessin !'), 200);
 
       // ---- 3. fini : le dessin rejoint la galerie ----
@@ -190,8 +191,8 @@ const game: CustomGame = {
         ended = true;
         finishing = true;
         const art: Artwork = { d: dr.id, c: { ...painted } };
-        const gallery = addToGallery(readGameData<Artwork[]>(ID, []), art);
-        writeGameData(ID, gallery);
+        const gallery = addToGallery(ctx.store.read<Artwork[]>([]), art);
+        ctx.store.write(gallery);
         paper.classList.add('is-done');
         ctx.sound.play('sparkle');
         void ctx.dragon.happy();

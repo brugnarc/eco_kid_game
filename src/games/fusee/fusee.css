@@ -1,12 +1,11 @@
 /* La fusée : ciel de jour qui passe à la nuit étoilée, rampe, fusée en pièces SVG,
-   gros bouton rouge. Couleurs et tailles : theme.css (pas de variable propre : on emprunte
-   le ciel des billes, besoin signalé). */
+   gros bouton rouge. Couleurs et tailles : theme.css (variables --sky-*). */
 
 .fu-wrap {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: linear-gradient(to bottom, var(--billes-sky-top), var(--lagoon-light) 70%);
+  background: linear-gradient(to bottom, var(--sky-day), var(--lagoon-light) 70%);
   --rk-h: min(58vh, 62vw);
   --ground-h: 16%;
 }
@@ -14,7 +13,7 @@
 .fu-night {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, var(--billes-night), var(--billes-sky-bottom));
+  background: linear-gradient(to bottom, var(--sky-night), var(--sky-dusk));
   opacity: 0;
   transition: opacity 2.2s ease-in;
 }
@@ -35,8 +34,8 @@
   width: calc(var(--line) * var(--z));
   height: calc(var(--line) * var(--z));
   border-radius: var(--r-round);
-  background: var(--billes-white);
-  box-shadow: 0 0 var(--gap-s) var(--billes-white);
+  background: var(--sky-star);
+  box-shadow: 0 0 var(--gap-s) var(--sky-star);
   animation: fu-twinkle 1.6s ease-in-out infinite;
   animation-delay: calc(var(--d) * -1.6s);
 }

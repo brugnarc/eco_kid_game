@@ -29,9 +29,10 @@ function whistle(): void {
   }
 }
 
-/** La scène : le train ; quand la bonne réponse est touchée, il complète le wagon et s'en va. */
-export function trainScene(t: Train): Visual {
-  return {
+/** La scène : le train ; `onWin` (bonne réponse touchée) complète le wagon et le fait partir. */
+export function trainScene(t: Train): { scene: Visual; onWin: () => void } {
+  let leave = () => {};
+  const scene: Visual = {
     render(el) {
       const box = h('div', 'tr-scene');
       const train = h('div', 'tr-train');
@@ -53,8 +54,7 @@ export function trainScene(t: Train): Visual {
       box.append(train, h('div', 'tr-rails'));
       el.append(box);
 
-      // Le socle ne prévient pas le jeu d'une réussite : on guette la carte qui gagne.
-      const leave = () => {
+      leave = () => {
         if (!holePlate) return;
         holePlate.textContent = String(t.numbers[t.hole]);
         holePlate.parentElement!.classList.remove('is-hole');
@@ -66,20 +66,9 @@ export function trainScene(t: Train): Visual {
           train.classList.add('is-leaving');
         }, dur(350));
       };
-      requestAnimationFrame(() => {
-        const stage = box.closest('.choose-stage');
-        if (!stage) return;
-        const mo = new MutationObserver(() => {
-          if (!box.isConnected) return mo.disconnect();
-          if (stage.querySelector('.choice.is-win')) {
-            mo.disconnect();
-            leave();
-          }
-        });
-        mo.observe(stage, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
-      });
     },
   };
+  return { scene, onWin: () => leave() };
 }
 
 /** Un train et son trou, pour un niveau. */
@@ -114,9 +103,11 @@ const game: ChooseGame = {
     const near = Array.from({ length: L.top }, (_, i) => i + 1).filter((n) => n !== answer && Math.abs(n - answer) <= 3);
     const others = rng.sample(near, L.answers - 1);
     const numbers = rng.shuffle([answer, ...others]);
+    const { scene, onWin } = trainScene(t);
     return {
       prompt: 'Quel chiffre manque ?',
-      scene: trainScene(t),
+      scene,
+      onWin,
       choices: numbers.map((n) => ({ id: String(n), name: String(n), visual: { text: String(n) } })),
       answer: String(answer),
       praise: `C'est le ${answer} ! Tchou tchou !`,

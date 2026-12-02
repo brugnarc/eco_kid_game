@@ -92,11 +92,13 @@ const game: ChooseGame = {
     const complete = step === all.length - 1 || all[step + 1].word !== word;
     const outside = ALPHABET.filter((l) => !word.text.includes(l));
     const others = distractors(rng, letter, n - 1, outside);
+    const { scene, onWin } = wordScene(word, found, letter, complete);
     const r: LetterRound = {
       level: lv,
       step,
       prompt: `Où est le ${say(letter)} ?`,
-      scene: wordScene(word, found, letter, complete),
+      scene,
+      onWin,
       choices: rng.shuffle([letter, ...others]).map(choice),
       answer: letter,
       praise: complete ? `C'est le ${say(letter)} ! ${word.spoken} !` : `C'est le ${say(letter)} !`,

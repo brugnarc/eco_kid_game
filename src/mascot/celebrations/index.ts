@@ -110,8 +110,9 @@ export async function playCelebration(rng: Rng, only?: string): Promise<void> {
   dragon.freeze();
   try {
     await c.run({ dragon, layer, sound, voice, rng, wait });
-  } catch {
-    /* un numéro qui plante ne bloque jamais la fin de partie */
+  } catch (e) {
+    // un numéro qui plante ne bloque jamais la fin de partie, mais se voit (fumée des fêtes)
+    console.error(`fête ${c.id} :`, e);
   }
   await overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' }).finished.catch(() => undefined);
   dragon.destroy();
