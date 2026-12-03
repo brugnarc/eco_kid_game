@@ -6,6 +6,7 @@
 //   &game=<id>       lance directement ce jeu
 //   &coins=5         fixe le solde de la tirelire
 //   &parent          ouvre la zone parent
+//   &played=30       temps déjà joué dans la session, en minutes (avec ?test seulement)
 //   &celebrate=<id>  joue ce numéro de fête seul (ou force celui de fin de partie avec &game)
 
 import '@fontsource/baloo-2/latin-600.css';
@@ -17,19 +18,22 @@ import './screens/screens.css';
 import type { GameModule } from './core/types';
 import { gameById } from './core/registry';
 import { runGame } from './core/session';
-import { setTimeScale } from './core/time';
+import { dur, setTimeScale } from './core/time';
 import { createRng } from './core/rng';
 import { adjust, balance } from './core/wallet';
 import { showSplash } from './screens/splash';
 import { showHome } from './screens/home';
 import { showPayment } from './screens/payment';
 import { showParent } from './screens/parent';
+import { showPause } from './screens/pause';
 import { playCelebration } from './mascot/celebrations/index';
 import * as voice from './core/voice';
 import { setLevel } from './core/progress';
 import { installLock } from './core/lock';
+import { addPlay, graceOver, isExpired, playedMs, restartSession, sessionMinutes } from './core/playtime';
+import { createSunBar } from './ui/sun-bar';
 import { registerSW } from 'virtual:pwa-register';
-import { readGameData, writeGameData } from './core/storage';
+import { readGameData, update, writeGameData } from './core/storage';
 
 installLock();
 
@@ -42,6 +46,12 @@ if (test) {
   document.documentElement.classList.add('is-test');
 }
 if (params.has('coins')) adjust(Number(params.get('coins')) - balance());
+
+if (test && params.has('played')) {
+  update((d) => {
+    d.play = { ms: Number(params.get('played')) * 60_000, lastAt: Date.now() };
+  });
+}
 
 // Cadeaux ponctuels de la part des parents, donnés une seule fois par appareil.
 // 2026-12-02 : 30 pièces pour les parties jouées pendant que l'ancienne version (limite
@@ -80,10 +90,74 @@ const updateSW = registerSW({
   },
 });
 
+// Temps de jeu : compté seulement quand le jeu est à l'écran (ni en veille, ni derrière une
+// autre appli, ni dans la zone parent), et gardé si la page est quittée ou rechargée.
+let counting = false;
+/** Ferme la partie en cours, et le temps déjà joué quand elle a commencé. */
+let running: { exit: () => void; startedAt: number } | null = null;
+let lastTick = Date.now();
+const sunBar = createSunBar();
+/** Rappels dits à voix haute, en minutes restantes. */
+const REMINDERS: [number, string][] = [
+  [1, "Le dragon a très sommeil. C'est la dernière partie, et après, dodo !"],
+  [5, 'Le dragon commence à être fatigué. On joue encore un petit peu !'],
+];
+let reminded = Infinity;
+
+function flushPlay(): void {
+  const now = Date.now();
+  const spent = Math.min(now - lastTick, 10_000);
+  lastTick = now;
+  if (counting) addPlay(spent, now);
+}
+
+function showTime(): void {
+  const limit = sessionMinutes();
+  if (!counting || limit === 0) return sunBar.set(null);
+  const left = limit - playedMs() / 60_000;
+  sunBar.set(1 - left / limit, left <= 5);
+  const due = REMINDERS.find(([m]) => left <= m && limit > m);
+  if (!due) reminded = Infinity;
+  else if (left > 0 && due[0] < reminded && !voice.isSpeaking()) {
+    reminded = due[0];
+    void voice.say(due[1]);
+  }
+}
+
+function tick(): void {
+  if (document.visibilityState !== 'visible') return;
+  flushPlay();
+  if (counting && onHome && isExpired()) return home();
+  if (running && graceOver(running.startedAt)) return running.exit();
+  showTime();
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') flushPlay();
+  else lastTick = Date.now();
+});
+addEventListener('pagehide', () => {
+  if (document.visibilityState === 'visible') flushPlay();
+});
+
 function home(): void {
   if (applyUpdate) return applyUpdate();
+  const wasPlaying = counting;
+  closeHome?.();
+  closeHome = null;
+  running = null;
   onHome = true;
   app.textContent = '';
+  counting = !isExpired();
+  showTime();
+  if (!counting) {
+    // il vient de jouer : il couche le dragon ; sinon (appli rouverte) le dragon dort déjà
+    showPause(app, wasPlaying, () => {
+      restartSession();
+      home();
+    });
+    return;
+  }
   closeHome = showHome(app, {
     play: (g) => startGame(g),
     buy: (g) => {
@@ -91,7 +165,13 @@ function home(): void {
       onHome = false;
       showPayment(app, g, () => startGame(g), home);
     },
-    parent: () => showParent(app, home),
+    parent: () => {
+      onHome = false;
+      flushPlay();
+      counting = false;
+      showTime();
+      showParent(app, home);
+    },
   });
 }
 
@@ -102,13 +182,17 @@ function startGame(g: GameModule): void {
   closeHome?.();
   closeHome = null;
   app.textContent = '';
-  runGame(g, app, {
+  counting = true;
+  showTime();
+  const startedAt = playedMs();
+  const exit = runGame(g, app, {
     onExit: home,
-    onReplay: () => startGame(g),
+    onReplay: () => (isExpired() ? home() : startGame(g)),
     seed,
     test,
     celebrate: params.get('celebrate') ?? undefined,
   });
+  running = { exit, startedAt };
 }
 
 // Empêcher le geste « retour » du téléphone de quitter l'application par accident.
@@ -116,6 +200,8 @@ history.pushState(null, '', location.href);
 addEventListener('popstate', () => history.pushState(null, '', location.href));
 
 function boot(): void {
+  lastTick = Date.now();
+  setInterval(tick, dur(5000));
   const direct = params.get('game');
   const g = direct ? gameById(direct) : undefined;
   if (g) startGame(g);

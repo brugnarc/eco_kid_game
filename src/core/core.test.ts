@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useBackend, load, resetAll, readGameData, writeGameData, clearGameData } from './storage';
 import { earn, pay, balance, rewardOf, priceOf, setGameSettings, adjust } from './wallet';
+import { BREAK_MIN, GRACE_MIN, addPlay, graceOver, isExpired, playedMs, restartSession, sessionMinutes, setSessionMinutes } from './playtime';
 import { SkillTracker, levelOf, UP_AFTER, DOWN_AFTER } from './progress';
 import { createRng } from './rng';
 import { pickCelebration, type Celebration } from '../mascot/celebrations/index';
@@ -8,6 +9,40 @@ import { pickCelebration, type Celebration } from '../mascot/celebrations/index'
 beforeEach(() => {
   useBackend();
   resetAll();
+});
+
+describe('temps de jeu', () => {
+  const MIN = 60_000;
+  const t0 = new Date(2026, 11, 3, 10).getTime();
+
+  it('30 min par défaut ; une fois écoulé, ni la pause ni le lendemain ne rouvrent, le code oui', () => {
+    expect(sessionMinutes()).toBe(30);
+    addPlay(29 * MIN, t0);
+    expect(isExpired()).toBe(false);
+    addPlay(MIN, t0 + MIN);
+    expect(isExpired()).toBe(true);
+    addPlay(0, t0 + 24 * 60 * MIN);
+    expect(isExpired()).toBe(true);
+    restartSession();
+    expect(isExpired()).toBe(false);
+  });
+
+  it('une vraie pause avant la fin ouvre une nouvelle session ; 0 = sans limite', () => {
+    addPlay(20 * MIN, t0);
+    addPlay(MIN, t0 + (BREAK_MIN + 1) * MIN);
+    expect(playedMs()).toBe(MIN);
+    setSessionMinutes(0);
+    addPlay(500 * MIN, t0 + (BREAK_MIN + 2) * MIN);
+    expect(isExpired()).toBe(false);
+  });
+
+  it('la partie en cours a un délai pour finir, compté depuis son début', () => {
+    addPlay(30 * MIN, t0);
+    expect(graceOver(28 * MIN)).toBe(false);
+    addPlay(GRACE_MIN * MIN, t0 + MIN);
+    expect(graceOver(28 * MIN)).toBe(true);
+    expect(graceOver(32 * MIN)).toBe(false); // jeu payé juste avant la fin : lancé plus tard
+  });
 });
 
 describe('tirelire', () => {

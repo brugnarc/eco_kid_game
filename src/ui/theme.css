@@ -15,6 +15,14 @@
   --lagoon-ink: #0f3a36;
   --bar: #ffffffcc;
 
+  /* ---- Le jour qui passe (ui/sun-bar.ts règle --night et --dusk de 0 à 1) ---- */
+  --night: 0;
+  --dusk: 0;
+  --lagoon-night: #4a2f8f;
+  --lagoon-night-light: #6a45b5;
+  --lagoon-night-deep: #2c1a5e;
+  --horizon: #ff9a4d;
+
   /* ---- Cartes et panneaux : carton crème ---- */
   --cream: #fffaf0;
   --cream-edge: #e6d9bd;
@@ -197,4 +205,13 @@
   /* ---- Mouvements ---- */
   --spring: cubic-bezier(.3, 1.4, .5, 1);
   --spring-big: cubic-bezier(.3, 1.6, .5, 1);
+}
+
+/* Le lagon devient violet avec la nuit. Navigateur trop vieux : il reste turquoise. */
+@supports (color: color-mix(in oklab, red, blue)) {
+  :root {
+    --lagoon: color-mix(in oklab, var(--lagoon-night) calc(var(--night) * 100%), #2fb5a8);
+    --lagoon-light: color-mix(in oklab, var(--lagoon-night-light) calc(var(--night) * 100%), #38c4b6);
+    --lagoon-deep: color-mix(in oklab, var(--lagoon-night-deep) calc(var(--night) * 100%), #1f8f85);
+  }
 }

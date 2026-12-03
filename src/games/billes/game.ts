@@ -131,6 +131,14 @@ const game: CustomGame = {
 
     let clock = 0, idle = 0, panT = 0, lastFinishT = -99, drops = 0, finished = 0;
     let ended = false;
+    // La consigne (voix et doigt d'aide) : les 2 premières courses seulement, et le doigt
+    // disparaît dès qu'il a touché (retour de Rudy, 3 déc.). Le haut-parleur la redit.
+    const PROMPT = 'Touche pour lâcher des billes !';
+    const races = ctx.store.read(0);
+    const teach = races < 2;
+    let touched = false;
+    if (teach) ctx.store.write(races + 1);
+    ctx.setPrompt(PROMPT);
     let parts: { x: number; y: number; vx: number; vy: number; life: number; c: string; s: number; conf: boolean; rot: number }[] = [];
     let rings: { x: number; y: number; c: string; r: number; life: number }[] = [];
     const bg: { x: number; y: number; r: number }[] = [];
@@ -420,7 +428,7 @@ const game: CustomGame = {
         }
       }
       // doigt d'aide quand rien ne bouge
-      if (idle > 5 && left > 0) {
+      if (teach && !touched && idle > 5 && left > 0) {
         const a = Math.min(1, (idle - 5) * 1.5), y = ch * 0.45 + Math.sin(clock * 5) * 12;
         g.globalAlpha = a;
         g.font = `${Math.round(ch * 0.15)}px ${K.font}`;
@@ -511,6 +519,7 @@ const game: CustomGame = {
       if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
       e.preventDefault();
       idle = 0;
+      touched = true;
       try { cv.setPointerCapture(e.pointerId); } catch { /* rien */ }
       const [wx, wy] = toWorld(e);
       dragS = { id: e.pointerId, x: wx, y: wy, t: performance.now() };
@@ -540,7 +549,7 @@ const game: CustomGame = {
     cv.addEventListener('touchmove', noTouch, { passive: false });
 
     // départ : trois billes, comme le bouton ▶ de l'original
-    void ctx.voice.say('Touche pour lâcher des billes !');
+    if (teach) void ctx.voice.say(PROMPT);
     const starts = [0, 1, 2].map((i) => window.setTimeout(() => drop(150 + i * 90, 60), (i * 350) / speed));
     raf = requestAnimationFrame(frame);
 

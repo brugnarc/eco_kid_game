@@ -14,6 +14,7 @@ import * as sound from './sound';
 import { wait, dur } from './time';
 import { earn, rewardOf, balance } from './wallet';
 import { readGameData, writeGameData } from './storage';
+import { childName } from './child';
 import { Dragon } from '../mascot/dragon';
 import { cheer, ponder } from '../mascot/reactions';
 import { playCelebration } from '../mascot/celebrations/index';
@@ -90,7 +91,7 @@ export function runGame(game: GameModule, host: HTMLElement, opts: SessionOption
     over = true;
     if (typeof cleanupGame === 'function') cleanupGame();
     if (game.kind === 'earn') {
-      void voice.say(rng.pick(['Bravo Arthur !', 'Tu as gagné !', 'Bravo, tu as réussi !']));
+      void voice.say(rng.pick([`Bravo ${childName()} !`, 'Tu as gagné !', 'Bravo, tu as réussi !']));
       sound.play('bravo');
       await wait(600);
       await playCelebration(rng, opts.celebrate);

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import game, { LEVELS, steps, type LetterRound } from './game';
 import { createRng } from '../../core/rng';
 import type { Round } from '../../core/types';
+import { ofChild, setChildName } from '../../core/child';
 
 describe('la lettre d\'Arthur — générateur', () => {
   it.each([1, 2, 3, 4])('niveau %i : bon nombre de lettres distinctes, réponse unique et présente', (level) => {
@@ -40,6 +41,24 @@ describe('la lettre d\'Arthur — générateur', () => {
     expect(pm[1].praise).toContain('Papa !');
     expect(pm[4].praise).toContain('Maman !');
     expect(steps(3)).toHaveLength(5);
+  });
+
+  it.each(['Léo', 'Alexandre', 'Jo'])('marche avec un autre prénom : %s', (name) => {
+    setChildName(name);
+    for (const level of [1, 2, 3]) {
+      const rng = createRng(level);
+      let prev: Round | undefined;
+      const praises: string[] = [];
+      for (let i = 0; i < 5; i++) {
+        prev = game.makeRound(level, rng, prev);
+        expect(prev.choices.filter((c) => c.id === prev!.answer)).toHaveLength(1);
+        expect(new Set(prev.choices.map((c) => c.id)).size).toBe(LEVELS[level - 1].choices);
+        praises.push(prev.praise!);
+      }
+      if (level === 3) expect(praises.some((p) => p.includes(`${name} !`))).toBe(true);
+    }
+    expect(ofChild()).toBe({ Léo: 'de Léo', Alexandre: "d'Alexandre", Jo: 'de Jo' }[name]);
+    setChildName('Arthur');
   });
 
   it('les lettres proposées ne sont jamais des lettres du mot cherché (sauf la bonne)', () => {

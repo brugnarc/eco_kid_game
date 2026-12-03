@@ -161,3 +161,18 @@ qui joue de la guitare, lui fait un bisou…). « Ça compte beaucoup. »
   zone parent, qui affiche seulement « Gagné aujourd'hui ». Verrou enfant ajouté
   (`src/core/lock.ts` : plein écran repris au toucher, zoom bloqué) ; le reste passe par
   Accès guidé (iOS) / Épinglage d'écran (Android).
+- 2 déc. : retours d'essai. Boutons de l'accueil trop capricieux après la correction du
+  défilement → on lance si l'étagère n'a pas défilé (tolérance 60 px). Fusée : chaque
+  appui fait avancer le compte à rebours. Mises à jour PWA vérifiées au retour sur l'appli
+  et appliquées à l'accueil (le téléphone gardait l'ancienne version avec la limite).
+  Cadeau unique de 30 pièces par appareil (liste `GIFTS` dans `src/main.ts`).
+- 3 déc. : **temps de jeu par session** (`src/core/playtime.ts`, `src/screens/pause.ts`) :
+  30 min par défaut, réglable dans la zone parent (0 = sans limite), code 1234. Seul le temps
+  à l'écran compte, il survit à un rechargement, et repart à zéro après 1 h sans jouer (sauf
+  si le temps est écoulé : il faut le code). Un soleil avance vers la lune en bas de l'écran,
+  rappels à 5 et 1 min, la partie en cours a 5 min pour finir. Raconté comme le dragon qui a
+  sommeil et demande un bisou, jamais comme une punition (Rudy).
+- 3 déc. : course de billes, consigne dite et montrée aux 2 premières courses seulement.
+
+- 3 déc. : **prénom réglable** dans la zone parent (`src/core/child.ts`, défaut Arthur) : phrases, écran de démarrage et jeu des lettres le suivent. Le fond passe du turquoise au soir orange puis à la nuit violette selon le temps de jeu (`src/ui/sun-bar.ts`).
+- 3 déc. : Rudy a suspendu les envois GitHub (sauvegardes) ; demander avant `tools/publish.sh`.

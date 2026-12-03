@@ -11,6 +11,7 @@ import * as sound from '../core/sound';
 import { dur } from '../core/time';
 import { Dragon } from '../mascot/dragon';
 import { createPiggy, makeCoin } from '../ui/piggy';
+import { createParentCorner } from '../ui/parent-corner';
 import { h, onTap } from '../ui/tap';
 
 export interface HomeActions {
@@ -93,32 +94,7 @@ export function showHome(host: HTMLElement, actions: HomeActions): () => void {
   });
 
   // zone parent : appui de 3 s dans le coin
-  const corner = h('div', 'parent-corner', '<span class="parent-ring"></span>');
-  let hold: Animation | null = null;
-  const ring = corner.querySelector<HTMLElement>('.parent-ring')!;
-  corner.addEventListener('pointerdown', (ev) => {
-    ev.preventDefault();
-    try {
-      corner.setPointerCapture(ev.pointerId);
-    } catch {
-      /* rien */
-    }
-    hold = ring.animate([{ '--p': '0', opacity: 0 } as Keyframe, { '--p': '0', opacity: 0, offset: 0.15 } as Keyframe, { '--p': '1', opacity: 1 } as Keyframe], {
-      duration: dur(3000),
-      fill: 'forwards',
-    });
-    hold.finished.then(() => {
-      if (!hold) return;
-      hold = null;
-      actions.parent();
-    }, () => undefined);
-  });
-  const stop = () => {
-    hold?.cancel();
-    hold = null;
-  };
-  corner.addEventListener('pointerup', stop);
-  corner.addEventListener('pointercancel', stop);
+  const corner = createParentCorner(() => actions.parent());
 
   el.append(earn.s, center, fun.s, corner);
   host.append(el);

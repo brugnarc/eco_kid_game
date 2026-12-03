@@ -27,8 +27,14 @@ export interface SaveData {
     dailyCap: number;
     defaultReward: number;
     defaultPrice: number;
+    /** Temps de jeu par session, en minutes (0 = sans limite). Voir core/playtime.ts. */
+    sessionMinutes: number;
+    /** Prénom de l'enfant. Voir core/child.ts. */
+    childName: string;
     games: Record<string, GameSettings>;
   };
+  /** Session en cours : temps joué et dernier moment joué. */
+  play: { ms: number; lastAt: number };
   skills: Record<string, SkillState>;
   /**
    * Ce qu'un jeu garde d'une partie à l'autre (galerie, album), par id de jeu. Lu et écrit
@@ -43,7 +49,8 @@ export function defaultData(): SaveData {
     coins: 0,
     day: '',
     earnedToday: 0,
-    settings: { dailyCap: 10, defaultReward: 2, defaultPrice: 1, games: {} },
+    settings: { dailyCap: 10, defaultReward: 2, defaultPrice: 1, sessionMinutes: 30, childName: 'Arthur', games: {} },
+    play: { ms: 0, lastAt: 0 },
     skills: {},
     gameData: {},
   };

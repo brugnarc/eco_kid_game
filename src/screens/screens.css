@@ -333,6 +333,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+.parent-name {
+  width: 12rem;
+  min-height: 2.75rem;
+  padding: 0 .8em;
+  border: var(--line) solid var(--cream-edge);
+  border-radius: var(--r-s);
+  background: var(--white);
+  color: inherit;
+  font: inherit;
+}
+
 .parent-games {
   display: grid;
   gap: .4em;
@@ -380,4 +391,151 @@
   .parent-game {
     grid-template-columns: 2rem 1fr auto;
   }
+}
+
+/* ---------- Le temps qui passe : le soleil avance vers la lune ---------- */
+.sun-bar {
+  position: fixed;
+  z-index: 40;
+  left: var(--gap);
+  right: var(--gap);
+  bottom: 0;
+  height: var(--gap);
+  pointer-events: none;
+  border-radius: var(--r-s);
+  background: linear-gradient(90deg, var(--sun) calc(var(--done) * 100%), var(--veil) 0);
+}
+
+.sun-bar[hidden] {
+  display: none;
+}
+
+.sun-bar-sun,
+.sun-bar-moon {
+  position: absolute;
+  bottom: 0;
+  font-size: var(--fs-l);
+  line-height: 1;
+}
+
+.sun-bar-sun {
+  left: calc(var(--done) * 100%);
+  translate: -50% 0;
+  transition: left 1s linear;
+}
+
+.sun-bar-moon {
+  right: 0;
+}
+
+.sun-bar.is-soon .sun-bar-sun {
+  animation: sun-soon 1s ease-in-out infinite;
+}
+
+@keyframes sun-soon {
+  50% { transform: scale(1.25); }
+}
+
+/* ---------- Fin de session : le dragon dort ---------- */
+.pause {
+  place-content: center;
+  justify-items: center;
+  background: linear-gradient(var(--sky-night), var(--sky-dusk));
+  color: var(--white);
+}
+
+/* avant le bisou : il fait encore un peu jour */
+.pause::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--lagoon-night), var(--horizon));
+  opacity: 0;
+  transition: opacity 2.5s;
+}
+
+.pause.is-awake::before {
+  opacity: 1;
+}
+
+.pause.is-awake .pause-zzz,
+.pause.is-awake .pause-hint,
+.pause:not(.is-awake) .pause-kiss {
+  visibility: hidden;
+}
+
+.pause-kiss {
+  position: absolute;
+  top: 5%;
+  left: -25%;
+  font-size: var(--fs-xl);
+  animation: pause-zzz 1s ease-in-out infinite;
+}
+
+.pause-scene {
+  position: relative;
+}
+
+.pause-scene .dragon {
+  width: calc(var(--dragon-l) * .8);
+}
+
+.pause-moon,
+.pause-zzz {
+  position: absolute;
+  font-size: var(--fs-xl);
+}
+
+.pause-moon {
+  top: 0;
+  right: -45%;
+}
+
+.pause-zzz {
+  top: 5%;
+  left: -20%;
+  animation: pause-zzz 3s ease-in-out infinite;
+}
+
+@keyframes pause-zzz {
+  50% { transform: translateY(-20%) scale(1.15); }
+}
+
+.pause-hint {
+  position: absolute;
+  bottom: var(--gap-s);
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-size: var(--fs-s);
+  opacity: .6;
+}
+
+.pause-pad {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--gap-s);
+  background: var(--veil-dark);
+}
+
+.pause-dots {
+  font-size: var(--fs-l);
+  letter-spacing: .3em;
+}
+
+.pause-keys {
+  display: grid;
+  grid-template-columns: repeat(3, 5rem);
+  gap: var(--gap-s);
+}
+
+.pause-keys .parent-btn {
+  min-height: 3.4rem;
+  color: var(--lagoon-ink);
+  font-size: var(--fs-m);
 }

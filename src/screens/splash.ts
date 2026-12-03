@@ -3,12 +3,13 @@
 
 import * as voice from '../core/voice';
 import * as sound from '../core/sound';
+import { ofChild } from '../core/child';
 import { Dragon } from '../mascot/dragon';
 import { h, onTap } from '../ui/tap';
 
 export function showSplash(host: HTMLElement, onGo: () => void): void {
   const el = h('div', 'screen splash');
-  const title = h('h1', 'splash-title', "Les jeux<br>d'Arthur");
+  const title = h('h1', 'splash-title', `Les jeux<br>${ofChild()}`);
   const dragon = new Dragon();
   const go = h('button', 'btn-sun is-big', '▶');
   go.type = 'button';

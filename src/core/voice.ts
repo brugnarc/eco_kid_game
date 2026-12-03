@@ -150,6 +150,11 @@ export function unlock(): void {
   }
 }
 
+/** Une phrase est-elle en train d’être dite ? */
+export function isSpeaking(): boolean {
+  return TTS && speechSynthesis.speaking;
+}
+
 export function setMuted(m: boolean): void {
   muted = m;
   if (m) stop();

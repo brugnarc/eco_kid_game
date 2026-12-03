@@ -1,11 +1,12 @@
-// E8 — La lettre d'Arthur : « Où est le A ? » parmi de grosses lettres capitales.
-// Niveaux 3 et 4 : on cherche les lettres d'un mot (ARTHUR, puis PAPA et MAMAN), une par
+// E8 — Les lettres : « Où est le A ? » parmi de grosses lettres capitales, en partant du prénom.
+// Niveaux 3 et 4 : on cherche les lettres d'un mot (le prénom, puis PAPA et MAMAN), une par
 // manche ; le mot s'affiche au-dessus, chaque lettre trouvée s'y allume, et quand il est
 // complet il s'écrit en grand et est dit (« ARTHUR ! »).
 // Suivi par lettre : le nom d'un choix est la lettre (zone parent : lettres sûres / à revoir).
 
 import type { ChooseGame, ChoiceItem, Round } from '../../core/types';
 import { LETTERS, WORDS, type Word } from '../../content/words';
+import { childName, childWord } from '../../core/child';
 import type { Rng } from '../../core/rng';
 import { wordScene, letterVisual } from './scene';
 import './lettres.css';
@@ -17,12 +18,14 @@ const LOOKALIKE: Record<string, string> = {
   M: 'NW', N: 'MZH', W: 'M', P: 'RBF', R: 'PBK', B: 'PRD', E: 'F', F: 'EP', O: 'QCDG', Q: 'O',
   C: 'GO', G: 'CO', U: 'V', V: 'UY', I: 'LJ', L: 'I', H: 'N', K: 'R', D: 'O', Y: 'V', Z: 'N',
 };
+/** Manches par partie (core/session.ts). */
+const ROUNDS = 5;
 const ALPHABET = LETTERS.map((l) => l.letter);
 
 /** Une suite de mots par niveau (niveaux 3 et 4). Une manche = une lettre distincte du mot. */
 function wordsOf(level: number): Word[] {
   const byId = (id: string) => WORDS.find((w) => w.id === id)!;
-  if (level === 3) return [byId('arthur')];
+  if (level === 3) return [childWord()];
   return [byId('papa'), byId('maman')];
 }
 
@@ -32,9 +35,9 @@ export function steps(level: number): { word: Word; letter: string }[] {
 }
 
 export const LEVELS = [
-  { choices: 2, label: 'A parmi 2 lettres très différentes' },
-  { choices: 3, label: 'A, R, T parmi 3 lettres' },
-  { choices: 3, label: "Les lettres d'ARTHUR" },
+  { choices: 2, label: 'La première lettre du prénom, parmi 2' },
+  { choices: 3, label: 'Les 3 premières lettres du prénom' },
+  { choices: 3, label: 'Tout le prénom' },
   { choices: 3, label: 'Les lettres de PAPA et MAMAN' },
 ];
 
@@ -58,7 +61,7 @@ function choice(letter: string): ChoiceItem {
 const game: ChooseGame = {
   type: 'choose',
   id: 'lettres',
-  title: "La lettre d'Arthur",
+  title: 'Les lettres',
   icon: '🔤',
   kind: 'earn',
   look: 'card',
@@ -70,23 +73,26 @@ const game: ChooseGame = {
     const prev = previous as LetterRound | undefined;
 
     if (lv <= 2) {
-      const targets = lv === 1 ? ['A'] : ['A', 'R', 'T'].filter((l) => l !== prev?.answer);
+      // les premières lettres du prénom (complétées par PAM pour un prénom très court)
+      const first = [...new Set(`${childWord().text}PAM`)].slice(0, 3);
+      const targets = lv === 1 ? [first[0]] : first.filter((l) => l !== prev?.answer);
       const answer = rng.pick(targets);
-      const others = lv === 1 ? rng.sample(FAR_FROM_A, n - 1) : distractors(rng, answer, n - 1, ALPHABET);
+      const others = lv === 1 && answer === 'A' ? rng.sample(FAR_FROM_A, n - 1) : distractors(rng, answer, n - 1, ALPHABET);
       const r: LetterRound = {
         level: lv,
         step: 0,
         prompt: `Où est le ${say(answer)} ?`,
         choices: rng.shuffle([answer, ...others]).map(choice),
         answer,
-        praise: answer === 'A' ? "C'est le a ! A comme Arthur !" : `C'est le ${say(answer)} !`,
+        praise: answer === first[0] ? `C'est le ${say(answer)} ! ${answer} comme ${childName()} !` : `C'est le ${say(answer)} !`,
       };
       return r;
     }
 
     // niveaux à mots : on reprend là où la manche précédente s'est arrêtée
     const all = steps(lv);
-    const step = prev && prev.level === lv ? (prev.step + 1) % all.length : 0;
+    // (prénom long : ses premières lettres sont déjà trouvées, pour finir le mot en 5 manches)
+    const step = prev && prev.level === lv ? (prev.step + 1) % all.length : Math.max(0, all.length - ROUNDS);
     const { word, letter } = all[step];
     const found = all.filter((s, i) => s.word === word && i < step).map((s) => s.letter);
     const complete = step === all.length - 1 || all[step + 1].word !== word;

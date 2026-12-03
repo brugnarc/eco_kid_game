@@ -7,23 +7,25 @@ import { maxLevel } from '../core/types';
 import { adjust, balance, earnedToday, gameSettings, priceOf, rewardOf, setGameSettings } from '../core/wallet';
 import { skillState, setLevel } from '../core/progress';
 import { clearGameData, resetAll } from '../core/storage';
+import { childName, setChildName } from '../core/child';
+import { playedMs, sessionMinutes, setSessionMinutes } from '../core/playtime';
 import { h } from '../ui/tap';
 
-function stepper(value: number, onChange: (v: number) => void, min = 0, max = 99): HTMLElement {
+function stepper(value: number, onChange: (v: number) => void, min = 0, max = 99, step = 1, show: (v: number) => string = String): HTMLElement {
   const wrap = h('span', 'stepper');
   const minus = h('button', 'step-btn', '−');
-  const out = h('output', 'step-val', String(value));
+  const out = h('output', 'step-val', show(value));
   const plus = h('button', 'step-btn', '+');
   minus.setAttribute('aria-label', 'Moins');
   plus.setAttribute('aria-label', 'Plus');
   let v = value;
   const set = (n: number) => {
     v = Math.max(min, Math.min(max, n));
-    out.textContent = String(v);
+    out.textContent = show(v);
     onChange(v);
   };
-  minus.addEventListener('click', () => set(v - 1));
-  plus.addEventListener('click', () => set(v + 1));
+  minus.addEventListener('click', () => set(v - step));
+  plus.addEventListener('click', () => set(v + step));
   wrap.append(minus, out, plus);
   return wrap;
 }
@@ -63,6 +65,30 @@ export function showParent(host: HTMLElement, onClose: () => void): void {
     });
     head.append(close);
     panel.append(head);
+
+    // --- Enfant ---
+    const child = h('section', 'parent-sec');
+    const nameRow = h('label', 'parent-row', "<span>Prénom de l'enfant</span>");
+    const name = document.createElement('input');
+    name.type = 'text';
+    name.className = 'parent-name';
+    name.maxLength = 14;
+    name.autocomplete = 'off';
+    name.value = childName();
+    name.addEventListener('input', () => setChildName(name.value));
+    name.addEventListener('change', () => {
+      name.value = setChildName(name.value);
+    });
+    nameRow.append(name);
+    child.append(nameRow);
+    panel.append(child);
+
+    // --- Temps de jeu ---
+    const time = h('section', 'parent-sec', '<h2>Temps de jeu</h2>');
+    const limit = h('div', 'parent-row', '<span>Durée d\'une session</span>');
+    limit.append(stepper(sessionMinutes(), setSessionMinutes, 0, 180, 5, (v) => (v === 0 ? 'sans limite' : `${v} min`)));
+    time.append(limit, h('div', 'parent-row', `<span>Déjà joué : <b class="num">${Math.floor(playedMs() / 60000)}</b> min</span>`));
+    panel.append(time);
 
     // --- Tirelire ---
     const wallet = h('section', 'parent-sec', '<h2>Tirelire</h2>');

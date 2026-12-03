@@ -46,6 +46,16 @@ button:focus-visible {
   outline-offset: var(--line);
 }
 
+/* L'horizon orange du soir, derrière tous les écrans */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, var(--horizon), transparent 80%);
+  opacity: var(--dusk);
+}
+
 #app {
   position: fixed;
   inset: 0;

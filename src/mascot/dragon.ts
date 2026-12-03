@@ -249,6 +249,18 @@ export class Dragon {
     this.scheduleBlink();
   }
 
+  /** Dort : respire, yeux fermés pour de bon (une courbe par œil). */
+  sleep(): void {
+    this.idle();
+    clearTimeout(this.blinkTimer);
+    for (const [lid, x] of [['lidL', 76], ['lidR', 124]] as const) {
+      const g = this.parts[lid];
+      g.getAnimations().forEach((a) => a.cancel());
+      g.style.transform = 'none';
+      g.innerHTML = `<circle cx="${x}" cy="70" r="17.5" fill="${DRAGON_COLORS.body}"/><path d="M${x - 12} 70 q12 11 24 0" fill="none" stroke="${DRAGON_COLORS.outline}" stroke-width="3.5" stroke-linecap="round"/>`;
+    }
+  }
+
   /** Écoute : tête penchée, une main à l'oreille, yeux vers le haut. */
   listen(): void {
     this.clearHeld();

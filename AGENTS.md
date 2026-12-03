@@ -16,7 +16,7 @@ demi qui ne lit pas. Lire `ARCHITECTURE.md` (contrats, arborescence) avant tout 
 
 Paramètres d'URL utiles : `?test` (temps ×20, pas d'écran « Jouer », bonne réponse exposée
 en `data-answer`), `&speed=1` (temps réel), `&seed=N`, `&game=<id>`, `&coins=N`, `&parent`,
-`&celebrate=<id>` (un numéro de fête seul ; `&loop` pour le répéter).
+`&played=N` (minutes déjà jouées dans la session), `&celebrate=<id>` (un numéro de fête seul ; `&loop` pour le répéter).
 
 ## Règles
 
