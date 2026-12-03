@@ -14,7 +14,7 @@ demi qui ne lit pas. Lire `ARCHITECTURE.md` (contrats, arborescence) avant tout 
 | Captures | `node tools/captures.mjs docs/captures/<lot> [vues…]` (headless, une à la fois, 844×390 et 1180×820 ; détail plus bas) |
 | Voir un jeu | `npx vite` puis `http://localhost:5173/?test&speed=1&game=<id>` — **jamais de fenêtre visible** sur la machine partagée : préférer les captures headless |
 
-Paramètres d'URL utiles : `?test` (temps ×20, pas d'écran « Jouer », bonne réponse exposée
+Paramètres d'URL utiles : `?test` (temps ×5, pas d'écran « Jouer », bonne réponse exposée
 en `data-answer`), `&speed=1` (temps réel), `&seed=N`, `&game=<id>`, `&coins=N`, `&parent`,
 `&played=N` (minutes déjà jouées dans la session), `&celebrate=<id>` (un numéro de fête seul ; `&loop` pour le répéter).
 
@@ -87,3 +87,4 @@ node tools/captures.mjs docs/captures/x accueil parent=?test&parent@600
 Vues : `accueil`, `games`, `fetes`, `game:<id>[:<niveau>][:win]` (`win` touche la bonne
 réponse et photographie l'effet), `fete:<id>[@ms]`, `<nom>=<requête>[@ms]`. Les listes de jeux
 et de numéros sont lues dans le code : un ajout est capturé sans toucher l'outil.
+- Vite refuse un deuxième serveur dans le même checkout : ne pas lancer les captures pendant `npm test`.

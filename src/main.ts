@@ -1,7 +1,7 @@
 // Démarrage et navigation entre écrans : démarrage → accueil → (paiement) → jeu → accueil.
 //
 // Paramètres d'URL (tests et captures) :
-//   ?test            temps ×20, la bonne réponse est exposée (data-answer), pas d'écran « Jouer »
+//   ?test            temps ×5, la bonne réponse est exposée (data-answer), pas d'écran « Jouer »
 //   &seed=42         hasard reproductible
 //   &game=<id>       lance directement ce jeu
 //   &coins=5         fixe le solde de la tirelire

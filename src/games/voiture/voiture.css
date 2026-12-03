@@ -1,0 +1,376 @@
+.vo-wrap,
+.vo-town,
+.vo-road,
+.vo-scene,
+.vo-layer,
+.vo-canvas,
+.vo-streets {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* ---------- La ville ---------- */
+.vo-town {
+  z-index: 2;
+  background: var(--road-grass);
+}
+
+.vo-place {
+  position: absolute;
+  top: 15%;
+  width: min(27vw, 50vh);
+  translate: -50% 0;
+}
+
+.vo-place svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 var(--lift) 0 var(--shadow));
+}
+
+.vo-town.is-chosen .vo-place:not(.is-on) {
+  opacity: .45;
+  transition: opacity .3s;
+}
+
+.vo-ride {
+  position: absolute;
+  left: 50%;
+  bottom: 8%;
+  width: min(21vw, 36vh);
+  aspect-ratio: 240 / 150;
+  transform: translateX(-50%);
+  transform-origin: 50% 100%;
+}
+
+.vo-ride svg {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  overflow: visible;
+}
+
+.vo-ride .vo-ride-head {
+  left: 17%;
+  width: 66%;
+  bottom: 46%;
+  visibility: hidden;
+}
+
+.vo-ride.is-full .vo-ride-head {
+  visibility: visible;
+}
+
+.vo-town-dragon {
+  position: absolute;
+  left: calc(50% - min(30vw, 52vh));
+  bottom: 8%;
+  width: min(15vw, 30vh);
+  overflow: visible;
+}
+
+/* ---------- La route ---------- */
+.vo-trip {
+  --goal: calc(var(--bar-h) * .95);
+  position: absolute;
+  top: var(--gap-s);
+  left: 50%;
+  width: 44%;
+  height: calc(var(--bar-h) * .8);
+  translate: -50% 0;
+  border-radius: var(--r-l);
+  background: var(--bar);
+  box-shadow: var(--sh-soft);
+  pointer-events: none;
+  transition: opacity .5s;
+}
+
+/* au bout, la destination prend toute la place */
+.vo-trip.is-there { opacity: 0; }
+
+.vo-trip-line {
+  position: absolute;
+  left: 5%;
+  right: calc(var(--goal) * .8);
+  top: 50%;
+  height: var(--gap-s);
+  translate: 0 -50%;
+  border-radius: var(--r-s);
+  background: linear-gradient(90deg, var(--sun) calc(var(--go) * 100%), var(--road-asphalt) 0);
+}
+
+.vo-trip-head {
+  position: absolute;
+  top: -4%;
+  left: calc(5% + (95% - var(--goal) * 1.1) * var(--go));
+  height: 100%;
+  translate: -50% 0;
+  overflow: visible;
+}
+
+.vo-trip-goal {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: var(--goal);
+  translate: 0 -54%;
+  overflow: visible;
+}
+
+.vo-number {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 18%;
+  text-align: center;
+  font-size: calc(var(--fs-xl) * 2);
+  font-weight: var(--fw-bold);
+  line-height: 1;
+  color: var(--sun);
+  -webkit-text-stroke: var(--gap-s) var(--road-ink);
+  paint-order: stroke fill;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.vo-arrow {
+  position: absolute;
+  top: 42%;
+  width: min(21vw, 40vh);
+  aspect-ratio: 1;
+  opacity: 0;
+  scale: .4;
+  transition: opacity .2s, scale .35s var(--spring);
+}
+
+.vo-arrow.is-left { left: 8%; }
+.vo-arrow.is-right { right: 8%; }
+
+.vo-arrow.is-on {
+  opacity: 1;
+  scale: 1;
+}
+
+.vo-arrow svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: var(--sun);
+  stroke: var(--white);
+  stroke-width: 8;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 var(--lift) 0 var(--sun-edge));
+}
+
+.vo-arrow.is-right svg { rotate: 180deg; filter: drop-shadow(0 calc(var(--lift) * -1) 0 var(--sun-edge)); }
+
+.vo-arrow.is-help svg {
+  fill: var(--glow);
+  animation: vo-glow .7s ease-in-out infinite alternate;
+}
+
+@keyframes vo-glow {
+  to { transform: scale(1.14); stroke: var(--coral); }
+}
+
+.vo-hand {
+  position: absolute;
+  left: 46%;
+  top: 56%;
+  font-size: calc(min(21vw, 40vh) * .62);
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vo-arrow.is-help .vo-hand {
+  opacity: 1;
+  animation: vo-tap .7s ease-in-out infinite alternate;
+}
+
+@keyframes vo-tap {
+  to { transform: translateY(-18%); }
+}
+
+/* ---------- Les arrivées ---------- */
+.vo-scene {
+  --actor: min(62vh, 34vw);
+  z-index: 3;
+  background: linear-gradient(var(--road-sky-top), var(--road-sky-bottom) 75%);
+}
+
+/* plus petit : il faut de la place au-dessus pour les cheveux */
+.vo-scene.is-coiffeur {
+  --actor: min(50vh, 32vw);
+  background: var(--road-wall-rose);
+}
+.vo-scene.is-courses { background: var(--road-wall-mint); }
+
+.vo-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 25%;
+  border-top: var(--lift) solid var(--road-walk-edge);
+  background: repeating-linear-gradient(100deg, var(--road-walk) 0 9vw, var(--road-cream) 0 18vw);
+}
+
+.is-licorne .vo-floor {
+  border-color: var(--road-leaf-light);
+  background: var(--road-grass);
+}
+
+.vo-layer {
+  pointer-events: none;
+}
+
+.vo-actor {
+  position: absolute;
+  bottom: 12%;
+  left: 50%;
+  width: var(--actor);
+  margin-left: calc(var(--actor) / -2);
+  overflow: visible;
+  filter: drop-shadow(0 var(--lift) 0 var(--shadow));
+}
+
+.vo-actor.is-left { left: 27%; }
+.vo-actor.is-right { left: 73%; }
+
+.vo-decor {
+  position: absolute;
+  bottom: 22%;
+  width: min(44vh, 26vw);
+}
+
+.vo-decor svg {
+  display: block;
+  width: 100%;
+}
+
+.is-house { left: 50%; translate: -50% 0; width: min(64vh, 36vw); }
+.is-tree1 { left: 1%; }
+.is-tree2 { right: 1%; width: min(40vh, 24vw); }
+.is-bush { left: 15%; width: min(30vh, 18vw); }
+
+.vo-shelf {
+  position: absolute;
+  left: 6%;
+  top: 24%;
+  width: 20%;
+  height: 20%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  border-bottom: var(--gap) solid var(--road-trunk);
+}
+
+.vo-bottle {
+  width: 12%;
+  border: var(--line) solid var(--road-ink);
+  border-bottom: 0;
+  border-radius: var(--r-s) var(--r-s) 0 0;
+}
+
+.vo-scissors {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  width: min(26vh, 18vw);
+}
+
+.vo-blade {
+  transform-box: view-box;
+  transform-origin: 50% 49%;
+}
+
+.vo-mirror {
+  position: absolute;
+  right: 10%;
+  bottom: 14%;
+  width: min(38vw, 66vh);
+  height: 78%;
+  border: calc(var(--gap) * 1.1) solid var(--road-yellow);
+  border-radius: var(--r-round) var(--r-round) var(--r-l) var(--r-l) / 38% 38% var(--r-l) var(--r-l);
+  background: linear-gradient(120deg, var(--road-glass) 40%, var(--white) 40% 48%, var(--road-glass) 48%);
+  box-shadow: var(--sh-sun);
+  overflow: hidden;
+}
+
+.vo-twin {
+  position: absolute;
+  left: 50%;
+  bottom: -8%;
+  width: min(48vh, 27vw);
+  translate: -50% 0;
+  scale: -1 1;
+  overflow: visible;
+}
+
+.vo-rack {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: 17%;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 3vh 0;
+  justify-items: center;
+  font-size: 11vh;
+  line-height: 1.15;
+}
+
+.vo-rack span {
+  width: 100%;
+  text-align: center;
+  border-bottom: var(--gap) solid var(--road-trunk);
+}
+
+.vo-cart {
+  position: absolute;
+  right: 12%;
+  bottom: 10%;
+  width: min(42vw, 72vh);
+  transform-origin: 50% 100%;
+}
+
+.vo-cart svg {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.vo-load {
+  position: absolute;
+  left: 22%;
+  right: 8%;
+  bottom: 62%;
+  display: flex;
+  justify-content: space-around;
+  font-size: min(13vw, 22vh);
+  line-height: 1;
+}
+
+.vo-item {
+  display: block;
+}
+
+.vo-ball {
+  position: absolute;
+  left: 50%;
+  bottom: 34%;
+  width: min(17vh, 11vw);
+}
+
+.vo-ball svg {
+  display: block;
+  width: 100%;
+}

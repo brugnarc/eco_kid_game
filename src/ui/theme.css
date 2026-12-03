@@ -143,6 +143,57 @@
   --spark-11: #4cc9f0;
   --spark-gold: #ffcc00;
 
+  /* ---- La voiture du dragon (route, véhicules, ville ; lues aussi par le canvas) ---- */
+  --road-ink: #4a2417;
+  --road-sky-top: #4db8f0;
+  --road-sky-bottom: #dff6ff;
+  --road-hill-far: #a5dcc0;
+  --road-hill: #74c98a;
+  --road-grass: #8fd45c;
+  --road-grass-2: #82ca52;
+  --road-walk: #efe2c8;
+  --road-walk-edge: #cdbb98;
+  --road-asphalt: #767b8c;
+  --road-line: #fff8e6;
+  --road-car: #ff4048;
+  --road-car-light: #ff8a7c;
+  --road-car-dark: #c9202f;
+  --road-tyre: #35323c;
+  --road-tyre-light: #58545f;
+  --road-metal: #e3e9ee;
+  --road-metal-dark: #9eabb8;
+  --road-glass: #bdeaff;
+  --road-lamp: #ff6a3c;
+  --road-yellow: #ffc93c;
+  --road-yellow-dark: #e39a12;
+  --road-green: #45b649;
+  --road-green-dark: #2b8a36;
+  --road-teal: #2fb5a8;
+  --road-teal-dark: #1c877d;
+  --road-blue: #3f8cff;
+  --road-blue-dark: #2762c4;
+  --road-pink: #ff8fc4;
+  --road-pink-dark: #db5d99;
+  --road-violet: #a67cf0;
+  --road-violet-dark: #7a4fcb;
+  --road-cream: #fff3d9;
+  --road-wall-blue: #a9d8f5;
+  --road-wall-rose: #ffc2cf;
+  --road-wall-mint: #bdeccb;
+  --road-roof: #e2694a;
+  --road-roof-dark: #b34a31;
+  --road-leaf: #46ad55;
+  --road-leaf-light: #79cf68;
+  --road-trunk: #9a6238;
+  --road-water: #69c8ee;
+  --road-fur-cat: #f7a755;
+  --road-fur-bear: #b27a50;
+  --road-fur-frog: #7fce5c;
+  --road-fur-grey: #aab1c0;
+  --road-fur-mask: #5a5f70;
+  --road-uni: #fff6fc;
+  --road-uni-shade: #f2d3ea;
+
   /* ---- Peau (main, visage : ton clair) ---- */
   --skin: #ffd9b8;
   --skin-edge: #e0a27a;

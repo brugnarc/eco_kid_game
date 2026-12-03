@@ -175,4 +175,6 @@ qui joue de la guitare, lui fait un bisou…). « Ça compte beaucoup. »
 - 3 déc. : course de billes, consigne dite et montrée aux 2 premières courses seulement.
 
 - 3 déc. : **prénom réglable** dans la zone parent (`src/core/child.ts`, défaut Arthur) : phrases, écran de démarrage et jeu des lettres le suivent. Le fond passe du turquoise au soir orange puis à la nuit violette selon le temps de jeu (`src/ui/sun-bar.ts`).
-- 3 déc. : Rudy a suspendu les envois GitHub (sauvegardes) ; demander avant `tools/publish.sh`.
+- 3 déc. : publier ce site (`tools/publish.sh`) est autorisé sans redemander (Rudy), même si les sauvegardes GitHub des autres projets sont suspendues.
+- 3 déc. : deux jeux pour s'amuser demandés par Rudy, lancés en parallèle : food truck (`briefs/09-food-truck.md`) et voiture du dragon (`briefs/10-voiture.md`).
+- 3 déc. : food truck (`games/food-truck/`) et voiture du dragon (`games/voiture/`) fusionnés, tous les tests verts (117 + 44). À vérifier sur le téléphone : fluidité de la voiture, voix, sons. Idée en attente : choisir sa voiture avant de partir.

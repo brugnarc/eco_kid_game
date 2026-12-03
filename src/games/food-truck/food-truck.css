@@ -1,0 +1,324 @@
+/* Food truck. Les couleurs d'aliments sont des mélanges de celles de theme.css, nommées ici une
+   seule fois ; un navigateur sans color-mix garde la couleur simple la plus proche. */
+
+.ft-wrap {
+  --ft-ink: var(--sun-ink);
+  --ft-bun: var(--skin-edge);
+  --ft-bun-deep: var(--sun-edge);
+  --ft-crumb: var(--cream);
+  --ft-raw: var(--coral);
+  --ft-raw-side: var(--coral-edge);
+  --ft-meat: var(--c-marron);
+  --ft-meat-side: var(--sun-ink);
+  --ft-salad: var(--bubble-4);
+  --ft-salad-deep: var(--c-vert);
+  --ft-fry-raw: var(--cream);
+  --ft-fry: var(--sun);
+  --ft-fry-deep: var(--sun-deep);
+  --ft-potato: var(--skin-edge);
+  --ft-mayo: var(--cream);
+  --ft-steel: var(--billes-12);
+  --ft-steel-light: var(--billes-9);
+  --ft-wood: var(--skin-edge);
+  --ft-sky: var(--bubble-2);
+  --ft-top: var(--skin);
+
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+@supports (color: color-mix(in oklab, red, blue)) {
+  .ft-wrap {
+    --ft-bun: color-mix(in oklab, var(--c-orange) 55%, var(--skin));
+    --ft-bun-deep: color-mix(in oklab, var(--c-orange) 50%, var(--c-marron));
+    --ft-crumb: color-mix(in oklab, var(--cream) 70%, var(--sun));
+    --ft-raw: color-mix(in oklab, var(--c-rouge) 45%, var(--skin));
+    --ft-raw-side: color-mix(in oklab, var(--c-rouge) 70%, var(--c-marron));
+    --ft-meat: color-mix(in oklab, var(--c-marron) 85%, var(--c-orange));
+    --ft-meat-side: color-mix(in oklab, var(--c-marron) 65%, var(--c-noir));
+    --ft-salad: color-mix(in oklab, var(--bubble-4) 55%, var(--billes-10));
+    --ft-fry-raw: color-mix(in oklab, var(--cream) 75%, var(--sun));
+    --ft-fry-deep: color-mix(in oklab, var(--sun-deep) 75%, var(--c-orange));
+    --ft-potato: color-mix(in oklab, var(--skin-edge) 70%, var(--c-marron));
+    --ft-mayo: color-mix(in oklab, var(--cream) 88%, var(--sun));
+    --ft-steel: color-mix(in oklab, var(--billes-12) 80%, var(--white));
+    --ft-wood: color-mix(in oklab, var(--skin-edge) 70%, var(--c-marron));
+    --ft-sky: color-mix(in oklab, var(--sky-night) calc(var(--night) * 100%), var(--bubble-2));
+    --ft-top: color-mix(in oklab, var(--skin) 55%, var(--cream));
+  }
+}
+
+/* ---------- la cuisine : deux tiers à gauche ---------- */
+.ft-kitchen {
+  position: absolute;
+  inset: 0 33.5% 0 0;
+  overflow: hidden;
+  background: var(--ft-top);
+}
+
+/* Le cadre évite la barre du haut, le dragon du coin et la barre du temps ; le décor déborde. */
+.ft-station {
+  position: absolute;
+  left: calc(var(--dragon-corner) + var(--gap));
+  top: var(--bar-h);
+  width: calc(100% - var(--dragon-corner) - var(--gap) * 2);
+  height: calc(100% - var(--bar-h) - var(--gap) * 2);
+  overflow: visible;
+  touch-action: none;
+}
+
+.ftc-wall { fill: var(--lagoon-light); }
+.ftc-grout { fill: none; stroke: var(--shine); stroke-width: 2; opacity: .5; }
+.ftc-top { fill: var(--ft-top); }
+.ftc-top-edge { fill: var(--white); }
+.ftc-front { fill: var(--coral); }
+.ftc-front-edge { fill: var(--coral-edge); }
+.ftc-wood { fill: var(--ft-wood); }
+.ftc-well { fill: var(--ft-steel-light); stroke: var(--ft-steel); stroke-width: 4; }
+.ftc-shadow { fill: var(--shadow); }
+.ftc-plate { fill: var(--white); stroke: var(--bubble-2); stroke-width: 4; }
+.ftc-plate-in { fill: none; stroke: var(--cream-edge); stroke-width: 3; }
+.ftc-steel { fill: var(--ft-steel); }
+.ftc-steel-in { fill: var(--billes-12); }
+.ftc-grill { fill: var(--c-noir); }
+.ftc-grill-lines { fill: none; stroke: var(--coral-edge); stroke-width: 4; stroke-linecap: round; }
+.ftc-knob { fill: var(--c-noir); }
+.ftc-lamp { fill: var(--c-vert); stroke: var(--white); stroke-width: 2; }
+.ftc-oil { fill: var(--sun-deep); }
+.ftc-oil-front { fill: var(--sun); opacity: .6; }
+.ftc-halo-in { stop-color: var(--glow); }
+.ftc-halo-out { stop-color: var(--glow); stop-opacity: 0; }
+
+/* ---------- les aliments ---------- */
+.ftc-line { stroke: var(--ft-ink); stroke-width: 3; stroke-linejoin: round; }
+.ftc-shine { fill: var(--shine); }
+.ftc-emoji { text-anchor: middle; }
+.ftc-bun { fill: var(--ft-bun); }
+.ftc-bun-low { fill: var(--ft-bun); }
+.ftc-bun-shade { fill: var(--ft-bun-deep); opacity: .5; }
+.ftc-crumb { fill: var(--ft-crumb); }
+.ftc-crumb-in { fill: var(--cream); }
+.ftc-seed { fill: var(--cream); }
+.ftc-meat-top { fill: var(--ft-raw); transition: fill .5s; }
+.ftc-meat-side { fill: var(--ft-raw-side); transition: fill 1.2s; }
+.ftc-marks { fill: none; stroke: var(--ft-meat-side); stroke-width: 5; stroke-linecap: round; opacity: 0; }
+.is-cooking .ftc-meat-side, .is-cooked .ftc-meat-side { fill: var(--ft-meat-side); }
+.is-cooked .ftc-meat-top { fill: var(--ft-meat); }
+.is-cooked .ftc-marks { opacity: 1; }
+.ftc-cheese { fill: var(--sun); }
+.ftc-cheese-side, .ftc-hole { fill: var(--sun-deep); }
+.ftc-salad { fill: var(--ft-salad); }
+.ftc-salad-low { fill: var(--ft-salad-deep); }
+.ftc-vein { fill: none; stroke: var(--white); stroke-width: 3; stroke-linecap: round; opacity: .7; }
+.ftc-fry { fill: var(--ft-fry); transition: fill 1.2s; }
+.ftc-fry-shade { fill: var(--ft-fry-deep); transition: fill 1.2s; }
+.is-raw .ftc-fry { fill: var(--ft-fry-raw); }
+.is-raw .ftc-fry-shade { fill: var(--cream-edge); }
+.ftc-potato { fill: var(--ft-potato); }
+.ftc-eye { fill: none; stroke: var(--ft-ink); stroke-width: 2.5; stroke-linecap: round; opacity: .6; }
+.ftc-box { fill: var(--c-rouge); }
+.ftc-box-in { fill: var(--coral-edge); }
+.ftc-box-band { fill: var(--white); }
+.ftc-basket-back { fill: var(--shadow); }
+.ftc-basket { fill: none; stroke: var(--ft-steel-light); stroke-width: 4; stroke-linecap: round; }
+.ftc-handle-line, .ftc-handle { fill: none; stroke-linecap: round; stroke: var(--billes-12); stroke-width: 8; }
+.ftc-handle { stroke: var(--c-rouge); stroke-width: 15; }
+.ftc-cap, .ftc-label { fill: var(--white); }
+.ftc-glass-in { fill: var(--white); opacity: .6; }
+.ftc-glass { fill: none; stroke: var(--lagoon-ink); stroke-width: 3.5; stroke-linejoin: round; }
+.ftc-rim { fill: none; stroke: var(--lagoon-ink); stroke-width: 3.5; }
+.ftc-straw-line, .ftc-straw, .ftc-straw-band { fill: none; stroke-linejoin: round; }
+.ftc-straw-line { stroke: var(--lagoon-ink); stroke-width: 15; }
+.ftc-straw { stroke: var(--white); stroke-width: 10; }
+.ftc-straw-band { stroke: var(--bubble-2); stroke-width: 10; stroke-dasharray: 9 9; }
+
+.is-ketchup .ftc-sauce { fill: var(--c-rouge); }
+.is-mayo .ftc-sauce { fill: var(--ft-mayo); }
+.is-orange .ftc-liquid { fill: var(--c-orange); }
+.is-fraise .ftc-liquid { fill: var(--c-rouge); }
+.is-orange .ftc-liquid-top { fill: var(--bubble-6); }
+.is-fraise .ftc-liquid-top { fill: var(--bubble-1); }
+
+/* ---------- les pièces du poste ---------- */
+.ft-piece[data-id] { cursor: pointer; }
+.ft-hit { fill: transparent; }
+.ft-front, .ft-fx { pointer-events: none; }
+.is-empty .ft-load, .no-sticks .ft-sticks, .no-sauce .ft-sauce, .no-straw .ft-straw, .no-level .ft-level { opacity: 0; }
+.is-steam { fill: var(--white); }
+.is-steam circle { opacity: .7; }
+.is-bubble { fill: var(--cream); }
+
+.ft-piece.is-hint .ft-hit {
+  fill: url(#ft-halo);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ft-glow .9s ease-in-out infinite alternate;
+}
+
+@keyframes ft-glow {
+  from { transform: scale(1.1); }
+  to { transform: scale(1.4); }
+}
+
+.ft-hand {
+  position: absolute;
+  z-index: 4;
+  font-size: calc(var(--tap-min) * .75);
+  line-height: 1;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-45%, 0);
+  transition: opacity .2s;
+}
+
+.ft-hand.is-on { opacity: 1; }
+
+.ft-hand span {
+  display: block;
+  filter: drop-shadow(0 var(--line) 0 var(--shadow-strong));
+  animation: ft-point .9s ease-in-out infinite;
+}
+
+@keyframes ft-point {
+  50% { transform: translateY(18%) rotate(-6deg); }
+}
+
+/* ---------- l'ouverture du camion : un tiers à droite ---------- */
+.ft-truck {
+  --ft-counter: 28%;
+  position: absolute;
+  inset: 0 0 0 66.5%;
+  overflow: hidden;
+  border-left: var(--gap) solid var(--coral);
+  box-shadow: inset var(--line) 0 0 var(--coral-edge);
+}
+
+.ft-sky {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--ft-sky) 45%, var(--c-vert) 45.2%);
+}
+
+.ft-tree, .ft-cloud { position: absolute; line-height: 1; }
+.ft-tree { right: -8%; top: 23%; font-size: var(--tile-big); }
+.ft-cloud { left: 6%; top: 18%; font-size: var(--fs-xl); opacity: .85; }
+
+.ft-awning {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--bar-h) + var(--gap-s));
+  display: flex;
+  filter: drop-shadow(0 var(--lift) 0 var(--shadow));
+}
+
+.ft-awning i { flex: 1; background: var(--white); border-radius: 0 0 var(--r-m) var(--r-m); }
+.ft-awning i:nth-child(odd) { background: var(--c-rouge); }
+
+.ft-customer {
+  position: absolute;
+  inset: auto 0 calc(var(--ft-counter) - 4%);
+  display: grid;
+  place-items: center;
+  transform-origin: 50% 100%;
+}
+
+.ft-customer span {
+  font-size: min(17vw, 32vh);
+  line-height: 1.1;
+  transform-origin: 50% 100%;
+  animation: ft-breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes ft-breathe {
+  50% { transform: scale(1.02, .97); }
+}
+
+.ft-counter {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--ft-counter);
+  padding: 0 var(--gap-s) calc(var(--gap) * 2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(var(--white) 0 6%, var(--ft-top) 6% 72%, var(--coral-edge) 72% 76%, var(--coral) 76%);
+}
+
+.ft-slot { flex: 0 1 34%; opacity: 0; translate: 0 -4%; }
+.ft-slot.is-on { opacity: 1; }
+.ft-dish { display: block; width: 100%; height: 100%; overflow: visible; }
+.ft-flying { position: absolute; z-index: 5; pointer-events: none; }
+
+.ft-bubble {
+  position: absolute;
+  z-index: 1;
+  left: var(--gap-s);
+  right: var(--gap-s);
+  top: calc(var(--bar-h) + var(--gap));
+  display: flex;
+  justify-content: center;
+  width: fit-content;
+  margin: auto;
+  padding: var(--gap-s);
+  border-radius: var(--r-m);
+  background: var(--white);
+  box-shadow: var(--sh-card);
+  opacity: 0;
+  scale: .4;
+  transition: scale .35s var(--spring), opacity .2s;
+}
+
+.ft-bubble::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: calc(50% - var(--gap));
+  bottom: calc(var(--gap) * -.6);
+  width: calc(var(--gap) * 2);
+  aspect-ratio: 1;
+  rotate: 45deg;
+  background: var(--white);
+}
+
+.ft-bubble.is-on { opacity: 1; scale: 1; }
+
+.ft-want {
+  position: relative;
+  width: min(9vw, 20vh);
+  border-radius: var(--r-s);
+  padding: var(--line);
+}
+
+.ft-want b {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1.5em;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-round);
+  background: var(--c-vert);
+  color: var(--white);
+  border: var(--line) solid var(--white);
+  scale: 0;
+  transition: scale .35s var(--spring-big);
+}
+
+.ft-want.is-done b { scale: 1; }
+.ft-want.is-done svg { opacity: .55; }
+.ft-want.is-now { background: var(--glow); }
+.is-choice .ft-want.is-now { animation: ft-look .8s ease-in-out infinite alternate; }
+
+@keyframes ft-look {
+  to { transform: scale(1.14); }
+}
+
+.ft-burst {
+  position: absolute;
+  z-index: 6;
+  font-size: var(--fs-xl);
+  line-height: 1;
+  pointer-events: none;
+}
