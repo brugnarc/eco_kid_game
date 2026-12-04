@@ -30,7 +30,7 @@ describe('le trajet de la voiture', () => {
     }
   });
 
-  it('toucher une voie qui brille n’est jamais refusé', () => {
+  it('toucher une voie libre n’est jamais refusé', () => {
     let changes = 0;
     for (const [i, trip] of trips.slice(0, 20).entries()) {
       const rng = createRng(i);

@@ -406,8 +406,8 @@ export class RoadView {
     this.bend = turning ? 0 : this.bends[d.i] * Math.sin(t * Math.PI) ** 2;
     this.pan += this.bend * d.v * dt * 0.8;
 
-    const open = d.open();
-    this.glow = this.glow.map((v, n) => v + ((open.includes(n) ? (d.blocked ? 1 : 0.6) : 0) - v) * Math.min(1, dt * 6));
+    const open = d.blocked ? d.open() : [];
+    this.glow = this.glow.map((v, n) => v + ((open.includes(n) ? 1 : 0) - v) * Math.min(1, dt * 6));
 
     this.wob += dt;
     this.hop += dt;
@@ -470,7 +470,7 @@ export class RoadView {
       if (cross) this.strip(-nw, nw, -95, 95, this.ahead);
     });
 
-    // la voie d'à côté brille : on peut y aller
+    // coincé derrière un véhicule : la voie libre d'à côté brille
     this.glow.forEach((v, n) => {
       if (v < 0.02) return;
       const end = Math.min(d.s + GLOW_AHEAD, next ? L - nw - 1 : L - 14);

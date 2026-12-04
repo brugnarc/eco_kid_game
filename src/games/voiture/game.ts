@@ -23,7 +23,7 @@ const SLOW_LINES: Record<SlowKind, string> = {
   bus: 'Un bus ! On le double ?',
 };
 const TURN_LINES: Record<Side, string> = { left: 'Tourne à gauche !', right: 'Tourne à droite !' };
-const HOW = 'Touche la route qui brille, et la voiture y va !';
+const HOW = 'Touche à côté de la voiture, et elle change de voie !';
 const SHINE = 'Touche la route qui brille !';
 
 const ARROW = '<svg viewBox="0 0 100 100"><path d="M8 50 L52 8 V32 H92 V68 H52 V92 Z"/></svg>';
