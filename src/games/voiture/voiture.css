@@ -194,6 +194,12 @@
   animation: vo-tap .7s ease-in-out infinite alternate;
 }
 
+/* Sur la route : pas de flèche, la main seule, posée sur la voie d'à côté. */
+.vo-arrow.is-lane { --lane: min(58vh, 28vw); top: 50%; translate: -50% 0; transition: none; }
+.vo-arrow.is-lane.is-left { left: calc(50% - var(--lane)); }
+.vo-arrow.is-lane.is-right { left: calc(50% + var(--lane)); right: auto; }
+.vo-arrow.is-lane svg { visibility: hidden; }
+
 @keyframes vo-tap {
   to { transform: translateY(-18%); }
 }

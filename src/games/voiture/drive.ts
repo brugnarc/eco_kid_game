@@ -147,6 +147,17 @@ export class Drive {
     return null;
   }
 
+  /** Les voies où la voiture peut aller tout de suite : ce sont elles qui brillent. */
+  open(): number[] {
+    if (this.state !== 'drive' || this.v < 0.6) return [];
+    return [this.lane - 1, this.lane + 1].filter((n) => n >= 0 && n < this.leg.lanes && this.free(n));
+  }
+
+  /** Derrière un véhicule lent : c'est le moment de changer de voie. */
+  get blocked(): boolean {
+    return this.state === 'drive' && this.stuck > 0;
+  }
+
   /** Un toucher à gauche ou à droite de la voiture. */
   tap(side: Side): void {
     this.help = null;

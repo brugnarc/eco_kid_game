@@ -30,6 +30,27 @@ describe('le trajet de la voiture', () => {
     }
   });
 
+  it('toucher une voie qui brille n’est jamais refusé', () => {
+    let changes = 0;
+    for (const [i, trip] of trips.slice(0, 20).entries()) {
+      const rng = createRng(i);
+      const seen: Event['type'][] = [];
+      const d = new Drive(trip, rng, (e) => seen.push(e.type));
+      for (let t = 0; d.state !== 'done' && t < 260; t += 1 / 30) {
+        const open = d.open();
+        if (open.length && rng.next() < 0.03) {
+          const to = rng.pick(open);
+          d.tap(to < d.lane ? 'left' : 'right');
+          expect(d.lane).toBe(to);
+          changes++;
+        }
+        d.step(1 / 30);
+      }
+      expect(seen).not.toContain('refuse');
+    }
+    expect(changes).toBeGreaterThan(100);
+  });
+
   it('arrive sans aucun toucher, et sans choc même en touchant n’importe quoi', () => {
     for (const [i, trip] of trips.slice(0, 40).entries()) {
       const rng = createRng(i);

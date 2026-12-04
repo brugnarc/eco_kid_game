@@ -6,12 +6,15 @@ import type { Rng } from '../../core/rng';
 import { CAR_M, CAR_W, SCENERY, THINGS, VEHICLES, PLACES, carBack, carFront, headBack, headFront, sign, type Art } from './art';
 import { DUCK_GAP, DUCKLINGS, laneX, type Drive } from './drive';
 import { raster, resolver, type Sprite } from './sprites';
-import { LANE, type PlaceId } from './trip';
+import { LANE, type PlaceId, type Side } from './trip';
 
 /** La caméra suit à cette distance (m), et voit à peu près ce qu'il faut du bas de la route. */
 const BACK = 12;
 const DROP = 0.0004;
 const WALK = 2.8;
+/** La voie qui brille : d'un peu derrière la voiture à loin devant (m). */
+const GLOW_BACK = 5;
+const GLOW_AHEAD = 30;
 
 interface Prop {
   sprite: string;
@@ -69,6 +72,8 @@ export class RoadView {
   private headUntil = 0;
   private wob = 9;
   private hop = 9;
+  /** Éclat de chaque voie, de 0 à 1. */
+  private glow = [0, 0, 0];
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -150,6 +155,19 @@ export class RoadView {
     const w = CAR_M * this.k;
     const p = this.project(this.drive.x, this.drive.s);
     return { x: p ? p.x : this.w / 2, y: this.h * 0.9 - w * 0.45, w: w * 1.05, h: w };
+  }
+
+  /** Le doigt est sur la voie d'à côté ? Au loin, elle passe au-dessus de la voiture à l'écran. */
+  laneAt(x: number, y: number): Side | null {
+    const d = this.drive;
+    const q = (y - this.hz) / this.f;
+    const root = q * q - 4 * DROP * this.camH;
+    if (d.state !== 'drive' || q <= 0 || root < 0) return null;
+    const Z = (q - Math.sqrt(root)) / (2 * DROP);
+    if (Z < BACK + 2 || Z > BACK + GLOW_AHEAD) return null;
+    const off = this.cam.x + ((x - this.w / 2) * Z) / this.f - this.bend * Z * Z - laneX(d.lane);
+    if (Math.abs(off) < LANE / 2 || Math.abs(off) > LANE * 1.5) return null;
+    return off < 0 ? 'left' : 'right';
   }
 
   /** La voiture se dandine (elle ne peut pas aller là). */
@@ -371,6 +389,7 @@ export class RoadView {
       }
       this.leg = d.i;
       this.lastX = d.x;
+      this.glow = [0, 0, 0];
       this.puffs = [];
     }
     const turning = d.state === 'turn';
@@ -386,6 +405,9 @@ export class RoadView {
     const t = clamp((d.s - 18) / (d.leg.length - 78));
     this.bend = turning ? 0 : this.bends[d.i] * Math.sin(t * Math.PI) ** 2;
     this.pan += this.bend * d.v * dt * 0.8;
+
+    const open = d.open();
+    this.glow = this.glow.map((v, n) => v + ((open.includes(n) ? (d.blocked ? 1 : 0.6) : 0) - v) * Math.min(1, dt * 6));
 
     this.wob += dt;
     this.hop += dt;
@@ -446,6 +468,21 @@ export class RoadView {
     this.fill('road-asphalt', () => {
       this.strip(-hw, hw, near, Math.min(end, far + 12), this.here);
       if (cross) this.strip(-nw, nw, -95, 95, this.ahead);
+    });
+
+    // la voie d'à côté brille : on peut y aller
+    this.glow.forEach((v, n) => {
+      if (v < 0.02) return;
+      const end = Math.min(d.s + GLOW_AHEAD, next ? L - nw - 1 : L - 14);
+      const band = (s0: number, s1: number) => this.strip(n * LANE + 0.25, (n + 1) * LANE - 0.25, Math.max(s0, d.s - GLOW_BACK), Math.min(s1, end), this.here);
+      g.globalAlpha = v * (0.82 + 0.1 * Math.sin(this.time * 5));
+      this.fill('glow', () => band(d.s - GLOW_BACK, end));
+      // des vagues claires filent vers l'avant
+      g.globalAlpha = v * 0.6;
+      this.fill('white', () => {
+        for (let s = d.s - GLOW_BACK - 8 + ((this.time * 9) % 8); s < end; s += 8) if (s + 2.4 > d.s - GLOW_BACK) band(s, s + 2.4);
+      });
+      g.globalAlpha = 1;
     });
 
     // marquage : double ligne au milieu, tirets entre les voies

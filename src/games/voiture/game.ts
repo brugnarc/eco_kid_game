@@ -23,7 +23,8 @@ const SLOW_LINES: Record<SlowKind, string> = {
   bus: 'Un bus ! On le double ?',
 };
 const TURN_LINES: Record<Side, string> = { left: 'Tourne à gauche !', right: 'Tourne à droite !' };
-const HOW = 'Touche à côté de la voiture, et elle change de voie !';
+const HOW = 'Touche la route qui brille, et la voiture y va !';
+const SHINE = 'Touche la route qui brille !';
 
 const ARROW = '<svg viewBox="0 0 100 100"><path d="M8 50 L52 8 V32 H92 V68 H52 V92 Z"/></svg>';
 
@@ -73,6 +74,7 @@ async function ride(town: Choice, wrap: HTMLElement, ctx: GameContext, stops: ((
   }
   wrap.append(road);
 
+  let slows = 0;
   let over!: () => void;
   const arrived = new Promise<void>((r) => (over = r));
   const drive = new Drive(makeTrip(ctx.rng), ctx.rng, (e) => happen(e));
@@ -102,7 +104,7 @@ async function ride(town: Choice, wrap: HTMLElement, ctx: GameContext, stops: ((
         sound.play('wobble');
         return;
       case 'slow':
-        voice.sayNext(SLOW_LINES[e.kind]);
+        voice.sayNext(slows++ < 2 ? `${SLOW_LINES[e.kind]} ${SHINE}` : SLOW_LINES[e.kind]);
         return;
       case 'passed':
         view.smile();
@@ -174,9 +176,12 @@ async function ride(town: Choice, wrap: HTMLElement, ctx: GameContext, stops: ((
   stops.push(
     onTap(road, (ev) => {
       if (ctx.over || drive.state === 'done') return;
-      const x = (ev as PointerEvent).clientX - road.getBoundingClientRect().left;
+      const box = road.getBoundingClientRect();
+      const x = (ev as PointerEvent).clientX - box.left;
+      const lane = view.laneAt(x, (ev as PointerEvent).clientY - box.top);
       const car = view.car();
-      if (x < car.x - car.w / 2) drive.tap('left');
+      if (lane) drive.tap(lane);
+      else if (x < car.x - car.w / 2) drive.tap('left');
       else if (x > car.x + car.w / 2) drive.tap('right');
       else horn();
     }),
@@ -202,6 +207,8 @@ async function ride(town: Choice, wrap: HTMLElement, ctx: GameContext, stops: ((
     if (key !== shown) {
       shown = key;
       for (const side of ['left', 'right'] as const) {
+        // les flèches sont pour les carrefours ; sur la route, la main montre la voie qui brille
+        arrows[side].classList.toggle('is-lane', !cross);
         arrows[side].classList.toggle('is-on', cross || drive.help === side);
         arrows[side].classList.toggle('is-help', drive.help === side);
       }
