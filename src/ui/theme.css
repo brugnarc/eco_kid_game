@@ -194,6 +194,33 @@
   --road-uni: #fff6fc;
   --road-uni-shade: #f2d3ea;
 
+  /* ---- Les tirs au but (foot) : terrain, but, public, ours gardien, ballon ---- */
+  --foot-sky: #9bdcff;
+  --foot-stand: #5d7fd8;
+  --foot-stand-2: #4d6cc4;
+  --foot-stand-edge: #3a529e;
+  --foot-grass: #72c84e;
+  --foot-grass-2: #63ba41;
+  --foot-grass-dark: #4f9a33;
+  --foot-net-bg: #e8f6ff40;
+  --foot-ink: #3a2a3e;
+  --foot-bear: #c9874f;
+  --foot-bear-light: #f4d2a2;
+  --foot-bear-dark: #9a5e33;
+  --foot-bear-ear: #f4a6a0;
+  --foot-nose: #4a2417;
+  --foot-jersey: #a070f2;
+  --foot-jersey-dark: #7a4fcb;
+  --foot-glove: #ffcf3a;
+  --foot-glove-edge: #e39a12;
+  --foot-ball: #ffffff;
+  --foot-ball-ink: #26252e;
+  --foot-ball-shade: #dbe3ee;
+  --foot-gold: #ffd23c;
+  --foot-gold-deep: #e39a12;
+  --foot-grey: #c3c9d2;
+  --foot-grey-deep: #848d9b;
+
   /* ---- Peau (main, visage : ton clair) ---- */
   --skin: #ffd9b8;
   --skin-edge: #e0a27a;

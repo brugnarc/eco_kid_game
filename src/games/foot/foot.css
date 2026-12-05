@@ -1,0 +1,195 @@
+/* Les tirs au but. Le dessin est un seul SVG (viewBox 0 0 1000 460) qui remplit l'écran ; le
+   compteur de tirs et la main d'aide sont posés par-dessus. */
+
+.fo-wrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--foot-stand);
+}
+
+.fo-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.fo-scene svg {
+  overflow: visible;
+}
+
+/* ---------- le compteur : 5 ballons, doré pour un but, gris pour un arrêt ---------- */
+.fo-score {
+  position: absolute;
+  top: var(--gap-s);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: var(--gap-s);
+  padding: var(--gap-s) var(--gap);
+  border-radius: var(--r-l);
+  background: var(--bar);
+  box-shadow: var(--sh-soft);
+  pointer-events: none;
+}
+
+.fo-dot {
+  display: block;
+  width: var(--star);
+  height: var(--star);
+  opacity: .4;
+  transition: opacity .3s, transform .3s var(--spring);
+}
+
+.fo-dot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.fo-dot.is-now {
+  opacity: 1;
+  transform: scale(1.15);
+}
+
+.fo-dot.is-goal {
+  --foot-ball: var(--foot-gold);
+  --foot-ball-shade: var(--foot-gold-deep);
+  --foot-ball-ink: var(--sun-ink);
+  opacity: 1;
+  animation: fo-pop .5s var(--spring-big);
+  filter: drop-shadow(0 0 var(--gap-s) var(--glow));
+}
+
+.fo-dot.is-save {
+  --foot-ball: var(--foot-grey);
+  --foot-ball-shade: var(--foot-grey-deep);
+  --foot-ball-ink: var(--foot-grey-deep);
+  opacity: 1;
+  animation: fo-pop .5s var(--spring-big);
+}
+
+@keyframes fo-pop {
+  from { transform: scale(.3); }
+  to { transform: scale(1); }
+}
+
+/* ---------- la scène ---------- */
+.fo-fan {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: fo-sway 2.2s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -.45s);
+}
+
+.fo-scene.is-cheer .fo-fan {
+  animation: fo-jump .32s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -.07s);
+}
+
+.fo-fan-arm {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+}
+
+.fo-scene.is-cheer .fo-fan-arm {
+  animation: fo-wave-arm .25s ease-in-out infinite alternate;
+}
+
+@keyframes fo-sway {
+  from { transform: rotate(-3deg); }
+  to { transform: rotate(3deg); }
+}
+
+@keyframes fo-jump {
+  from { transform: translateY(0) scale(1, 1); }
+  to { transform: translateY(-22%) scale(1.04, 1.02); }
+}
+
+@keyframes fo-wave-arm {
+  from { transform: rotate(-20deg); }
+  to { transform: rotate(20deg); }
+}
+
+.fo-flag {
+  transform-box: fill-box;
+  animation: fo-flag 1.3s ease-in-out infinite alternate;
+}
+
+.fo-flag.is-right { transform-origin: 0% 50%; }
+.fo-flag.is-left { transform-origin: 100% 50%; }
+
+@keyframes fo-flag {
+  from { transform: scaleX(1) skewY(0deg); }
+  to { transform: scaleX(.82) skewY(7deg); }
+}
+
+.fo-shadow ellipse,
+.fo-dragon-shadow {
+  fill: var(--shadow);
+}
+
+.fo-aim {
+  pointer-events: none;
+  transition: opacity .2s;
+}
+
+.fo-aim-ring {
+  fill: none;
+  stroke: var(--white);
+  stroke-width: 6;
+  stroke-dasharray: 12 8;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fo-aim 1s linear infinite;
+}
+
+.fo-aim-dot {
+  fill: var(--coral);
+  stroke: var(--white);
+  stroke-width: 4;
+}
+
+@keyframes fo-aim {
+  from { transform: rotate(0) scale(1); }
+  50% { transform: rotate(90deg) scale(1.15); }
+  to { transform: rotate(180deg) scale(1); }
+}
+
+.fo-ripple {
+  fill: none;
+  stroke: var(--white);
+  stroke-width: 5;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* ---------- la main d'aide ---------- */
+.fo-hand {
+  position: absolute;
+  z-index: 2;
+  font-size: var(--fs-xl);
+  line-height: 1;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-30%, 10%);
+  transition: opacity .25s;
+  filter: drop-shadow(0 var(--line) 0 var(--shadow));
+}
+
+.fo-hand.is-on {
+  opacity: 1;
+}
+
+.fo-hand > span {
+  display: block;
+  animation: fo-poke .8s ease-in-out infinite;
+}
+
+@keyframes fo-poke {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-30%); }
+}

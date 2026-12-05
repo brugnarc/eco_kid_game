@@ -14,7 +14,8 @@ export type SoundName =
   | 'jump'
   | 'kiss'
   | 'drum'
-  | 'sparkle';
+  | 'sparkle'
+  | 'crowd';
 
 let ac: AudioContext | null = null;
 let muted = false;
@@ -111,6 +112,10 @@ const SOUNDS: Record<SoundName, () => void> = {
   drum: () => {
     tone(150, 0.18, 'sine', 0.3, 60);
     noise(0.08, 0.15, 0, 900);
+  },
+  /** La clameur d'un public : des souffles qui se chevauchent pendant 1,5 s. */
+  crowd: () => {
+    for (let i = 0; i < 7; i++) noise(0.6, 0.06 - i * 0.006, i * 0.15, 1400 + i * 120);
   },
   sparkle: () => [1568, 1976, 2349].forEach((f, i) => tone(f, 0.18, 'triangle', 0.05, 0, i * 0.07)),
 };
