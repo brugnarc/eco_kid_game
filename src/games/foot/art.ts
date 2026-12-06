@@ -64,13 +64,24 @@ function fan(x: number, y: number, i: number): string {
   </g>`;
 }
 
-function crowd(x0: number, x1: number, rows: number[], seed: number): string {
+function crowd(x0: number, x1: number, rows: number[], seed: number, part: number): string {
   let out = '';
   let i = seed;
+  let n = 0;
   for (const [r, y] of rows.entries()) {
-    for (let x = x0 + (r % 2) * 16; x <= x1; x += 34) out += fan(x, y, i++);
+    for (let x = x0 + (r % 2) * 16; x <= x1; x += 34) {
+      const f = fan(x, y, i++);
+      if (n++ % 2 === part) out += f;
+    }
   }
   return out;
+}
+
+/** Le public, en deux moitiés entremêlées : chacune est un calque qui saute d'un bloc.
+ *  Animer chaque supporter à part faisait redessiner toute la scène à chaque image (deux fois
+ *  moins d'images par seconde sur une tablette lente). */
+export function crowdMarkup(part: 0 | 1): string {
+  return crowd(-120, 112, [130, 160, 190], 0, part) + crowd(888, 1120, [130, 160, 190], 3, part);
 }
 
 /** Un fanion sur son mât, qui flotte vers `dir` (1 : vers la droite). */
@@ -107,7 +118,6 @@ export function fieldMarkup(): string {
   <rect x="-1600" y="-120" width="4200" height="330" fill="${v('stand')}"/>
   ${tiers}
   <rect x="-1600" y="-128" width="4200" height="14" fill="${v('stand-edge')}"/>
-  ${crowd(-120, 112, [130, 160, 190], 0)}${crowd(888, 1120, [130, 160, 190], 3)}
   ${boards}
   <rect x="-1600" y="204" width="4200" height="4" fill="${v('ink')}" opacity=".5"/>
   ${grass}

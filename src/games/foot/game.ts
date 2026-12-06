@@ -10,7 +10,7 @@ import { dur, wait } from '../../core/time';
 import { Dragon } from '../../mascot/dragon';
 import { burst, confetti, flyNote } from '../../mascot/celebrations/fx';
 import { h, onTap } from '../../ui/tap';
-import { ballIcon, ballMarkup, cupMarkup, fieldMarkup, frameMarkup, netMarkup, podiumMarkup, u } from './art';
+import { ballIcon, crowdMarkup, ballMarkup, cupMarkup, fieldMarkup, frameMarkup, netMarkup, podiumMarkup, u } from './art';
 import { Bear } from './bear';
 import { GOAL, GOALS_TO_WIN, SHOTS, SWAY_MS, VIEW, aimAt, bearAt, farCorner, isSaved, type Point } from './logic';
 import './foot.css';
@@ -58,12 +58,19 @@ const game: CustomGame = {
     const { voice, sound, rng } = ctx;
     ctx.dragon.el.style.visibility = 'hidden'; // le dragon est sur le terrain
     const wrap = h('div', 'fo-wrap');
-    const svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('viewBox', `0 0 ${VIEW.w} ${VIEW.h}`);
-    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-    svg.setAttribute('class', 'fo-scene');
-    svg.innerHTML = `
-      <g class="fo-field">${fieldMarkup()}</g>
+    // trois calques empilés, même cadre : le terrain (fixe), le public (deux blocs qui
+    // bougent sans rien redessiner), puis la scène où tout se passe
+    const layer = (cls: string, markup: string) => {
+      const el = document.createElementNS(NS, 'svg');
+      el.setAttribute('viewBox', `0 0 ${VIEW.w} ${VIEW.h}`);
+      el.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+      el.setAttribute('class', cls);
+      el.innerHTML = markup;
+      return el;
+    };
+    const back = layer('fo-layer', `<g class="fo-field">${fieldMarkup()}</g>`);
+    const fans = [layer('fo-layer fo-crowd', crowdMarkup(0)), layer('fo-layer fo-crowd is-b', crowdMarkup(1))];
+    const svg = layer('fo-scene', `
       <g class="fo-net">${netMarkup()}</g>
       <g class="fo-ripples"></g>
       <g class="fo-frame">${frameMarkup()}</g>
@@ -74,7 +81,7 @@ const game: CustomGame = {
       <g class="fo-shadow"><ellipse rx="50" ry="15"/></g>
       <g class="fo-dragon-at"><ellipse cx="100" cy="212" rx="58" ry="10" class="fo-dragon-shadow"/></g>
       <g class="fo-ball">${ballMarkup()}</g>
-      <g class="fo-cup-at">${cupMarkup()}</g>`;
+      <g class="fo-cup-at">${cupMarkup()}</g>`);
     const $ = <T extends Element>(sel: string) => svg.querySelector<T & SVGGElement>(sel)!;
     const net = $('.fo-net');
     const ripples = $('.fo-ripples');
@@ -92,7 +99,7 @@ const game: CustomGame = {
 
     const score = h('div', 'fo-score', `<span class="fo-dot">${ballIcon()}</span>`.repeat(SHOTS));
     const hand = h('span', 'fo-hand', '<span>👆</span>');
-    wrap.append(svg, score, hand);
+    wrap.append(back, ...fans, svg, score, hand);
     ctx.stage.append(wrap);
 
     const bear = new Bear('fo-bear');
@@ -243,8 +250,8 @@ const game: CustomGame = {
         sound.tone(f, 0.5 + rng.next() * 0.5, 'triangle', 0.025, f * 1.35, i * 0.035);
       }
       sound.play('bravo');
-      svg.classList.add('is-cheer');
-      setTimeout(() => svg.classList.remove('is-cheer'), dur(2600));
+      wrap.classList.add('is-cheer');
+      setTimeout(() => wrap.classList.remove('is-cheer'), dur(2600));
     };
     const kickSound = () => {
       sound.tone(130, 0.14, 'sine', 0.35, 55);

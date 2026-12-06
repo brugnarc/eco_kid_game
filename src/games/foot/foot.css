@@ -78,40 +78,33 @@
 }
 
 /* ---------- la scène ---------- */
-.fo-fan {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: fo-sway 2.2s ease-in-out infinite alternate;
-  animation-delay: calc(var(--i) * -.45s);
+.fo-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
-.fo-scene.is-cheer .fo-fan {
-  animation: fo-jump .32s ease-in-out infinite alternate;
-  animation-delay: calc(var(--i) * -.07s);
+/* Le public : deux calques qui bougent d'un bloc (rien à redessiner, seulement à déplacer). */
+.fo-crowd {
+  will-change: transform;
+  animation: fo-bob 1.1s ease-in-out infinite alternate;
 }
 
-.fo-fan-arm {
-  transform-box: fill-box;
-  transform-origin: 0% 100%;
-}
+.fo-crowd.is-b { animation-delay: -.55s; }
 
-.fo-scene.is-cheer .fo-fan-arm {
-  animation: fo-wave-arm .25s ease-in-out infinite alternate;
-}
+.fo-wrap.is-cheer .fo-crowd { animation: fo-jump .32s ease-in-out infinite alternate; }
+.fo-wrap.is-cheer .fo-crowd.is-b { animation-delay: -.16s; }
 
-@keyframes fo-sway {
-  from { transform: rotate(-3deg); }
-  to { transform: rotate(3deg); }
+@keyframes fo-bob {
+  from { transform: translateY(0); }
+  to { transform: translateY(-.5%); }
 }
 
 @keyframes fo-jump {
-  from { transform: translateY(0) scale(1, 1); }
-  to { transform: translateY(-22%) scale(1.04, 1.02); }
-}
-
-@keyframes fo-wave-arm {
-  from { transform: rotate(-20deg); }
-  to { transform: rotate(20deg); }
+  from { transform: translateY(0); }
+  to { transform: translateY(-2.4%); }
 }
 
 .fo-flag {
