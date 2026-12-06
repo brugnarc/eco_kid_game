@@ -3,6 +3,7 @@
 // touchant le vide (8 billes en tout, la réserve se voit en haut) et touche les obstacles pour
 // les faire réagir. Fin naturelle : quand la dernière bille a passé l'arrivée.
 
+import { Pacer } from '../../core/pace';
 import type { CustomGame, GameContext } from '../../core/types';
 import { isFast } from '../../core/time';
 import { Sim, W, R, WORLD_H, FINISH_Y, type Marble, type Seg, type Palette } from './sim';
@@ -103,9 +104,10 @@ const game: CustomGame = {
     cv.className = 'billes-canvas';
     ctx.stage.append(cv);
     const g = cv.getContext('2d')!;
+    const pacer = new Pacer();
     let dpr = 1, cw = 0, ch = 0, sc = 1, offX = 0, viewH = 520, camY = -20;
     const resize = () => {
-      dpr = Math.min(devicePixelRatio || 1, 2);
+      dpr = pacer.dpr;
       cw = ctx.stage.clientWidth;
       ch = ctx.stage.clientHeight;
       cv.width = cw * dpr;
@@ -460,6 +462,7 @@ const game: CustomGame = {
     const DT = 1 / 240;
     const frame = (now: number) => {
       if (ctx.over) return;
+      if (pacer.tick(now)) resize();
       const fdt = Math.min(0.05, (now - last) / 1000);
       last = now;
       clock += fdt;

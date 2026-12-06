@@ -5,6 +5,9 @@ import type { Art } from './art';
 
 export interface Sprite {
   cv: HTMLCanvasElement;
+  /** La même image de plus en plus petite (moitié, quart…) : réduire une grande image à
+   *  chaque dessin coûte cher, surtout sur une vieille tablette. */
+  small: HTMLCanvasElement[];
   /** Taille réelle (m), marge du dessin comprise. */
   w: number;
   h: number;
@@ -40,5 +43,25 @@ export async function raster(art: Art, pxPerM: number, resolve: (t: string) => s
   cv.height = height;
   cv.getContext('2d')!.drawImage(img, 0, 0, width, height);
   const unit = art.m / art.w;
-  return { cv, w: uw * unit, h: uh * unit };
+  const small: HTMLCanvasElement[] = [];
+  for (let src = cv; src.width > 48; ) {
+    const half = document.createElement('canvas');
+    half.width = Math.ceil(src.width / 2);
+    half.height = Math.ceil(src.height / 2);
+    const g = half.getContext('2d')!;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(src, 0, 0, half.width, half.height);
+    small.push((src = half));
+  }
+  return { cv, small, w: uw * unit, h: uh * unit };
+}
+
+/** La plus petite version qui reste nette à cette largeur (en pixels réels). */
+export function sized(sp: Sprite, px: number): HTMLCanvasElement {
+  let best = sp.cv;
+  for (const c of sp.small) {
+    if (c.width < px) break;
+    best = c;
+  }
+  return best;
 }

@@ -2,10 +2,11 @@
 // bandes ; tout le reste est une image posée debout. Deux courbures donnent le charme : la route
 // tourne doucement au loin, et le sol plonge derrière l'horizon (les maisons montent de derrière).
 
+import { Pacer } from '../../core/pace';
 import type { Rng } from '../../core/rng';
 import { CAR_M, CAR_W, SCENERY, THINGS, VEHICLES, PLACES, carBack, carFront, headBack, headFront, sign, type Art } from './art';
 import { DUCK_GAP, DUCKLINGS, laneX, type Drive } from './drive';
-import { raster, resolver, type Sprite } from './sprites';
+import { raster, resolver, sized, type Sprite } from './sprites';
 import { LANE, type PlaceId, type Side } from './trip';
 
 /** La caméra suit à cette distance (m), et voit à peu près ce qu'il faut du bas de la route. */
@@ -49,10 +50,8 @@ export class RoadView {
   private w = 1;
   private h = 1;
   private dpr = 1;
-  /** Finesse maximale de l’image ; baisse si le téléphone ne suit pas. */
-  private finest = 2;
-  private slowFrames = 0;
-  private lastFrame = 0;
+  /** Finesse de l’image ; baisse si l'appareil ne suit pas. */
+  private pacer = new Pacer();
   private k = 60;
   private f = 720;
   private hz = 80;
@@ -117,7 +116,7 @@ export class RoadView {
     const r = this.canvas.getBoundingClientRect();
     this.w = this.canvas.clientWidth || r.width || 844;
     this.h = this.canvas.clientHeight || r.height || 390;
-    this.dpr = Math.min(this.finest, window.devicePixelRatio || 1);
+    this.dpr = this.pacer.dpr;
     this.canvas.width = Math.round(this.w * this.dpr);
     this.canvas.height = Math.round(this.h * this.dpr);
     this.k = Math.min(this.h * 0.165, this.w * 0.082);
@@ -140,14 +139,7 @@ export class RoadView {
 
   /** Appelé à chaque image : un téléphone à la traîne reçoit une image moins fine. */
   pace(now: number): void {
-    const gap = now - this.lastFrame;
-    this.lastFrame = now;
-    if (gap > 300) return;
-    this.slowFrames = Math.max(0, this.slowFrames + (gap > 22 ? 1 : -1));
-    if (this.slowFrames < 40 || this.dpr <= 1) return;
-    this.slowFrames = 0;
-    this.finest = Math.max(1, this.dpr * 0.72);
-    this.resize();
+    if (this.pacer.tick(now)) this.resize();
   }
 
   /** Où est la voiture à l'écran (px CSS) : pour savoir si on touche à sa gauche ou à sa droite. */
@@ -310,9 +302,9 @@ export class RoadView {
             g.translate(px, py);
             if (o.tilt) g.rotate(o.tilt);
             if (o.flip) g.scale(-1, 1);
-            g.drawImage(sp.cv, -w / 2, -h, w, h);
+            g.drawImage(sized(sp, w * this.dpr), -w / 2, -h, w, h);
             g.restore();
-          } else g.drawImage(sp.cv, px - w / 2, py - h, w, h);
+          } else g.drawImage(sized(sp, w * this.dpr), px - w / 2, py - h, w, h);
           o.after?.(px, py, w, h);
           g.globalAlpha = 1;
         },
