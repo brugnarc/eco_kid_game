@@ -29,6 +29,7 @@ import autocollants from '../games/autocollants/game';
 import foodTruck from '../games/food-truck/game';
 import voiture from '../games/voiture/game';
 import foot from '../games/foot/game';
+import courses from '../games/courses/game';
 
 export const GAMES: GameModule[] = [
   eclateChiffre,
@@ -58,6 +59,7 @@ export const GAMES: GameModule[] = [
   foodTruck,
   voiture,
   foot,
+  courses,
 ];
 
 export function gameById(id: string): GameModule | undefined {

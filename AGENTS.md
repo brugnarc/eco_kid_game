@@ -31,6 +31,9 @@ en `data-answer`), `&speed=1` (temps réel), `&seed=N`, `&game=<id>`, `&coins=N`
 5. Taps seulement (`onTap` de `ui/tap.ts`), cibles ≥ 76 px CSS, aucun son négatif, aucune
    pénalité. Animations par pièces (transform), jamais de suite d'images.
 6. Ne jamais nommer un export `then` : le module devient « thenable » et `await import()` pend.
+7. Vieilles tablettes : ne pas animer des dizaines d'éléments dans un grand SVG (tout est redessiné à
+   chaque image) : les mettre dans un calque à part qui bouge d'un bloc (`games/foot/`). Un canvas
+   plein écran passe par `core/pace.ts`. Mesurer avec `node tools/perf.mjs [lenteur] [jeux]`.
 
 ## Ajouter un jeu « choisis parmi N » (modèle : `src/games/eclate-chiffre/`)
 

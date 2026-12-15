@@ -66,6 +66,8 @@ async function ride(town: Choice, wrap: HTMLElement, ctx: GameContext, stops: ((
   const strip = h('div', 'vo-trip', `<span class="vo-trip-line"></span>${inline(headFront(), 'vo-trip-head')}${inline(PLACES[place].art, 'vo-trip-goal')}`);
   const number = h('div', 'vo-number');
   const arrows = {} as Record<Side, HTMLElement>;
+  const line = strip.querySelector<HTMLElement>('.vo-trip-line')!;
+  const head = strip.querySelector<SVGSVGElement>('.vo-trip-head')!;
   road.append(canvas, strip, number);
   for (const side of ['left', 'right'] as const) {
     arrows[side] = h('div', `vo-arrow is-${side}`, `${ARROW}<span class="vo-hand">👆</span>`);
@@ -200,8 +202,12 @@ async function ride(town: Choice, wrap: HTMLElement, ctx: GameContext, stops: ((
     for (let left = dt; left > 0; left -= STEP) drive.step(Math.min(STEP, left));
     view.pace(now);
     view.frame(dt);
-    strip.style.setProperty('--go', drive.progress.toFixed(4));
-    strip.classList.toggle('is-there', drive.progress > 0.975);
+    // Éviter de propager une variable héritée à tous les détails des deux SVG.
+    const progress = drive.progress;
+    const go = progress.toFixed(4);
+    line.style.setProperty('--go', go);
+    head.style.left = `calc(5% + (95% - var(--goal) * 1.1) * ${go})`;
+    strip.classList.toggle('is-there', progress > 0.975);
     const cross = drive.state === 'cross';
     const key = `${cross} ${drive.help}`;
     if (key !== shown) {

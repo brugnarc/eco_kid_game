@@ -1,0 +1,247 @@
+.co-game {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(var(--road-sky-top), var(--road-sky-bottom) 48%);
+  --co-size: max(var(--tap-min), min(17vw, 22vh));
+}
+.co-game svg { width: 100%; height: 100%; display: block; overflow: visible; pointer-events: none; }
+.co-land { position: absolute; inset: 0; }
+.co-game button { position: relative; min-width: var(--tap-min); min-height: var(--tap-min); }
+.co-game .co-papa, .co-game .co-kid {
+  position: absolute;
+  bottom: 21%;
+  height: 55%;
+  width: 30%;
+  left: 6%;
+  transition: left .65s var(--spring), transform .65s;
+}
+.co-game .co-kid { left: 64%; height: 40%; }
+.co-papa :is(.co-hat, [data-part="prop"]) {
+  stroke: var(--road-ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.co-game.co-hug .co-papa { left: 28%; transform: rotate(12deg); }
+.co-game.co-hug .co-kid { left: 45%; transform: rotate(-10deg); }
+.co-heart { position: absolute; width: 14vmin; top: 9%; left: calc(50% - 7vmin); animation: co-beat .75s ease-in-out infinite alternate; }
+@keyframes co-beat { to { transform: scale(1.16); } }
+
+.co-game .co-book, .co-game .co-go, .co-game .co-back {
+  position: absolute;
+  bottom: var(--gap);
+  left: var(--gap);
+  width: var(--co-size);
+  height: var(--co-size);
+  border-radius: var(--r-round);
+  padding: var(--gap-s);
+  background: var(--cream);
+  box-shadow: var(--sh-card);
+  z-index: 1;
+}
+.co-game .co-go, .co-game .co-back { background: var(--sun); box-shadow: var(--sh-sun); }
+.co-game .co-back > svg { transform: scaleX(-1); }
+.co-game .co-go { left: auto; right: 4%; width: calc(var(--co-size) * 1.24); height: calc(var(--co-size) * 1.24); }
+.co-game .co-platter, .co-bowl {
+  position: absolute;
+  width: 31%;
+  height: 40%;
+  bottom: 15%;
+  left: 34.5%;
+}
+.co-platter::before, .co-bowl::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 4%;
+  width: 100%;
+  height: 30%;
+  background: var(--cream);
+  border-radius: 50%;
+  box-shadow: var(--sh-card);
+}
+.co-platter > svg, .co-bowl > svg { position: relative; }
+
+.co-list {
+  position: absolute;
+  top: var(--gap-s);
+  left: 50%;
+  translate: -50% 0;
+  z-index: 1;
+  max-width: calc(100% - 2 * var(--round-btn) - 4 * var(--gap));
+  display: flex;
+  align-items: center;
+  padding: var(--gap-s) var(--gap);
+  border-radius: var(--r-l);
+  background: var(--cream);
+  gap: var(--gap-s);
+  box-shadow: var(--sh-card);
+}
+.co-list > span, .co-list > svg { position: relative; width: min(10vw, 13vh); aspect-ratio: 1; }
+.co-list > svg { flex-shrink: 0; }
+.co-found::after, .co-done::after {
+  content: '✓';
+  position: absolute;
+  right: -5%;
+  bottom: -5%;
+  width: 44%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: var(--road-green-dark);
+  font-weight: var(--fw-bold);
+  color: var(--white);
+  border-radius: var(--r-round);
+  font-size: min(4vw, 5vh);
+}
+.co-covered span:not(.co-found) { visibility: hidden; }
+.co-list .co-peek { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.co-peek svg { visibility: hidden; }
+.co-covered .co-peek svg { visibility: visible; margin: auto; width: var(--tap-min); }
+.co-pages {
+  position: absolute;
+  inset: 16% 15% 11%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  background: linear-gradient(90deg, var(--cream) 49%, var(--cream-edge), var(--cream) 51%);
+  border: var(--gap-s) solid var(--coral);
+  border-radius: var(--r-l);
+  box-shadow: var(--sh-coral);
+  padding: var(--gap);
+  gap: var(--gap);
+}
+.co-page:not(.co-done) { opacity: .63; }
+.co-page.co-done::after { width: var(--star); right: 3%; }
+.co-grid {
+  position: absolute;
+  inset: 22% 5% 3%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 2vh 3vw;
+}
+.co-place, .co-traveler { position: relative; }
+.co-place::before {
+  content: '';
+  position: absolute;
+  inset: 80% 6% 1%;
+  border-radius: 50%;
+  background: var(--shadow);
+}
+.co-place > svg { position: absolute; inset: 0; }
+.co-badge {
+  position: absolute;
+  right: 1%;
+  top: 0;
+  width: min(9vw, 14vh);
+  border-radius: 50%;
+  background: var(--cream);
+  padding: var(--gap-s);
+  box-shadow: var(--sh-sun);
+}
+.co-traveler .co-kid { width: 100%; height: 100%; bottom: 0; left: 0; }
+.co-traveler > svg:last-child { position: absolute; width: 52%; height: 53%; bottom: 0; right: 0; }
+
+.co-host {
+  position: absolute;
+  width: 35%;
+  height: 41%;
+  top: 20%;
+  left: 32.5%;
+}
+.co-game[data-place="poulailler"] .co-host {
+  top: 24%;
+  height: 64%;
+  width: 48%;
+  left: 26%;
+  cursor: pointer;
+}
+.co-game[data-place="ruche"] .co-host { cursor: pointer; }
+.co-game[data-place="verger"] .co-row { inset: 24% 2% 9%; gap: 0; }
+.co-tree {
+  position: relative;
+  width: min(30%, 49vh);
+  aspect-ratio: 100 / 124;
+  min-width: var(--tap-min);
+}
+.co-tree:nth-child(even) { top: -6%; }
+.co-tree > svg { position: absolute; inset: 0; }
+.co-tree .co-food {
+  position: absolute;
+  left: 50%;
+  top: 36%;
+  translate: -50% -50%;
+  width: 68%;
+  height: 55%;
+}
+.co-tree .co-food::before { display: none; }
+.co-game[data-place="verger"] .co-lift > svg { animation: co-drop .42s ease-in; }
+@keyframes co-drop { 65% { transform: translateY(44%); } }
+.co-game[data-place="boulangerie"] .co-lift > svg { animation: co-fresh .42s ease-out; }
+@keyframes co-fresh { from { transform: translateY(-68%) scale(.6); } }
+.co-game[data-place="potager"] .co-lift > svg { animation: co-jump .42s ease-in-out; }
+.co-bee { position: absolute; width: 34%; left: 68%; top: 4%; animation: co-buzz 1.3s infinite alternate ease-in-out; }
+@keyframes co-buzz { to { transform: translate(-27%, -20%) rotate(9deg); } }
+.co-pick > svg { animation: co-jump .55s var(--spring); }
+.co-pick .co-bee { animation: co-jump .6s var(--spring); }
+@keyframes co-jump { 50% { transform: translateY(-30%) rotate(9deg); } }
+.co-drip { position: absolute; left: 48%; top: 78%; background: var(--sun); width: var(--gap); height: 42%; border-radius: var(--r-l); transform-origin: top; animation: co-pour .7s both; }
+@keyframes co-pour { from { transform: scaleY(0); } 80% { transform: scaleY(1); } to { opacity: 0; } }
+.co-dirt { position: absolute; left: 44%; top: 66%; background: var(--road-trunk); width: var(--gap); height: var(--gap); border-radius: 50%; box-shadow: 6vmin -4vmin var(--foot-bear-dark), -8vmin 2vmin var(--c-marron), 10vmin 2vmin var(--road-trunk); animation: co-earth .45s both; }
+@keyframes co-earth { to { transform: translateY(-9vh) scale(1.6); opacity: 0; } }
+.co-row {
+  position: absolute;
+  inset: 59% 12% 6%;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: var(--gap-s);
+}
+.co-food { height: 100%; width: min(24vw, 34vh); }
+.co-food > svg { position: absolute; inset: 0; }
+.co-food::before {
+  content: '';
+  position: absolute;
+  inset: 78% 6% 0;
+  border-radius: var(--r-round);
+  background: var(--shadow);
+}
+.co-game[data-place="poulailler"] .co-food::before {
+  inset: 60% -10% -4%;
+  background: repeating-linear-gradient(45deg, var(--sun) 0 var(--gap-s), var(--sun-edge) var(--gap-s) var(--gap));
+  border: var(--line) solid var(--road-ink);
+}
+.co-game[data-phase="cook"] .co-row { inset: 68% 3% 3%; }
+.co-game[data-phase="cook"] :is(.co-papa, .co-kid) { bottom: 34%; }
+.co-bowl { width: min(38vw, 43vh); height: min(38vw, 43vh); bottom: 33%; left: 50%; translate: -50% 0; }
+.co-piece { position: absolute; width: 33%; }
+.co-hint::after {
+  content: '👆';
+  position: absolute;
+  z-index: 2;
+  right: 5%;
+  bottom: 0;
+  font-size: var(--fs-xl);
+  line-height: 1;
+  pointer-events: none;
+  animation: co-point .7s infinite alternate ease-in-out;
+}
+@keyframes co-point { to { transform: translateY(-30%); } }
+@media (orientation: portrait) {
+  .co-grid { inset: 15% 3% 3%; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(4, 1fr); }
+  .co-row, .co-game[data-phase="cook"] .co-row { inset: 52% 5% 13%; flex-wrap: wrap; align-content: center; }
+  .co-food { width: 29%; height: 45%; }
+  .co-host { top: 17%; height: 34%; width: 60%; left: 20%; }
+  .co-game[data-place="poulailler"] .co-host { top: 20%; height: 52%; width: 80%; left: 10%; }
+  .co-game[data-place="verger"] .co-row { inset: 16% 2% 16%; }
+  .co-tree { width: min(33%, 26vh); }
+  .co-tree:nth-child(even) { top: 0; }
+  .co-game .co-papa, .co-game .co-kid { bottom: 37%; }
+  .co-game[data-phase="cook"] :is(.co-papa, .co-kid) { bottom: 49%; height: 38%; }
+  .co-bowl { bottom: 49%; }
+  .co-pages { inset: 15% 5% 16%; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(3, 1fr); }
+  .co-list { gap: 0; padding: var(--gap-s); }
+  .co-badge { width: 16vw; }
+}

@@ -246,6 +246,27 @@ export class RoadView {
     const g = this.g;
     const far = this.ridgeZ;
     const n = Math.max(1, Math.ceil((s1 - s0) / step));
+    // Dans l'axe du tronçon, les deux bords ont la même profondeur. Garder les
+    // mêmes quadrilatères, sans construire ni découper des tableaux de points.
+    if (frame === this.here && this.cam.yaw === 0 && s1 >= s0) {
+      const left = x0 - this.cam.x;
+      const right = x1 - this.cam.x;
+      let z = s0 - this.cam.s;
+      for (let i = 1; i <= n && z <= far; i++) {
+        const nearZ = Math.max(4, z);
+        z = s0 + ((s1 - s0) * i) / n - this.cam.s;
+        if (z < 4) continue;
+        const farZ = Math.min(far, z);
+        const y0 = this.sy(nearZ);
+        const y1 = this.sy(farZ);
+        g.moveTo(this.sx(left, nearZ), y0);
+        g.lineTo(this.sx(right, nearZ), y0);
+        g.lineTo(this.sx(right, farZ), y1);
+        g.lineTo(this.sx(left, farZ), y1);
+        g.closePath();
+      }
+      return;
+    }
     const row = (i: number): [Pt, Pt] => {
       const s = s0 + ((s1 - s0) * i) / n;
       return [this.view(...frame(x0, s)), this.view(...frame(x1, s))];
@@ -256,7 +277,9 @@ export class RoadView {
       const quad: Pt[] = [a[0], a[1], b[1], b[0]];
       a = b;
       if (quad.every((p) => p[1] < 4) || quad.every((p) => p[1] > far)) continue;
-      const poly = cut(cut(quad, (p) => p[1] - 4), (p) => far - p[1]);
+      const poly = quad.every((p) => p[1] >= 4 && p[1] <= far)
+        ? quad
+        : cut(cut(quad, (p) => p[1] - 4), (p) => far - p[1]);
       poly.forEach((p, j) => (j ? g.lineTo(this.sx(p[0], p[1]), this.sy(p[1])) : g.moveTo(this.sx(p[0], p[1]), this.sy(p[1]))));
       if (poly.length) g.closePath();
     }

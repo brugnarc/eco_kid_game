@@ -133,8 +133,6 @@ const game: CustomGame = {
 
     // ---------- l'ours : où il est, comment il bouge ----------
     let bearPose: Pose = { x: bearAt(0).x, y: BEAR_Y, a: 0, s: BEAR_S };
-    let swaying = true;
-    let swayClock = 0;
     const setBear = (p: Pose) => {
       bearPose = p;
       bearAtEl.style.transform = bearTf(p);
@@ -198,20 +196,21 @@ const game: CustomGame = {
     cup.style.opacity = '0';
     aim.style.opacity = '0';
 
-    // le balancement de l'ours, image par image (il se dandine en marchant de côté)
-    let last = performance.now();
-    const sway = (now: number) => {
-      if (!alive()) return;
-      const dt = Math.min(100, Math.max(0, now - last)) / dur(1);
-      last = now;
-      if (swaying) {
-        swayClock += dt;
-        const phase = (swayClock / SWAY_MS) * Math.PI * 2;
-        setBear({ x: bearAt(swayClock).x, y: BEAR_Y - Math.abs(Math.sin(phase * 4)) * 4, a: Math.cos(phase) * 4, s: BEAR_S });
-      }
-      requestAnimationFrame(sway);
+    // Le navigateur interpole le balancement. On ne consulte sa position que
+    // pour l'indice et le tir, sur la même horloge que le dessin.
+    const swayPose = (t: number): Pose => {
+      const phase = t * Math.PI * 2;
+      return { x: bearAt(t * SWAY_MS).x, y: BEAR_Y - Math.abs(Math.sin(phase * 4)) * 4, a: Math.cos(phase) * 4, s: BEAR_S };
     };
-    requestAnimationFrame(sway);
+    const cycle = dur(SWAY_MS);
+    const steps = 240; // multiple de 8 pour conserver chaque appui
+    const sway = bearAtEl.animate(
+      Array.from({ length: steps + 1 }, (_, i) => ({ transform: bearTf(swayPose(i / steps)) })),
+      { duration: cycle, iterations: Infinity },
+    );
+    stops.push(() => sway.cancel());
+    let swayTime = 0;
+    const swayNow = () => Number(sway.currentTime ?? swayTime) % cycle;
 
     // ---------- l'aide : une main montre un coin loin de l'ours ----------
     let idle = 0;
@@ -226,7 +225,7 @@ const game: CustomGame = {
       hand.classList.remove('is-on');
     };
     const showHand = () => {
-      const c = farCorner({ x: bearPose.x, y: 0 });
+      const c = farCorner(sway.currentTime == null ? bearPose : swayPose(swayNow() / cycle));
       const s = toScreen(c);
       hand.style.left = `${s.x}px`;
       hand.style.top = `${s.y}px`;
@@ -307,7 +306,9 @@ const game: CustomGame = {
       state = 'shot';
       hideHint();
       sound.play('tap');
-      swaying = false;
+      swayTime = swayNow();
+      sway.cancel();
+      setBear(swayPose(swayTime / cycle));
       const from = { ...bearPose, y: BEAR_Y, a: 0 };
       const saved = isSaved(target, { x: from.x, y: 198 }, rng);
       wrap.dataset.state = 'shot';
@@ -494,7 +495,6 @@ const game: CustomGame = {
       // l'ours se relève, s'écarte et applaudit
       bear.holding(false);
       bear.ready();
-      swaying = false;
       bear.walk(700);
       void moveBear(standAt(bearPose.x < 500 ? 230 : 770), 700).then(() => bear.clap(7000));
       podium.style.opacity = '1';
@@ -614,7 +614,8 @@ const game: CustomGame = {
             if (!alive()) return;
             if (results.length >= SHOTS) return void ending();
             bear.ready();
-            swaying = true;
+            sway.currentTime = swayTime;
+            sway.play();
             state = 'aim';
             wrap.dataset.state = 'aim';
             dragon.idle();
