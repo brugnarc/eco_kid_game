@@ -4,6 +4,9 @@ import { dur, wait } from '../../core/time';
 import { nameOf, PLACES, RECIPES, source, VILLAGE, type Food, type Place } from '../../content/courses';
 import { Dragon } from '../../mascot/dragon';
 import { h, onTap } from '../../ui/tap';
+import { makeCoin } from '../../ui/piggy';
+import { cart } from './buildings';
+import { farmer, register } from './shops';
 import { basket, bowl, dish, FOOD, group, oval, path, svg } from './art';
 import { display, nextRecipe, shopping, spokenList, type Album } from './logic';
 import { arrow, bee, book, chefHat, fruitTree, host, landscape, places } from './village';
@@ -40,7 +43,7 @@ const game: CustomGame = {
       clearTimeout(cover);
       root.dataset.phase = phase;
       delete root.dataset.place;
-      root.innerHTML = landscape(background);
+      root.innerHTML = landscape(background, phase === 'checkout');
       root.classList.remove('co-hug');
       busy = false;
     }
@@ -82,9 +85,12 @@ const game: CustomGame = {
 
     function intro() {
       scene('intro', 'kitchen');
-      root.append(papa.el, kid.el, h('div', 'co-platter', svg(dish(recipe))));
-      papa.look(.75, .4);
-      kid.look(-.9, 0);
+      const bubble = h('div', 'co-speech', svg(
+        path('M42 4 H148 Q194 4 194 51 V75 Q194 119 148 119 H53 Q29 119 20 102 L-16 114 L12 84 Q8 73 8 52 Q8 4 42 4Z', 'white') +
+        group('translate(56 17) scale(.9)', dish(recipe)), '-16 0 214 124'));
+      root.append(papa.el, kid.el, bubble);
+      papa.look(.75, -.25);
+      kid.look(-.8, -.6);
       ribbon();
       button(root, 'co-book', 'Livre de recettes', book, library);
       const go = button(root, 'co-go', 'Partir au village', basket + group('translate(65 41) scale(.5)', arrow), map);
@@ -148,10 +154,19 @@ const game: CustomGame = {
       scene('visit', p);
       root.dataset.place = p;
       const bar = ribbon(true);
-      const back = button(root, 'co-back', 'Retour au village', arrow, map);
+      const shop = p === 'epicerie' || p === 'boulangerie' || p === 'ferme';
+      const purchases: Food[] = [];
+      const leave = () => purchases.length ? checkout(p, purchases) : map();
+      const back = button(root, 'co-back', 'Retour au village', arrow, leave);
+      const trolley = shop ? button(root, 'co-cart', 'Passer en caisse', cart, leave) : null;
+      if (trolley) trolley.disabled = true;
       const mascot = h('div', 'co-host', svg(host[p]));
       if (p === 'ruche') mascot.append(h('span', 'co-bee', svg(bee)));
-      if (p !== 'verger') root.append(mascot);
+      if (p !== 'verger' && p !== 'epicerie') root.append(mascot);
+      if (p === 'ferme') onTap(mascot, () => {
+        sound.animal('vache');
+        mascot.animate([{ transform: 'rotate(-3deg)' }, { transform: 'none' }], { duration: dur(450) });
+      });
       const row = h('div', 'co-row');
       root.append(row);
       const local = () => missing().filter(f => source(f) === p);
@@ -195,8 +210,14 @@ const game: CustomGame = {
           if (p === 'ruche') mascot.append(h('i', 'co-drip'));
           await wait(420);
           if (ctx.over) return;
-          await fly(b, bar.children[index + 1]);
+          await fly(b, trolley ?? bar.children[index + 1]);
           if (ctx.over) return;
+          if (trolley) {
+            purchases.push(f);
+            trolley.disabled = false;
+            trolley.append(h('span', 'co-in-cart', svg(FOOD[f])));
+            back.hidden = true;
+          }
           found.add(index);
           if (!mistakes) ctx.success(nameOf(f));
           mistakes = 0;
@@ -205,11 +226,18 @@ const game: CustomGame = {
           sound.play('sparkle');
           // La prochaine cible est déjà visible : accepter le doigt dès que
           // l'aliment est rangé. Laisser le temps de voir la coche avant de partir.
-          if (!local().length || local().includes(f)) {
+          if ((!trolley && !local().length) || local().includes(f)) {
             void voice.say(nameOf(f));
             await wait(930);
           }
           if (ctx.over) return;
+          if (!local().length && trolley) {
+            row.inert = true;
+            row.querySelectorAll('.co-hint').forEach(el => el.classList.remove('co-hint'));
+            busy = false;
+            guide('On a tout ! Touche le chariot pour passer à la caisse.', trolley, 1400);
+            return;
+          }
           if (!missing().length) return cook();
           if (!local().length) return map();
           if (local().includes(f)) {
@@ -232,6 +260,51 @@ const game: CustomGame = {
         onTap(mascot, () => only.click());
       }
       ask();
+    }
+
+    // Une pièce de Papa par article. La tirelire du joueur ne sert qu'à l'entrée.
+    function checkout(p: Place, purchases: Food[]) {
+      scene('checkout', p);
+      root.dataset.place = p;
+      const seller = h('div', 'co-seller', svg(p === 'ferme' ? farmer : host[p]));
+      const till = h('div', 'co-till', svg(register, '-3 -3 151 139'));
+      const bill = h('div', 'co-bill');
+      root.append(seller, till, bill);
+      let left = purchases.length;
+      for (const f of purchases) {
+        const item = h('div', 'co-item', svg(FOOD[f]));
+        const coin = h('button', 'co-pay');
+        coin.setAttribute('aria-label', `Payer ${nameOf(f)}`);
+        coin.append(makeCoin());
+        item.append(coin);
+        bill.append(item);
+        onTap(coin, async () => {
+          if (ctx.over || busy || coin.disabled) return;
+          busy = true;
+          clearTimeout(hint);
+          bill.querySelector('.co-hint')?.classList.remove('co-hint');
+          await fly(coin, till);
+          if (ctx.over) return;
+          coin.disabled = true;
+          item.classList.add('co-paid');
+          sound.play('coin');
+          till.animate([{ transform: 'scale(1.09)' }, { transform: 'none' }], { duration: dur(300) });
+          if (--left) {
+            busy = false;
+            guide(left === 1 ? 'Encore une pièce !' : `Encore ${voice.numberWord(left)} pièces !`, bill.querySelector('button:enabled')!);
+            return;
+          }
+          const thanks = 'Merci ! À bientôt !';
+          ctx.setPrompt(thanks);
+          seller.classList.add('co-pick');
+          await Promise.all([voice.say(thanks), wait(1200)]);
+          if (ctx.over) return;
+          if (missing().length) map();
+          else cook();
+        });
+      }
+      const cost = left === 1 ? 'une pièce' : `${voice.numberWord(left)} pièces`;
+      guide(`Ça fait ${cost} ! Touche ${left === 1 ? 'la pièce' : 'les pièces'} de Papa pour payer.`, bill.querySelector('button')!, 2800);
     }
 
     function cook() {

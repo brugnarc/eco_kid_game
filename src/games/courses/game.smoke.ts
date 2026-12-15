@@ -6,9 +6,67 @@ test('courses : payer une pièce et chercher trois ingrédients dès la premièr
   await expect(page.locator('.pay-slot')).toHaveCount(1);
   await page.locator('.payment .piggy').tap({ force: true });
   await expect(page.locator('.co-list > span')).toHaveCount(3);
+  await expect(page.locator('.co-speech')).toBeVisible();
+  await expect(page.locator('.co-platter')).toHaveCount(0);
   await page.locator('.co-go').tap();
   await expect(page.locator('.co-place[data-place="potager"] .co-badge')).toBeVisible();
   await expect(page.locator('.co-place[data-place="poulailler"] .co-badge')).toBeVisible();
+});
+
+test('courses : rayons, chariot et trois pièces de Papa à la caisse de l’épicerie', async ({ page }) => {
+  await page.goto('./?test&game=courses&level=4&speed=0.1&coins=0');
+  await page.locator('.co-book').tap();
+  await page.getByRole('button', { name: 'le gâteau au chocolat' }).tap();
+  await page.locator('.co-go').tap();
+  await page.locator('.co-place[data-place="epicerie"]').tap();
+  await expect(page.locator('.co-cart')).toBeDisabled();
+  await page.locator('[data-food="riz"]').tap();
+  await expect(page.locator('.co-in-cart')).toHaveCount(0);
+  for (const id of ['farine', 'sucre', 'chocolat']) {
+    const food = page.locator(`[data-food="${id}"]`);
+    await food.tap();
+    await expect(food).toBeHidden();
+  }
+  await expect(page.locator('.co-in-cart')).toHaveCount(3);
+  await page.locator('.co-cart').tap();
+  for (let n = 3; n > 0; n--) {
+    const coins = page.locator('.co-pay:enabled');
+    await expect(coins).toHaveCount(n);
+    await coins.last().tap();
+  }
+  await expect(page.locator('.co-grid')).toBeVisible();
+  await expect(page.locator('.co-found')).toHaveCount(3);
+});
+
+test('courses : la ferme et la boulangerie ont chacune leur vendeur, même en fin de liste', async ({ page }) => {
+  await page.goto('./?test&game=courses&level=4&speed=0.1&coins=0');
+  await page.locator('.co-book').tap();
+  await page.getByRole('button', { name: 'les sandwichs du pique-nique' }).tap();
+  await page.locator('.co-go').tap();
+  const visit = (place: string) => page.locator(`.co-place[data-place="${place}"]`).tap();
+  await visit('potager');
+  await page.locator('[data-food="laitue"]').tap();
+  await expect(page.locator('[data-food="laitue"]')).toBeHidden();
+  await page.locator('[data-food="tomates"]').tap();
+  await visit('ferme');
+  await page.locator('.co-host').tap();
+  await page.locator('[data-food="fromage"]').tap();
+  await page.locator('.co-cart').tap();
+  const farmer = await page.locator('.co-seller').innerHTML();
+  await page.locator('.co-pay').tap();
+  await visit('boulangerie');
+  const bread = page.locator('[data-food="pain"]');
+  await bread.tap();
+  await expect(page.locator('.co-in-cart')).toHaveCount(1);
+  await expect(page.locator('.co-pick')).toHaveCount(0);
+  await bread.tap();
+  await expect(page.locator('.co-in-cart')).toHaveCount(2);
+  await page.locator('.co-cart').tap();
+  expect(await page.locator('.co-seller').innerHTML()).not.toBe(farmer);
+  await page.locator('.co-pay').first().tap();
+  await expect(page.locator('.co-paid')).toHaveCount(1);
+  await page.locator('.co-pay').last().tap();
+  await expect(page.locator('.co-bowl')).toBeVisible();
 });
 
 test('courses : salade, détour, deux œufs, cuisine et souvenir dans le livre', async ({ page }) => {

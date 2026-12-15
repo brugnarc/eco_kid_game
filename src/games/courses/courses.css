@@ -62,6 +62,15 @@
   box-shadow: var(--sh-card);
 }
 .co-platter > svg, .co-bowl > svg { position: relative; }
+.co-speech {
+  position: absolute;
+  left: 30%;
+  top: 17%;
+  width: 38%;
+  height: 39%;
+  filter: drop-shadow(0 var(--lift) 0 var(--shadow));
+}
+.co-game[data-phase="intro"] .co-kid { left: 59%; }
 
 .co-list {
   position: absolute;
@@ -78,7 +87,7 @@
   gap: var(--gap-s);
   box-shadow: var(--sh-card);
 }
-.co-list > span, .co-list > svg { position: relative; width: min(10vw, 13vh); aspect-ratio: 1; }
+.co-list > span, .co-list > svg { position: relative; width: min(9vw, 10.5vh); aspect-ratio: 1; }
 .co-list > svg { flex-shrink: 0; }
 .co-found::after, .co-done::after {
   content: '✓';
@@ -116,11 +125,11 @@
 .co-page.co-done::after { width: var(--star); right: 3%; }
 .co-grid {
   position: absolute;
-  inset: 22% 5% 3%;
+  inset: 19% 3% 3%;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   grid-template-rows: repeat(2, 1fr);
-  gap: 2vh 3vw;
+  gap: 1vh 2vw;
 }
 .co-place, .co-traveler { position: relative; }
 .co-place::before {
@@ -133,9 +142,9 @@
 .co-place > svg { position: absolute; inset: 0; }
 .co-badge {
   position: absolute;
-  right: 1%;
+  right: -2%;
   top: 0;
-  width: min(9vw, 14vh);
+  width: min(6vw, 10vh);
   border-radius: 50%;
   background: var(--cream);
   padding: var(--gap-s);
@@ -185,6 +194,12 @@
 .co-bee { position: absolute; width: 34%; left: 68%; top: 4%; animation: co-buzz 1.3s infinite alternate ease-in-out; }
 @keyframes co-buzz { to { transform: translate(-27%, -20%) rotate(9deg); } }
 .co-pick > svg { animation: co-jump .55s var(--spring); }
+.co-game[data-place="boulangerie"] .co-pick > svg, .co-seller.co-pick > svg,
+.co-game[data-place="ferme"] .co-pick > svg {
+  transform-origin: center bottom;
+  animation: co-nod .55s ease-in-out;
+}
+@keyframes co-nod { 50% { transform: rotate(4deg) scaleY(.95); } }
 .co-pick .co-bee { animation: co-jump .6s var(--spring); }
 @keyframes co-jump { 50% { transform: translateY(-30%) rotate(9deg); } }
 .co-drip { position: absolute; left: 48%; top: 78%; background: var(--sun); width: var(--gap); height: 42%; border-radius: var(--r-l); transform-origin: top; animation: co-pour .7s both; }
@@ -207,6 +222,93 @@
   inset: 78% 6% 0;
   border-radius: var(--r-round);
   background: var(--shadow);
+}
+.co-game[data-phase="visit"]:not([data-place="verger"]) .co-food {
+  width: min(18vw, 24vh);
+  height: min(18vw, 24vh);
+}
+.co-game[data-place="ferme"] .co-host {
+  inset: 15% 28% auto;
+  width: 44%;
+  height: 49%;
+  cursor: pointer;
+}
+.co-game[data-place="ferme"] .co-row,
+.co-game[data-place="boulangerie"] .co-row { inset: 64% 16% 11%; }
+.co-game[data-place="boulangerie"] .co-host,
+.co-seller {
+  position: absolute;
+  top: 27%;
+  left: 33%;
+  width: 34%;
+  height: 39%;
+}
+.co-game[data-place="boulangerie"] .co-food::before {
+  inset: 70% -6% 1%;
+  background: var(--cream);
+  box-shadow: var(--sh-card);
+}
+.co-game[data-phase="visit"][data-place="epicerie"] .co-row {
+  inset: 19% 19% 17%;
+  flex-wrap: wrap;
+  align-content: space-around;
+  gap: 0;
+}
+.co-game[data-phase="visit"][data-place="epicerie"] .co-food {
+  width: 31%;
+  height: 44%;
+}
+.co-game[data-place="epicerie"] .co-food::before { inset: 80% 18% 5%; }
+.co-game .co-cart {
+  position: absolute;
+  right: var(--gap);
+  bottom: var(--gap);
+  width: max(var(--tap-min), min(14vw, 23vh));
+  aspect-ratio: 1;
+  background: var(--sun);
+  border-radius: 50%;
+  padding: var(--gap-s);
+  box-shadow: var(--sh-sun);
+  z-index: 1;
+}
+.co-cart:disabled { background: var(--cream); box-shadow: var(--sh-card); }
+.co-in-cart { position: absolute; width: 40%; top: -4%; left: 28%; }
+.co-in-cart:nth-child(3) { left: 51%; top: -8%; }
+.co-in-cart:nth-child(4) { left: 8%; top: -6%; }
+.co-in-cart:nth-child(5) { left: 34%; top: -22%; }
+.co-seller { left: 11%; height: 43%; top: 23%; }
+.co-till { position: absolute; left: 12%; width: 32%; height: 32%; top: 64%; }
+.co-bill {
+  position: absolute;
+  inset: 21% 5% 11% 46%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: var(--gap-s);
+  border: var(--edge-w) solid var(--white);
+  border-radius: var(--r-l);
+  background: var(--cream);
+  box-shadow: var(--sh-card);
+}
+.co-item {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  grid-template-rows: 1fr 1fr;
+  width: 46%;
+  height: 85%;
+}
+.co-item > svg { min-height: 0; }
+.co-pay { --coin-size: max(var(--tap-min), min(11vw, 17vh)); }
+.co-paid .co-pay { visibility: hidden; }
+.co-paid::after {
+  content: '✓';
+  color: var(--road-green-dark);
+  position: absolute;
+  top: 75%;
+  translate: 0 -50%;
+  font-size: var(--fs-xl);
 }
 .co-game[data-place="poulailler"] .co-food::before {
   inset: 60% -10% -4%;
@@ -243,5 +345,15 @@
   .co-bowl { bottom: 49%; }
   .co-pages { inset: 15% 5% 16%; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(3, 1fr); }
   .co-list { gap: 0; padding: var(--gap-s); }
-  .co-badge { width: 16vw; }
+  .co-badge { width: 12vw; }
+  .co-speech { left: 25%; width: 50%; top: 7%; }
+  .co-game[data-phase="visit"]:not([data-place="verger"]) .co-food { width: 29%; height: 44%; }
+  .co-game[data-phase="visit"][data-place="epicerie"] .co-row { inset-inline: 16%; }
+  .co-game[data-place="boulangerie"] .co-row, .co-game[data-place="ferme"] .co-row { inset-inline: 5%; bottom: 14%; }
+  .co-game[data-phase="visit"]:is([data-place="boulangerie"], [data-place="ferme"]) .co-food { height: 85%; }
+  .co-game[data-place="ferme"] .co-host { inset-inline: 13%; width: 74%; }
+  .co-bill { inset: 56% 3% 3%; }
+  .co-seller { left: 14%; top: 10%; width: 55%; }
+  .co-till { left: 53%; top: 24%; width: 40%; }
+  .co-item { height: 100%; }
 }
