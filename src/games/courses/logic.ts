@@ -11,9 +11,20 @@ export function nextRecipe(album: Album, rng: Rng): Recipe {
 
 /** Papa a déjà réuni le reste. Une vignette par unité, même lorsqu'il en faut deux. */
 export function shopping(recipe: Recipe, level: number, rng: Rng): Food[] {
-  if (level < 4) return rng.sample(recipe.foods, level);
+  if (level <= 2) {
+    const foods = rng.shuffle(recipe.foods);
+    const items = foods.slice(0, level + 2);
+    // Éviter un trajet limité au potager quand la recette permet aussi de
+    // passer au poulailler. La salade de fruits reste entièrement au verger.
+    const first = source(items[0]);
+    if (items.every(f => source(f) === first)) {
+      const other = foods.find(f => source(f) !== first);
+      if (other) items[items.length - 1] = other;
+    }
+    return items;
+  }
   const items = recipe.foods.slice();
-  items.splice(items.indexOf(recipe.pair), 0, recipe.pair);
+  if (level >= 4) items.splice(items.indexOf(recipe.pair), 0, recipe.pair);
   return items;
 }
 
@@ -27,5 +38,5 @@ export function spokenList(recipe: Recipe, items: Food[]): string {
 export function display(place: Place, missing: Food[], level: number, rng: Rng): Food[] {
   const needed = [...new Set(missing.filter(f => source(f) === place))];
   const rest = stock(place).filter(f => !needed.includes(f));
-  return rng.shuffle([...needed, ...rng.sample(rest, Math.max(0, Math.min(5, level + 2) - needed.length))]);
+  return rng.shuffle([...needed, ...rng.sample(rest, Math.max(0, Math.min(5, level + 3) - needed.length))]);
 }

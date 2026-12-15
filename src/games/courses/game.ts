@@ -10,10 +10,10 @@ import { arrow, bee, book, chefHat, fruitTree, host, landscape, places } from '.
 import './courses.css';
 
 const game: CustomGame = {
-  id: 'courses', title: 'Les courses de Petit Dragon', icon: '🧺', type: 'custom', kind: 'earn',
+  id: 'courses', title: 'Les courses de Petit Dragon', icon: '🧺', type: 'custom', kind: 'fun', price: 1,
   skill: {
     id: 'courses', label: 'Faire les courses avec une liste',
-    levels: ['Un ingrédient', 'Deux ingrédients', 'Trois ingrédients', 'Deux exemplaires à compter', 'La liste de mémoire'],
+    levels: ['Trois ingrédients', 'Quatre ingrédients', 'La recette entière', 'Deux exemplaires à compter', 'La liste de mémoire'],
   },
   start(ctx) {
     const { level, voice, rng, sound } = ctx;
@@ -264,7 +264,7 @@ const game: CustomGame = {
           guide(`${nameOf(f)} ! Encore !`, row.querySelector('button:enabled')!);
         });
       }
-      const ready = level < 4 ? "J'ai préparé le reste." : 'Le panier est plein !';
+      const ready = list.length < recipe.foods.length ? "J'ai préparé le reste." : 'Le panier est plein !';
       guide(`${ready} Touche les ingrédients pour préparer ${recipe.dish} avec Papa.`,
         row.firstElementChild as HTMLElement);
     }

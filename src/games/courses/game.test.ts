@@ -23,7 +23,10 @@ describe('Les courses de Petit Dragon', () => {
       const rng = createRng(level);
       for (const r of RECIPES) {
         const items = shopping(r, level, rng);
-        expect(items).toHaveLength(level < 4 ? level : r.foods.length + 1);
+        const sizes = [3, 4, r.foods.length, r.foods.length + 1, r.foods.length + 1];
+        expect(items).toHaveLength(sizes[level - 1]);
+        expect(new Set(items).size).toBe(Math.min(items.length, r.foods.length));
+        if (new Set(r.foods.map(source)).size > 1) expect(new Set(items.map(source)).size).toBeGreaterThan(1);
         if (level >= 4) {
           expect(items.filter(f => f === r.pair)).toHaveLength(2);
           expect(spokenList(r, items)).toContain(r.two);
