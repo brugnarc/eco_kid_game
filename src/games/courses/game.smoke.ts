@@ -1,4 +1,39 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+const spoken = (page: Page) => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken);
+
+test('Papa annonce les achats du lieu et actualise la liste après chaque choix', async ({ page }) => {
+  await page.goto('./?test&game=courses&level=3&speed=0.15');
+  await page.locator('.co-book').tap();
+  await page.getByRole('button', { name: 'la tarte aux pommes' }).tap();
+  await page.locator('.co-go').tap();
+  const shop = page.locator('.co-place[data-place="epicerie"]');
+  await shop.tap();
+  expect((await spoken(page)).at(-1)).toBe('Nous voilà à l’épicerie ! Il nous faut de la farine et du sucre.');
+  await page.locator('[data-food="farine"]').tap();
+  await expect.poll(async () => (await spoken(page)).at(-1)).toContain('Il nous manque encore du sucre.');
+  await page.locator('[data-food="sucre"]').tap();
+  await expect.poll(async () => (await spoken(page)).at(-1)).toContain('passer à la caisse');
+  await page.locator('.co-cart').tap();
+  await page.locator('.co-pay').first().tap();
+  await expect(page.locator('.co-paid')).toHaveCount(1);
+  await page.locator('.co-pay').last().tap();
+  await shop.tap();
+  expect((await spoken(page)).at(-1)).toContain('On a déjà tout pris ici');
+});
+
+test('Papa laisse réfléchir, répond au haut-parleur et annule les rappels périmés', async ({ page }) => {
+  await page.goto('./?test&game=courses&level=5&speed=0.25');
+  await page.locator('.co-go').tap();
+  await page.locator('.co-place[data-place="poulailler"]').tap();
+  expect((await spoken(page)).at(-1)).toBe('Bonjour les poules !');
+  await page.getByRole('button', { name: 'Répéter la consigne' }).tap();
+  expect((await spoken(page)).at(-1)).toBe('Il nous faut deux œufs.');
+  await page.locator('.co-back').tap();
+  await page.locator('.co-place[data-place="potager"]').tap();
+  await expect.poll(async () => (await spoken(page)).at(-1)).toBe('Il nous faut des tomates cerises, une laitue, des haricots verts et un oignon.');
+  expect((await spoken(page)).filter(s => s === 'Il nous faut deux œufs.')).toHaveLength(1);
+});
 
 test('courses : payer une pièce et chercher trois ingrédients dès la première partie', async ({ page }) => {
   await page.goto('./?test&coins=1&seed=2');
@@ -67,6 +102,8 @@ test('courses : la ferme et la boulangerie ont chacune leur vendeur, même en fi
   await expect(page.locator('.co-paid')).toHaveCount(1);
   await page.locator('.co-pay').last().tap();
   await expect(page.locator('.co-bowl')).toBeVisible();
+  expect(await spoken(page)).toContain('Merci monsieur le boulanger ! Au revoir !');
+  expect((await spoken(page)).at(-1)).toContain('Rentrons préparer les sandwichs du pique-nique');
 });
 
 test('courses : salade, détour, deux œufs, cuisine et souvenir dans le livre', async ({ page }) => {
@@ -78,6 +115,7 @@ test('courses : salade, détour, deux œufs, cuisine et souvenir dans le livre',
   const visit = (name: string) => page.locator(`.co-place[data-place="${name}"]`).tap();
   await page.locator('.co-go').tap();
   await visit('ruche');
+  expect((await spoken(page)).at(-1)).toContain('On n’a besoin de rien ici');
   await page.locator('.co-food').tap();
   await expect(page.locator('.co-found')).toHaveCount(0);
   await page.locator('.co-back').tap();
@@ -93,6 +131,7 @@ test('courses : salade, détour, deux œufs, cuisine et souvenir dans le livre',
   await expect(page.locator('.co-found')).toHaveCount(4);
   await page.locator('.co-host').tap();
   await expect(page.locator('.co-found')).toHaveCount(5);
+  expect(await spoken(page)).toContain('Un œuf ! Encore un et on en aura deux !');
   await expect(page.locator('.co-food')).toBeVisible();
   await expect(page.locator('.co-pick')).toHaveCount(0);
   await page.locator('.co-food').tap();

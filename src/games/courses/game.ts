@@ -12,6 +12,24 @@ import { display, nextRecipe, shopping, spokenList, type Album } from './logic';
 import { arrow, bee, book, chefHat, fruitTree, host, landscape, places } from './village';
 import './courses.css';
 
+const welcome: Record<Place, string> = {
+  potager: 'Nous voilà au potager !',
+  verger: 'Nous voilà au verger !',
+  poulailler: 'Bonjour les poules !',
+  ruche: 'Bonjour les abeilles !',
+  ferme: 'Nous voilà à la ferme !',
+  boulangerie: 'Bonjour monsieur le boulanger !',
+  epicerie: "Nous voilà à l’épicerie !",
+};
+
+const farewell = {
+  boulangerie: 'Merci monsieur le boulanger ! Au revoir !',
+  epicerie: 'Merci monsieur l’épicier ! Au revoir !',
+  ferme: 'Merci monsieur le fermier ! Au revoir !',
+};
+
+const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);
+
 const game: CustomGame = {
   id: 'courses', title: 'Les courses de Petit Dragon', icon: '🧺', type: 'custom', kind: 'fun', price: 1,
   skill: {
@@ -25,6 +43,7 @@ const game: CustomGame = {
     let list = shopping(recipe, level, rng);
     const found = new Set<number>();
     const missing = () => list.filter((_, i) => !found.has(i));
+    const collected = (f: Food) => spokenList(recipe, list.filter((v, i) => v === f && found.has(i)));
     const root = h('div', 'co-game');
     ctx.stage.append(root);
     ctx.dragon.el.style.visibility = 'hidden';
@@ -35,11 +54,13 @@ const game: CustomGame = {
     const kid = new Dragon('co-kid');
     let busy = false;
     let hint = 0;
+    let reminder = 0;
     let cover = 0;
     let mistakes = 0;
 
     function scene(phase: string, background: Place | 'map' | 'kitchen') {
       clearTimeout(hint);
+      clearTimeout(reminder);
       clearTimeout(cover);
       root.dataset.phase = phase;
       delete root.dataset.place;
@@ -56,29 +77,42 @@ const game: CustomGame = {
       return el;
     }
 
-    function guide(text: string, target: HTMLElement, delay = 5500) {
+    // Le haut-parleur donne toujours la réponse complète, même pendant le
+    // temps de réflexion. Un changement de consigne annule le rappel précédent.
+    function guide(text: string, target: HTMLElement, delay = 5500, beforeRecall?: string) {
+      clearTimeout(reminder);
       const point = () => {
+        clearTimeout(reminder);
         clearTimeout(cover);
         target.classList.add('co-hint');
         root.querySelector('.co-list')?.classList.remove('co-covered');
       };
       ctx.setPrompt(text, point);
-      void voice.say(text);
+      if (beforeRecall) {
+        void voice.say(beforeRecall);
+        reminder = window.setTimeout(() => void voice.say(text), dur(4500));
+      } else void voice.say(text);
       clearTimeout(hint);
       hint = window.setTimeout(point, dur(delay));
     }
 
-    function ribbon(memory = false) {
+    function hideListLater(bar: HTMLElement) {
+      clearTimeout(cover);
+      cover = window.setTimeout(() => bar.classList.add('co-covered'), dur(1700));
+    }
+
+    function ribbon(recall?: () => string) {
       const bar = h('div', 'co-list', svg(basket));
       list.forEach((f, i) => bar.append(h('span', found.has(i) ? 'co-found' : '', svg(FOOD[f]))));
       root.append(bar);
-      if (memory && level === 5) {
+      if (recall && level === 5) {
         button(bar, 'co-peek', 'Revoir la liste', book, () => {
+          clearTimeout(reminder);
           clearTimeout(cover);
           bar.classList.remove('co-covered');
-          void voice.say(spokenList(recipe, missing()));
+          void voice.say(recall());
         });
-        cover = window.setTimeout(() => bar.classList.add('co-covered'), dur(1700));
+        hideListLater(bar);
       }
       return bar;
     }
@@ -131,7 +165,10 @@ const game: CustomGame = {
       const traveler = h('div', 'co-traveler', svg(basket));
       traveler.prepend(kid.el);
       grid.append(traveler);
-      guide(`Où trouver ${nameOf(items[0])} ? Cherche ${VILLAGE[source(items[0])].name} !`, first, level <= 2 ? 2600 : 5500);
+      const place = source(items[0]);
+      const want = spokenList(recipe, items.filter(f => source(f) === place));
+      guide(`Où trouver ${want} ? Cherche ${VILLAGE[place].name} !`, first, level <= 2 ? 2600 : 7500,
+        level >= 4 ? 'Où va-t-on maintenant ?' : undefined);
     }
 
     async function fly(el: HTMLElement, to: Element) {
@@ -153,10 +190,14 @@ const game: CustomGame = {
     function visit(p: Place) {
       scene('visit', p);
       root.dataset.place = p;
-      const bar = ribbon(true);
-      const shop = p === 'epicerie' || p === 'boulangerie' || p === 'ferme';
+      const local = () => missing().filter(f => source(f) === p);
+      const empty = list.some(f => source(f) === p)
+        ? 'On a déjà tout pris ici !'
+        : "On n’a besoin de rien ici aujourd’hui !";
+      const bar = ribbon(() => local().length ? `Il nous faut ${spokenList(recipe, local())}.` : empty);
+      const shop = p === 'epicerie' || p === 'boulangerie' || p === 'ferme' ? p : null;
       const purchases: Food[] = [];
-      const leave = () => purchases.length ? checkout(p, purchases) : map();
+      const leave = () => shop && purchases.length ? checkout(shop, purchases) : map();
       const back = button(root, 'co-back', 'Retour au village', arrow, leave);
       const trolley = shop ? button(root, 'co-cart', 'Passer en caisse', cart, leave) : null;
       if (trolley) trolley.disabled = true;
@@ -169,22 +210,31 @@ const game: CustomGame = {
       });
       const row = h('div', 'co-row');
       root.append(row);
-      const local = () => missing().filter(f => source(f) === p);
       const choices = new Map<Food, HTMLElement>();
-      const ask = () => {
+      const ask = (picked?: Food) => {
         const todo = local();
         if (!todo.length) {
-          guide(`Ici, c'est ${VILLAGE[p].name}. Reviens au village pour trouver ${nameOf(missing()[0])}.`, back, 1800);
+          guide(`${welcome[p]} ${empty} Allons voir ailleurs !`, back, 1800);
           return;
         }
-        const text = level === 5 ? 'Tu te souviens de la liste ?' : `Trouve ${spokenList(recipe, todo)} !`;
         root.querySelectorAll('.co-hint').forEach(el => el.classList.remove('co-hint'));
-        guide(text, choices.get(todo[0])!, mistakes >= 2 ? 0 : 5500);
+        if (picked && todo.includes(picked)) {
+          const again = nameOf(picked).startsWith('une ') ? 'une' : 'un';
+          const count = `${capitalize(nameOf(picked))} ! Encore ${again} et on en aura deux !`;
+          guide(`Il nous manque encore ${spokenList(recipe, todo)}.`, choices.get(picked)!, 8000, count);
+          return;
+        }
+        const start = picked ? `Super, on a ${collected(picked)} !` : welcome[p];
+        const need = `${picked ? 'Il nous manque encore' : 'Il nous faut'} ${spokenList(recipe, todo)}.`;
+        const think = level >= 4 && mistakes < 2;
+        guide(think ? need : `${start} ${need}`, choices.get(todo[0])!,
+          mistakes >= 2 ? 0 : think ? 8000 : 5500, think ? start : undefined);
       };
       for (const f of display(p, missing(), level, rng)) {
         const parent = p === 'verger' ? h('div', 'co-tree', fruitTree) : row;
         if (parent !== row) row.append(parent);
         const b = button(parent, 'co-food', nameOf(f), FOOD[f], async () => {
+          clearTimeout(reminder);
           const index = list.findIndex((v, i) => v === f && !found.has(i));
           if (index < 0) {
             b.animate([{ transform: 'rotate(-8deg)' }, { transform: 'rotate(8deg)' }, { transform: 'none' }], { duration: dur(370) });
@@ -194,7 +244,7 @@ const game: CustomGame = {
               ctx.error(nameOf(wanted));
               if (mistakes >= 2) choices.get(wanted)!.classList.add('co-hint');
             }
-            void voice.say(`C'est ${nameOf(f)} ! ${wanted ? `Cherche ${nameOf(wanted)}.` : 'Retourne au village.'}`);
+            void voice.say(`C'est ${nameOf(f)} ! ${wanted ? `Il nous faut ${spokenList(recipe, local())}.` : empty}`);
             return;
           }
           busy = true;
@@ -226,16 +276,17 @@ const game: CustomGame = {
           sound.play('sparkle');
           // La prochaine cible est déjà visible : accepter le doigt dès que
           // l'aliment est rangé. Laisser le temps de voir la coche avant de partir.
-          if ((!trolley && !local().length) || local().includes(f)) {
-            void voice.say(nameOf(f));
-            await wait(930);
+          if (!trolley && !local().length && missing().length) {
+            const done = `Bravo, on a ${collected(f)} !`;
+            ctx.setPrompt(done);
+            await Promise.all([voice.say(done), wait(930)]);
           }
           if (ctx.over) return;
           if (!local().length && trolley) {
             row.inert = true;
             row.querySelectorAll('.co-hint').forEach(el => el.classList.remove('co-hint'));
             busy = false;
-            guide('On a tout ! Touche le chariot pour passer à la caisse.', trolley, 1400);
+            guide(`On a ${collected(f)} ! Touche le chariot pour passer à la caisse.`, trolley, 1400);
             return;
           }
           if (!missing().length) return cook();
@@ -248,8 +299,9 @@ const game: CustomGame = {
           }
           mascot.classList.remove('co-pick');
           mascot.querySelector('.co-drip')?.remove();
+          if (level === 5) hideListLater(bar);
           busy = false;
-          ask();
+          ask(f);
         });
         b.dataset.food = f;
         choices.set(f, b);
@@ -263,7 +315,7 @@ const game: CustomGame = {
     }
 
     // Une pièce de Papa par article. La tirelire du joueur ne sert qu'à l'entrée.
-    function checkout(p: Place, purchases: Food[]) {
+    function checkout(p: keyof typeof farewell, purchases: Food[]) {
       scene('checkout', p);
       root.dataset.place = p;
       const seller = h('div', 'co-seller', svg(p === 'ferme' ? farmer : host[p]));
@@ -294,7 +346,7 @@ const game: CustomGame = {
             guide(left === 1 ? 'Encore une pièce !' : `Encore ${voice.numberWord(left)} pièces !`, bill.querySelector('button:enabled')!);
             return;
           }
-          const thanks = 'Merci ! À bientôt !';
+          const thanks = farewell[p];
           ctx.setPrompt(thanks);
           seller.classList.add('co-pick');
           await Promise.all([voice.say(thanks), wait(1200)]);
@@ -337,8 +389,8 @@ const game: CustomGame = {
           guide(`${nameOf(f)} ! Encore !`, row.querySelector('button:enabled')!);
         });
       }
-      const ready = list.length < recipe.foods.length ? "J'ai préparé le reste." : 'Le panier est plein !';
-      guide(`${ready} Touche les ingrédients pour préparer ${recipe.dish} avec Papa.`,
+      const ready = list.length < recipe.foods.length ? "J'ai préparé le reste. " : '';
+      guide(`Ça y est, on a tout ! Rentrons préparer ${recipe.dish} ! ${ready}Touche les ingrédients.`,
         row.firstElementChild as HTMLElement);
     }
 
@@ -389,6 +441,7 @@ const game: CustomGame = {
     intro();
     return () => {
       clearTimeout(hint);
+      clearTimeout(reminder);
       clearTimeout(cover);
       papa.destroy();
       kid.destroy();
