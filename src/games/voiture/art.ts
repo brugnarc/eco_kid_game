@@ -3,6 +3,7 @@
 // ou de face (en face) ; le bas du dessin est posé sur la route.
 // Servent tels quels dans la page, ou transformés en images pour le canvas (sprites.ts).
 
+import { visits, type Visit } from '../../content/voiture';
 import { Dragon, DRAGON_COLORS as D } from '../../mascot/dragon';
 import type { Kind } from './drive';
 import { UNICORN_HEAD } from './licorne';
@@ -204,7 +205,9 @@ export const headBack: Art = {
 };
 
 /** La tête du dragon de face, prise dans la vraie mascotte. */
+let portrait: Art | undefined;
 export function headFront(): Art {
+  if (portrait) return portrait;
   const d = new Dragon();
   d.setMouth('grin');
   const g = d.parts.head.cloneNode(true) as SVGGElement;
@@ -214,7 +217,7 @@ export function headFront(): Art {
   const body = `<path d="M58 132 Q30 96 8 104 Q16 116 14 130 Q30 126 40 144 Z M142 132 Q170 96 192 104 Q184 116 186 130 Q170 126 160 144 Z" fill="${D.wing}" ${DINK}/><ellipse cx="100" cy="146" rx="46" ry="26" fill="${D.body}" ${DINK}/>`;
   const svg = body + g.innerHTML;
   d.destroy();
-  return { w: 200, h: 150, m: 0, svg };
+  return portrait = { w: 200, h: 150, m: 0, svg };
 }
 
 // ---------- Surprises ----------
@@ -274,6 +277,30 @@ const pole = (x: number) => rect(x, 112, 18, 80, 8, c('line')) + [0, 1, 2].map((
 const awning = (a: string) => Array.from({ length: 8 }, (_, i) => path(`M${26 + i * 21} 92 h21 v18 q-10.5 14 -21 0 Z`, c(i % 2 ? 'line' : a), THIN)).join('');
 const carrot = (x: number, y: number) => path(`M${x} ${y} q-9 -14 0 -20 q12 -4 16 6 q-2 12 -16 14Z`, c('lamp'), THIN);
 
+
+
+export const glyph = (icon:string,x:number,y:number,size:number) =>
+  `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif">${icon}</text>`;
+
+function landmark(id: Visit, index: number) {
+  const [icon, name] = visits[id];
+  const color = ['blue','pink','car','teal','violet','green'][index%6];
+  const roof = ['maison','ferme','noel','camping','gare'].includes(id);
+  const outdoor = ['plage','zoo','fete','jurassique','stade','camping'].includes(id);
+  const towers = ['chateau','caserne','espace','aeroport'].includes(id);
+  const body = outdoor ? path('M7 198 Q20 142 110 154 Q200 142 213 198Z',c(id==='plage'?'yellow':'leaf-light'))
+    : rect(22,95,176,109,9,c('cream')) + (roof ? path('M10 105 L110 34 L210 105 Z',c(color)) :
+      rect(13,93,194,26,10,c(color))) + rect(79,142,62,62,9,c('glass')) + line('M110 146 V202',c('ink'),4);
+  const sides = [44,176].map(x=> towers ?
+    rect(x-24,72,48,132,7,c('wall-blue'))+path(`M${x-28} 78 l28 -57 l28 57Z`,c(color))+circle(x,108,12,c('glass'),THIN) :
+    outdoor ? rect(x-7,146,14,52,4,c('trunk'))+circle(x,135,27,c('leaf'),THIN)+circle(x-6,124,14,c('leaf-light')) :
+    rect(x-14,140,28,40,6,c('glass'),THIN)).join('');
+  return {name,go:name+' !',art:art(220,214,8,body+sides+
+    (outdoor?'':circle(110,66,59,c('line'),INK))+glyph(icon,110,outdoor?164:96,outdoor?135:82))};
+}
+const extra = Object.fromEntries((Object.keys(visits) as Visit[]).map((id,i)=>[id,landmark(id,i)])) as Record<Visit,ReturnType<typeof landmark>>;
+export {c,art,rect,circle,path,line,star,INK,THIN,tyre,beast};
+
 export const PLACES: Record<PlaceId, { art: Art; name: string; go: string }> = {
   coiffeur: {
     name: 'Le coiffeur !',
@@ -306,6 +333,7 @@ ${path('M60 146 q-16 -12 -14 -22 q8 -10 14 0 q8 -10 14 0 q2 10 -14 22Z M160 146 
 ${path('M84 206 V152 Q84 126 110 126 Q136 126 136 152 V206 Z', c('violet-dark'))}<g transform="translate(52 118) scale(.58)">${UNICORN_HEAD}</g>
 ${line('M40 192 h32 M148 192 h32', c('leaf'), 10)}${[46, 64, 154, 174].map((x) => circle(x, 184, 8, c('pink'), THIN)).join('')}`),
   },
+  ...extra,
 };
 
 /** Le panneau du carrefour : la destination et sa flèche. */

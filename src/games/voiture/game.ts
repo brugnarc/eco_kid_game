@@ -1,8 +1,9 @@
 // La voiture du dragon : l'enfant choisit où emmener le petit dragon, conduit (vue de derrière,
-// toucher à gauche ou à droite de la voiture), puis regarde ce qui se passe à l'arrivée.
+// toucher à gauche ou à droite de la voiture), puis joue à l'arrivée.
 //   trip.ts   le trajet tiré au hasard          drive.ts   la conduite, sans dessin
 //   art.ts    tous les dessins                  view.ts    la route (canvas)
-//   town.ts   la ville où l'on choisit          scenes.ts  les trois arrivées
+//   town.ts   la ville où l'on choisit          scenes.ts  les trois arrivées historiques
+//   voyage.ts itinéraire et carnet             activities.ts arrêts, métiers et visites
 
 import type { CustomGame, GameContext } from '../../core/types';
 import { dur, wait } from '../../core/time';
@@ -14,7 +15,12 @@ import { playScene } from './scenes';
 import { showTown, type Choice } from './town';
 import { makeTrip, type Side, type SlowKind } from './trip';
 import { RoadView } from './view';
+import { book, cars, visits, type Visit } from '../../content/voiture';
+import { branch, collect, configure } from './voyage';
+import { ask, crossing, finale, mission } from './activities';
+import { encounters } from './encounters';
 import './voiture.css';
+import './voyages.css';
 
 const STEP = 1 / 60;
 const SLOW_LINES: Record<SlowKind, string> = {
@@ -45,11 +51,16 @@ const game: CustomGame = {
     void (async () => {
       wrap.dataset.phase = 'town';
       const town = await showTown(wrap, ctx);
-      await ride(town, wrap, ctx, stops);
+      if (ctx.over) return;
+      const trip = makeTrip(ctx.rng);
+      const voyage = configure(ctx, town.place, town.log);
+      await ride(town, wrap, ctx, stops, voyage, trip);
       if (ctx.over) return;
       wrap.dataset.phase = 'scene';
       ctx.setPrompt('');
-      await playScene(town.place, wrap, ctx, (stop) => stops.push(stop));
+      collect(ctx, town.log, town.place);
+      if (town.place in visits) await finale(ctx, wrap, town.place as Visit, voyage);
+      else await playScene(town.place, wrap, ctx, (stop) => stops.push(stop));
       if (!ctx.over) ctx.finish();
     })();
 
@@ -58,12 +69,23 @@ const game: CustomGame = {
 };
 
 /** La route, du départ au parking de la destination. */
-async function ride(town: Choice, wrap: HTMLElement, ctx: GameContext, stops: (() => void)[]): Promise<void> {
+async function ride(
+  town: Choice,
+  wrap: HTMLElement,
+  ctx: GameContext,
+  stops: (() => void)[],
+  voyage: ReturnType<typeof configure>,
+  trip: ReturnType<typeof makeTrip>,
+): Promise<void> {
   const { place } = town;
   const { voice, sound } = ctx;
   const road = h('div', 'vo-road');
   const canvas = h('canvas', 'vo-canvas');
-  const strip = h('div', 'vo-trip', `<span class="vo-trip-line"></span>${inline(headFront(), 'vo-trip-head')}${inline(PLACES[place].art, 'vo-trip-goal')}`);
+  const strip = h(
+    'div',
+    'vo-trip',
+    `<span class="vo-trip-line"><i></i></span>${inline(headFront(), 'vo-trip-head')}${inline(PLACES[place].art, 'vo-trip-goal')}`,
+  );
   const number = h('div', 'vo-number');
   const arrows = {} as Record<Side, HTMLElement>;
   const line = strip.querySelector<HTMLElement>('.vo-trip-line')!;
@@ -79,8 +101,10 @@ async function ride(town: Choice, wrap: HTMLElement, ctx: GameContext, stops: ((
   let slows = 0;
   let over!: () => void;
   const arrived = new Promise<void>((r) => (over = r));
-  const drive = new Drive(makeTrip(ctx.rng), ctx.rng, (e) => happen(e));
-  const view = new RoadView(canvas, drive, place, ctx.rng);
+  const drive = new Drive(trip, ctx.rng, (e) => happen(e));
+  const view = new RoadView(canvas, drive, place, ctx.rng, voyage, (id) => collect(ctx, town.log, id));
+  const fun = encounters(ctx, road, voyage, view, drive);
+
   await Promise.all([view.load(), town.gone]);
   if (ctx.over) return;
   view.frame(0);
@@ -88,13 +112,72 @@ async function ride(town: Choice, wrap: HTMLElement, ctx: GameContext, stops: ((
   wrap.dataset.phase = 'drive';
 
   const later = (ms: number, fn: () => void) => setTimeout(() => !ctx.over && drive.state !== 'done' && fn(), dur(ms));
-  const horn = () => {
-    view.bounce();
-    for (const t of [0, 0.2]) {
-      sound.tone(415, 0.15, 'square', 0.05, 0, t);
-      sound.tone(523, 0.15, 'square', 0.05, 0, t);
+  let paused = false;
+  let last = performance.now();
+  function pause(task: () => Promise<void>) {
+    paused = true;
+    void task().then(() => {
+      if (ctx.over) return;
+      ctx.setPrompt(HOW);
+      paused = false;
+      last = performance.now();
+      requestAnimationFrame(tick);
+    });
+  }
+  async function fork() {
+    const pair = voyage.fork;
+    const i = await ask(
+      ctx,
+      wrap,
+      `Tu préfères ? ${book[pair[0]][1]}, ou ${book[pair[1]][1]} ?`,
+      pair.map((id) => book[id][0]),
+    );
+    if (ctx.over) return;
+    const choice = branch(voyage, i);
+    const side = i ? 'right' : 'left';
+    drive.leg.turn = side;
+    await view.changeBranch();
+    if (ctx.over) return;
+    if (choice === 'tunnel' || choice === 'viaduc') {
+      collect(ctx, town.log, choice);
+      fun.passage(choice === 'tunnel');
     }
+    drive.tap(side);
+  }
+  let eventLeg = -1,
+    jobLeg = -1,
+    visited = false;
+  const enter = () => {
+    const world = voyage.route[drive.i];
+    collect(ctx, town.log, world);
+    road.dataset.world = world;
+    road.classList.toggle('is-snow', world === 'neige');
   };
+  enter();
+  function schedule() {
+    const { i, s } = drive;
+    if (drive.state !== 'drive') return;
+    if (i !== eventLeg && s > 15) {
+      eventLeg = i;
+      const id = voyage.events[i];
+      if (id) {
+        if (['vache', 'herisson', 'moutons', 'tortue'].includes(id)) pause(() => fun.visit(id));
+        else void fun.visit(id);
+      }
+    } else if (voyage.job && i < 3 && jobLeg !== i && s > 97 && !drive.help) {
+      jobLeg = i;
+      pause(async () => {
+        await mission(ctx, wrap, voyage, i);
+        if (!ctx.over && ['bus', 'depanneuse', 'tracteur'].includes(town.log.car)) await view.updateCar(i + 1);
+      });
+    } else if (!visited && i === (voyage.stop === 'parking' ? 3 : 2) && s > (voyage.stop === 'parking' ? 138 : 68)) {
+      visited = true;
+      pause(async () => {
+        await crossing(ctx, wrap, voyage);
+        if (voyage.stop === 'roue') await view.updateCar(jobLeg + 1);
+      });
+    }
+  }
 
   function happen(e: Event): void {
     switch (e.type) {
@@ -120,7 +203,12 @@ async function ride(town: Choice, wrap: HTMLElement, ctx: GameContext, stops: ((
         void voice.say(numberWord(e.count));
         number.textContent = String(e.count);
         number.animate(
-          [{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.2)', opacity: 1, offset: 0.3 }, { transform: 'scale(1)', opacity: 1, offset: 0.75 }, { transform: 'scale(.8)', opacity: 0 }],
+          [
+            { transform: 'scale(.2)', opacity: 0 },
+            { transform: 'scale(1.2)', opacity: 1, offset: 0.3 },
+            { transform: 'scale(1)', opacity: 1, offset: 0.75 },
+            { transform: 'scale(.8)', opacity: 0 },
+          ],
           { duration: dur(1000), fill: 'both' },
         );
         return;
@@ -140,10 +228,15 @@ async function ride(town: Choice, wrap: HTMLElement, ctx: GameContext, stops: ((
         void voice.say("C'est reparti !");
         return;
       case 'fire':
-        for (let n = 0; n < 9; n++) sound.tone(n % 2 ? 580 : 435, 0.36, 'triangle', 0.05 + 0.09 * Math.sin(((n + 1) / 10) * Math.PI), 0, n * 0.38);
+        for (let n = 0; n < 9; n++)
+          sound.tone(n % 2 ? 580 : 435, 0.36, 'triangle', 0.05 + 0.09 * Math.sin(((n + 1) / 10) * Math.PI), 0, n * 0.38);
         void voice.say('Pin-pon ! Les pompiers !');
         return;
       case 'cross':
+        if (drive.i === 1) {
+          pause(fork);
+          return;
+        }
         road.dataset.answer = e.turn;
         ctx.setPrompt(TURN_LINES[e.turn]);
         void voice.say(TURN_LINES[e.turn]);
@@ -151,7 +244,13 @@ async function ride(town: Choice, wrap: HTMLElement, ctx: GameContext, stops: ((
       case 'wrong':
         road.dataset.wrong = String(Number(road.dataset.wrong ?? 0) + 1);
         arrows[e.side].animate(
-          [{ transform: 'rotate(0)' }, { transform: 'rotate(-9deg)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(0)' }],
+          [
+            { transform: 'rotate(0)' },
+            { transform: 'rotate(-9deg)' },
+            { transform: 'rotate(8deg)' },
+            { transform: 'rotate(-5deg)' },
+            { transform: 'rotate(0)' },
+          ],
           { duration: dur(450) },
         );
         sound.play('wobble');
@@ -165,19 +264,27 @@ async function ride(town: Choice, wrap: HTMLElement, ctx: GameContext, stops: ((
         void voice.say(e.alone ? "Hop, c'est par là !" : 'Bravo !');
         return;
       case 'leg':
+        enter();
         return;
       case 'arrive':
         view.smile(9);
         view.bounce();
         sound.play('bravo');
         void voice.say('On est arrivés !');
-        void wait(1900).then(over);
+        if (town.log.car === 'bus') {
+          fun.unload();
+          void wait(3000).then(over);
+        } else void wait(1900).then(over);
     }
   }
 
   stops.push(
     onTap(road, (ev) => {
       if (ctx.over || drive.state === 'done') return;
+      if (paused) {
+        if (road.querySelector('.vo-float')) fun.horn();
+        return;
+      }
       const box = road.getBoundingClientRect();
       const x = (ev as PointerEvent).clientX - box.left;
       const lane = view.laneAt(x, (ev as PointerEvent).clientY - box.top);
@@ -185,31 +292,47 @@ async function ride(town: Choice, wrap: HTMLElement, ctx: GameContext, stops: ((
       if (lane) drive.tap(lane);
       else if (x < car.x - car.w / 2) drive.tap('left');
       else if (x > car.x + car.w / 2) drive.tap('right');
-      else horn();
+      else fun.horn();
     }),
   );
-  const resize = () => view.resize();
+  let distance = 0;
+  let previous = -1;
+  const resizeProgress = () => {
+    distance = strip.clientWidth * 0.95 - strip.querySelector('.vo-trip-goal')!.getBoundingClientRect().width * 1.1;
+    previous = -1;
+  };
+  resizeProgress();
+  const resize = () => {
+    view.resize();
+    resizeProgress();
+  };
   addEventListener('resize', resize);
   stops.push(() => removeEventListener('resize', resize), over);
 
-  let last = performance.now();
+  last = performance.now();
   let shown = '';
   const tick = (now: number) => {
     if (ctx.over || !road.isConnected) return;
     // en test, le temps du jeu va plus vite ; un onglet endormi ne fait pas de bond
     const dt = Math.min(100, Math.max(0, now - last)) / 1000 / dur(1);
     last = now;
-    for (let left = dt; left > 0; left -= STEP) drive.step(Math.min(STEP, left));
+    for (let left = dt; left > 0 && !paused; left -= STEP) {
+      drive.step(Math.min(STEP, left));
+      if (!paused) schedule();
+    }
     view.pace(now);
     view.frame(dt);
     // Éviter de propager une variable héritée à tous les détails des deux SVG.
     const progress = drive.progress;
-    const go = progress.toFixed(4);
-    line.style.setProperty('--go', go);
-    head.style.left = `calc(5% + (95% - var(--goal) * 1.1) * ${go})`;
-    strip.classList.toggle('is-there', progress > 0.975);
-    const cross = drive.state === 'cross';
-    const key = `${cross} ${drive.help}`;
+    const x = Math.round(progress * distance * 2) / 2;
+    if (x !== previous) {
+      previous = x;
+      line.firstElementChild!.setAttribute('style', `transform:scaleX(${progress})`);
+      head.style.transform = `translateX(${x}px)`;
+      strip.classList.toggle('is-there', progress > 0.975);
+    }
+    const cross = drive.state === 'cross' && drive.i !== 1;
+    const key = `${drive.state} ${drive.help}`;
     if (key !== shown) {
       shown = key;
       for (const side of ['left', 'right'] as const) {
@@ -222,11 +345,11 @@ async function ride(town: Choice, wrap: HTMLElement, ctx: GameContext, stops: ((
       if (drive.help) road.dataset.help = drive.help;
       else delete road.dataset.help;
     }
-    requestAnimationFrame(tick);
+    if (!paused) requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
   ctx.setPrompt(HOW);
-  sound.tone(70, 0.9, 'sawtooth', 0.07, 170);
+  sound.tone(cars[town.log.car][3] * 0.17, 0.9, 'sawtooth', 0.07, 170);
   void voice.say('En route !');
   later(1800, () => voice.sayNext(HOW));
 

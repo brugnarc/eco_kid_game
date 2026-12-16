@@ -5,7 +5,7 @@
 import type { Rng } from '../../core/rng';
 
 export type Side = 'left' | 'right';
-export type PlaceId = 'coiffeur' | 'courses' | 'licorne';
+export type PlaceId = keyof typeof import('../../content/voiture').destinations;
 export type SlowKind = 'tracteur' | 'poubelle' | 'bus';
 
 export type Item =

@@ -1,6 +1,8 @@
 // L'arrivée : une petite scène d'une dizaine de secondes par destination, jouée par le dragon
-// (pièces animées, rien à lire, rien à toucher).
+// (pièces animées et choix facultatifs, rien à lire).
 
+import { ask } from './activities';
+import type { classics } from '../../content/voiture';
 import type { GameContext } from '../../core/types';
 import { OBJECTS } from '../../content/objects';
 import { dur, wait } from '../../core/time';
@@ -141,7 +143,9 @@ async function coiffeur({ ctx, el, layer, actor }: Stage): Promise<void> {
   locks.forEach((g) => g.remove());
 
   // la nouvelle coiffure, devant le miroir
-  const style = ctx.rng.pick(HAIRDOS);
+  const choice=await ask(ctx,el,'Quelle coiffure veux-tu ?',HAIRDOS.map(a=>`<svg viewBox="0 -90 200 200">${a.svg}</svg>`));
+  if(ctx.over)return;
+  const style = HAIRDOS[choice];
   el.dataset.hair = style.id;
   anim(dragon.el, [{ transform: 'translateX(0)' }, { transform: 'translateX(-46%)' }], 600);
   const mirror = h('div', 'vo-mirror');
@@ -199,6 +203,9 @@ async function courses({ ctx, el, actor }: Stage): Promise<void> {
   await wait(1700);
   if (ctx.over) return;
 
+  const first=await ask(ctx,el,'Quel fruit veux-tu acheter en premier ?',things.map(t=>t.emoji));
+  if(ctx.over)return;
+  [things[0],things[first]]=[things[first],things[0]];
   await ctx.voice.count(3, (i) => {
     if (ctx.over) return;
     const it = h('span', 'vo-item', things[i - 1].emoji);
@@ -294,7 +301,7 @@ async function licorne({ ctx, el, layer, actor }: Stage): Promise<void> {
   // le ballon passe de l'un à l'autre
   const ballEl = h('div', 'vo-ball', BALLON);
   el.append(ballEl);
-  void ctx.voice.say('On joue au ballon !');
+  await ask(ctx,el,'Lance le ballon à Monsieur Licorne !',['⚽']);
   const spot = [-230, 230];
   const fly = 780;
   for (let i = 0; i < 5; i++) {
@@ -315,7 +322,8 @@ async function licorne({ ctx, el, layer, actor }: Stage): Promise<void> {
   }
 }
 
-const SCENES: Record<PlaceId, (set: Stage) => Promise<void>> = { coiffeur, courses, licorne };
+
+const SCENES: Record<keyof typeof classics, (set: Stage) => Promise<void>> = { coiffeur, courses, licorne };
 
 /** Joue la scène ; `cleanup` reçoit de quoi tout arrêter si l'enfant quitte le jeu. */
 export async function playScene(place: PlaceId, host: HTMLElement, ctx: GameContext, cleanup: (stop: Stop) => void): Promise<void> {
@@ -334,5 +342,5 @@ export async function playScene(place: PlaceId, host: HTMLElement, ctx: GameCont
   };
   el.append(layer);
   anim(el, [{ opacity: 0 }, { opacity: 1 }], 350);
-  await SCENES[place]({ ctx, el, layer, actor });
+  await SCENES[place as keyof typeof classics]({ ctx, el, layer, actor });
 }

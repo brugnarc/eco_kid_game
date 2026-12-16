@@ -2,9 +2,13 @@
 // bandes ; tout le reste est une image posée debout. Deux courbures donnent le charme : la route
 // tourne doucement au loin, et le sol plonge derrière l'horizon (les maisons montent de derrière).
 
+import type { Voyage } from './voyage';
+import { body, scenery, specialCar } from './drawings';
+import type { Traffic } from '../../content/voiture';
+import { wait } from '../../core/time';
 import { Pacer } from '../../core/pace';
-import type { Rng } from '../../core/rng';
-import { CAR_M, CAR_W, SCENERY, THINGS, VEHICLES, PLACES, carBack, carFront, headBack, headFront, sign, type Art } from './art';
+import { createRng, type Rng } from '../../core/rng';
+import { CAR_M, CAR_W, SCENERY, THINGS, VEHICLES, PLACES, carBack, headBack, headFront, sign, type Art } from './art';
 import { DUCK_GAP, DUCKLINGS, laneX, type Drive } from './drive';
 import { raster, resolver, sized, type Sprite } from './sprites';
 import { LANE, type PlaceId, type Side } from './trip';
@@ -44,6 +48,7 @@ export class RoadView {
   private props: Prop[][] = [];
   private bends: number[];
   private puffs: Puff[] = [];
+  private smoke = createRng(901);
   private color: (name: string) => string;
   private resolve: (t: string) => string;
   private sky: HTMLCanvasElement | null = null;
@@ -59,6 +64,8 @@ export class RoadView {
   private ridgeZ = 100;
   private ridgeY = 150;
   private cam = { x: 0, s: 0, yaw: 0 };
+  private cosYaw = 1;
+  private sinYaw = 0;
   private side = 0; // écart de la caméra par rapport à la voiture
   private lastX = 0;
   private bend = 0;
@@ -79,23 +86,76 @@ export class RoadView {
     private drive: Drive,
     private place: PlaceId,
     private rng: Rng,
+    private voyage: Voyage,
+    private discover: (id: Traffic) => void,
   ) {
     this.g = canvas.getContext('2d', { alpha: false })!;
     this.resolve = resolver(canvas);
-    this.color = (name) => this.resolve(`var(--${name})`);
+    const palette: Record<string, string> = {};
+    this.color = (name) => (palette[name] ??= this.resolve(`var(--${name})`));
     this.bends = drive.trip.legs.map(() => (rng.next() < 0.5 ? -1 : 1) * (0.0016 + rng.next() * 0.0012));
     this.props = drive.trip.legs.map((_, i) => this.decorate(i));
     this.side = 0;
     this.resize();
   }
 
+  private get world() {
+    return this.voyage.route[this.drive.i];
+  }
+  private get dark() {
+    return this.world === 'nuit' || this.world === 'lune';
+  }
+  private get sea() {
+    return this.world === 'mer' || this.world === 'pirate';
+  }
+  private seen = new Set<Traffic>();
+  private specials = new WeakMap<object, Traffic | undefined>();
+  private count = 0;
+  private mixer = (x: number, y: number, w: number, h: number) => {
+    const g = this.g;
+    g.save();
+    g.translate(x, y - h * 0.565);
+    g.rotate(this.time * 3);
+    g.strokeStyle = this.color('road-blue');
+    g.lineWidth = w * 0.065;
+    g.beginPath();
+    for (let i = 0; i < 3; i++) g.arc(0, 0, w * 0.16, i * 2.094, i * 2.094 + 1);
+    g.stroke();
+    g.restore();
+  };
+  async updateCar(carried = 0) {
+    this.sprites.set('carFront', await raster(body(this.voyage.log, carried), this.k * this.dpr, this.resolve));
+  }
+  near?: Traffic;
+  async changeBranch() {
+    this.props[2] = this.decorate(2);
+    const id = this.voyage.route[2];
+    if (id === 'ville' || this.sprites.has(id + 0)) return;
+    if (id === 'bois' && !this.sprites.has('sapin')) this.sprites.set('sapin', await raster(SCENERY.sapin, this.k * this.dpr * 0.6, this.resolve));
+    await Promise.all(
+      [0, 1, 2, 3].map(async (n) => {
+        this.sprites.set(id + n, await raster(scenery(id, n), this.k * this.dpr * 0.6, this.resolve));
+      }),
+    );
+  }
+
   async load(): Promise<void> {
     const all: Record<string, [Art, number]> = {};
-    for (const [id, a] of Object.entries(VEHICLES)) all[id] = [a, 0.75];
-    for (const [id, a] of Object.entries(SCENERY)) all[id] = [a, 0.6];
-    for (const [id, a] of Object.entries(THINGS)) all[id] = [a, id === 'arc' ? 0.6 : 0.8];
+    const needed = new Set(this.drive.trip.legs.flatMap((l) => l.items.map((it) => (it.type === 'slow' ? it.kind : it.type))));
+    for (const [id, a] of Object.entries(VEHICLES)) if (id !== 'pompiers' || needed.has('fire')) all[id] = [a, 0.75];
+    for (const p of this.props.flat()) if (SCENERY[p.sprite]) all[p.sprite] = [SCENERY[p.sprite], 0.6];
+    for (const id of new Set(this.voyage.route))
+      if (id !== 'ville') {
+        for (let n = 0; n < 4; n++) all[id + n] = [scenery(id, n), 0.6];
+      }
+    for (const id of this.voyage.fleet) all[id] = [specialCar(id), 0.75];
+    for (const [id, a] of Object.entries(THINGS)) {
+      if (id === 'arc' && !needed.has('rainbow')) continue;
+      if ((id === 'maman' || id === 'caneton') && !needed.has('ducks')) continue;
+      all[id] = [a, id === 'arc' ? 0.6 : 0.8];
+    }
     all.carBack = [carBack, 1];
-    all.carFront = [carFront, 1];
+    all.carFront = [body(this.voyage.log), 1];
     const m = (CAR_M / CAR_W) * 200 * 0.8;
     all.headBack = [{ ...headBack, m }, 1];
     all.headFront = [{ ...headFront(), m }, 1];
@@ -105,11 +165,17 @@ export class RoadView {
     all.but = [{ ...goal, m: Math.min(14, ((this.sy(z) - 8) * z * goal.w) / (this.f * goal.h)) }, 0.7];
     all.left = [sign(this.place, 'left'), 0.5];
     all.right = [sign(this.place, 'right'), 0.5];
-    await Promise.all(
-      Object.entries(all).map(async ([id, [a, q]]) => {
-        this.sprites.set(id, await raster(a, this.k * this.dpr * q, this.resolve));
-      }),
-    );
+    // Répartir le décodage pendant la montée en voiture. Une longue tâche au
+    // tout début retarde le saut du dragon sur les anciens processeurs.
+    const entries = Object.entries(all);
+    for (let i = 0; i < entries.length; i += 7) {
+      if (i) await wait(120);
+      await Promise.all(
+        entries.slice(i, i + 7).map(async ([id, [a, q]]) => {
+          this.sprites.set(id, await raster(a, this.k * this.dpr * q, this.resolve));
+        }),
+      );
+    }
   }
 
   resize(): void {
@@ -178,7 +244,17 @@ export class RoadView {
     const d = this.drive;
     for (let n = 0; n < 16; n++) {
       const a = (n / 16) * Math.PI * 2;
-      this.puffs.push({ x: d.x + Math.cos(a), s: d.s + 1, h: 1.6 + Math.sin(a), vx: Math.cos(a) * 5, vh: 2 + Math.sin(a) * 5, r: 0.2, age: 0, life: 0.8, color: this.color(colors[n % colors.length]) });
+      this.puffs.push({
+        x: d.x + Math.cos(a),
+        s: d.s + 1,
+        h: 1.6 + Math.sin(a),
+        vx: Math.cos(a) * 5,
+        vh: 2 + Math.sin(a) * 5,
+        r: 0.2,
+        age: 0,
+        life: 0.8,
+        color: this.color(colors[n % colors.length]),
+      });
     }
   }
 
@@ -203,6 +279,14 @@ export class RoadView {
       for (let s = from, n = 0; s < to; s += 6.2, n++) {
         if (Math.abs(s) < gap) continue;
         const jit = this.rng.next();
+        const world = this.voyage.route[i];
+        if (world !== 'ville') {
+          const forest = ['bois', 'neige', 'mont'].includes(world);
+          const sprite = forest && n % 2 ? 'sapin' : world === 'nuit' && n % 2 ? 'lampe' : world + ((n + (side > 0 ? 1 : 0) + Math.floor(n / 4)) % 4);
+          if (n % 3 === 0 && jit < 0.57 && world !== 'nuit') continue;
+          out.push({ sprite, x: side * (hw + (n % 2 ? 4 : 8) + jit), s });
+          continue;
+        }
         if (n % 2) {
           out.push({ sprite: n % 4 === 1 ? 'lampe' : this.rng.pick(green), x: side * (hw + (n % 4 === 1 ? 1.9 : 4.6 + jit)), s });
           continue;
@@ -222,8 +306,9 @@ export class RoadView {
   private view(x: number, s: number): Pt {
     const dx = x - this.cam.x;
     const ds = s - this.cam.s;
-    const c = Math.cos(this.cam.yaw);
-    const n = Math.sin(this.cam.yaw);
+    if (this.cam.yaw === 0) return [dx, ds];
+    const c = this.cosYaw;
+    const n = this.sinYaw;
     return [dx * c - ds * n, ds * c + dx * n];
   }
   private sx = (X: number, Z: number) => this.w / 2 + (this.f * (X + this.bend * Z * Z)) / Z;
@@ -246,25 +331,30 @@ export class RoadView {
     const g = this.g;
     const far = this.ridgeZ;
     const n = Math.max(1, Math.ceil((s1 - s0) / step));
-    // Dans l'axe du tronçon, les deux bords ont la même profondeur. Garder les
-    // mêmes quadrilatères, sans construire ni découper des tableaux de points.
+    // Dans l'axe, les deux côtés partagent les mêmes profondeurs. Tracer le
+    // contour une seule fois, en conservant chaque sommet de la courbe.
     if (frame === this.here && this.cam.yaw === 0 && s1 >= s0) {
       const left = x0 - this.cam.x;
       const right = x1 - this.cam.x;
-      let z = s0 - this.cam.s;
-      for (let i = 1; i <= n && z <= far; i++) {
-        const nearZ = Math.max(4, z);
-        z = s0 + ((s1 - s0) * i) / n - this.cam.s;
-        if (z < 4) continue;
-        const farZ = Math.min(far, z);
-        const y0 = this.sy(nearZ);
-        const y1 = this.sy(farZ);
-        g.moveTo(this.sx(left, nearZ), y0);
-        g.lineTo(this.sx(right, nearZ), y0);
-        g.lineTo(this.sx(right, farZ), y1);
-        g.lineTo(this.sx(left, farZ), y1);
-        g.closePath();
+      const start = s0 - this.cam.s;
+      const end = s1 - this.cam.s;
+      if (end < 4 || start > far) return;
+      const a = Math.max(4, start),
+        b = Math.min(far, end);
+      g.moveTo(this.sx(left, a), this.sy(a));
+      g.lineTo(this.sx(right, a), this.sy(a));
+      const stepZ = (s1 - s0) / n;
+      for (let i = 1; i < n; i++) {
+        const z = start + i * stepZ;
+        if (z > a && z < b) g.lineTo(this.sx(right, z), this.sy(z));
       }
+      g.lineTo(this.sx(right, b), this.sy(b));
+      g.lineTo(this.sx(left, b), this.sy(b));
+      for (let i = n - 1; i > 0; i--) {
+        const z = start + i * stepZ;
+        if (z > a && z < b) g.lineTo(this.sx(left, z), this.sy(z));
+      }
+      g.closePath();
       return;
     }
     const row = (i: number): [Pt, Pt] => {
@@ -279,7 +369,10 @@ export class RoadView {
       if (quad.every((p) => p[1] < 4) || quad.every((p) => p[1] > far)) continue;
       const poly = quad.every((p) => p[1] >= 4 && p[1] <= far)
         ? quad
-        : cut(cut(quad, (p) => p[1] - 4), (p) => far - p[1]);
+        : cut(
+            cut(quad, (p) => p[1] - 4),
+            (p) => far - p[1],
+          );
       poly.forEach((p, j) => (j ? g.lineTo(this.sx(p[0], p[1]), this.sy(p[1])) : g.moveTo(this.sx(p[0], p[1]), this.sy(p[1]))));
       if (poly.length) g.closePath();
     }
@@ -299,13 +392,20 @@ export class RoadView {
     const d = this.drive;
     this.time += dt;
     this.follow(dt);
+    this.cosYaw = Math.cos(this.cam.yaw);
+    this.sinYaw = Math.sin(this.cam.yaw);
     const g = this.g;
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.drawSky();
 
     type Thing = { z: number; draw: () => void };
     const things: Thing[] = [];
-    const put = (id: string, x: number, s: number, o: { lift?: number; flip?: boolean; alpha?: number; tilt?: number; after?: (px: number, py: number, w: number, h: number) => void } = {}) => {
+    const put = (
+      id: string,
+      x: number,
+      s: number,
+      o: { lift?: number; flip?: boolean; alpha?: number; tilt?: number; after?: (px: number, py: number, w: number, h: number) => void } = {},
+    ) => {
       const sp = this.sprites.get(id);
       const [X, Z] = this.view(x, s);
       if (!sp || Z < 5 || Z > this.ridgeZ * 1.55) return;
@@ -319,7 +419,7 @@ export class RoadView {
       things.push({
         z: Z,
         draw: () => {
-          g.globalAlpha = alpha;
+          if (alpha !== 1) g.globalAlpha = alpha;
           if (o.flip || o.tilt) {
             g.save();
             g.translate(px, py);
@@ -329,19 +429,19 @@ export class RoadView {
             g.restore();
           } else g.drawImage(sized(sp, w * this.dpr), px - w / 2, py - h, w, h);
           o.after?.(px, py, w, h);
-          g.globalAlpha = 1;
+          if (alpha !== 1 || o.after) g.globalAlpha = 1;
         },
       });
     };
 
     const leg = d.leg;
     const next = d.trip.legs[d.i + 1];
-    for (const p of this.props[d.i]) put(p.sprite, p.x, p.s);
+    for (const p of this.props[d.i]) if (p.s > this.cam.s - 24 && p.s < this.cam.s + this.ridgeZ * 1.6) put(p.sprite, p.x, p.s);
     if (next && leg.length - d.s < 150) {
       for (const p of this.props[d.i + 1]) {
         if (p.s < 95) put(p.sprite, ...this.ahead(p.x, p.s));
       }
-      put(leg.turn!, 4, leg.length + next.lanes * LANE + 3.4);
+      if (d.i !== 1) put(leg.turn!, 4, leg.length + next.lanes * LANE + 3.4);
     }
     if (!next) put('but', 3.5, leg.length + 3);
     for (const it of leg.items) {
@@ -355,16 +455,36 @@ export class RoadView {
       for (let n = 0; n <= DUCKLINGS; n++) {
         const step = this.time * 11 + n * 1.7;
         const hop = k.walking ? Math.abs(Math.sin(step)) * 0.12 : 0;
-        put(n ? 'caneton' : 'maman', k.x + n * DUCK_GAP + (n ? 0.2 : 0), k.s, { lift: hop + (this.hop < 0.5 ? Math.sin(this.hop * 6.2) * 0.5 : 0), tilt: k.walking ? Math.sin(step) * 0.09 : 0 });
+        put(n ? 'caneton' : 'maman', k.x + n * DUCK_GAP + (n ? 0.2 : 0), k.s, {
+          lift: hop + (this.hop < 0.5 ? Math.sin(this.hop * 6.2) * 0.5 : 0),
+          tilt: k.walking ? Math.sin(step) * 0.09 : 0,
+        });
       }
     }
+    this.near = undefined;
     for (const v of d.vehicles) {
+      let special = this.specials.get(v);
+      if (v.dir === -1 && !special && !this.specials.has(v)) {
+        const fleet = this.voyage.fleet;
+        const n = this.count++;
+        if (n % 3 === 0 && n / 3 < fleet.length) special = fleet[n / 3];
+        this.specials.set(v, special);
+      }
+      if (special && v.s > d.s && v.s - d.s < 35) {
+        this.near = special;
+        if (!this.seen.has(special)) {
+          this.seen.add(special);
+          this.discover(special);
+        }
+      }
       const moving = v.v > 0.1 ? Math.abs(Math.sin(this.time * (v.kind === 'tracteur' ? 13 : 9) + v.s)) * (v.kind === 'tracteur' ? 0.09 : 0.04) : 0;
       const beacon = v.kind === 'pompiers' ? 'road-blue' : v.kind === 'poubelle' ? 'road-yellow' : '';
-      put(v.kind, v.x, v.s, {
+      put(special ?? v.kind, v.x, v.s, {
+        tilt: special === 'jumeau' ? Math.sin(this.time * 9) * 0.08 : 0,
         alpha: clamp(v.age / 0.6),
         lift: moving,
-        after: beacon ? (px, py, w, h) => this.flash(px, py, w, h, beacon, v.kind === 'pompiers' ? 12 : 6) : undefined,
+        after:
+          special === 'beton' ? this.mixer : beacon ? (px, py, w, h) => this.flash(px, py, w, h, beacon, v.kind === 'pompiers' ? 12 : 6) : undefined,
       });
     }
     for (const p of this.puffs) {
@@ -402,6 +522,7 @@ export class RoadView {
         c.yaw -= dir * HALF_PI;
         this.pan += dir * HALF_PI;
       }
+      if (this.leg >= 0 && this.world !== this.voyage.route[this.leg]) this.sky = this.paintSky();
       this.leg = d.i;
       this.lastX = d.x;
       this.glow = [0, 0, 0];
@@ -434,7 +555,7 @@ export class RoadView {
     if (this.puffIn < 0) {
       this.puffIn = d.turbo > 0 ? 0.05 : 0.22;
       const puff = (x: number, s: number, h: number, r: number, color: string) =>
-        this.puffs.push({ x, s, h, vx: (Math.random() - 0.5) * 0.6, vh: 0.9, r, age: 0, life: 0.9, color: this.color(color) });
+        this.puffs.push({ x, s, h, vx: (this.smoke.next() - 0.5) * 0.6, vh: 0.9, r, age: 0, life: 0.9, color: this.color(color) });
       if (d.turbo > 0) ['road-car', 'road-yellow', 'road-green', 'road-blue'].forEach((col, n) => puff(d.x - 0.9 + n * 0.6, d.s - 1, 0.3, 0.22, col));
       else if (d.v > 2) puff(d.x - 0.47, d.s - 0.6, 0.15, 0.12, 'white');
       for (const v of d.vehicles) if (v.kind === 'tracteur') puff(v.x + 0.65, v.s + 0.1, 3.1, 0.24, 'road-metal');
@@ -460,10 +581,23 @@ export class RoadView {
     const far = Math.min(L, this.cam.s + 130);
     const cross = next && L - this.cam.s < 140;
 
-    g.fillStyle = this.color('road-grass');
+    const ground = this.sea
+      ? 'water'
+      : this.world === 'neige'
+        ? 'sky-bottom'
+        : this.world === 'sable'
+          ? 'walk'
+          : this.world === 'magie'
+            ? 'wall-rose'
+            : this.world === 'lune'
+              ? 'metal-dark'
+              : this.dark
+                ? 'tyre-light'
+                : 'grass';
+    g.fillStyle = this.color('road-' + ground);
     g.fillRect(0, this.ridgeY - 1, this.w, this.h);
     const bands = clamp(1 - Math.abs(this.cam.yaw) * 5);
-    if (bands > 0) {
+    if (bands > 0 && ground === 'grass') {
       g.globalAlpha = bands;
       this.fill('road-grass-2', () => {
         for (let s = Math.floor(near / 14) * 14; s < near + 110; s += 14) this.strip(-120, 120, s, s + 7, this.here);
@@ -489,7 +623,8 @@ export class RoadView {
     this.glow.forEach((v, n) => {
       if (v < 0.02) return;
       const end = Math.min(d.s + GLOW_AHEAD, next ? L - nw - 1 : L - 14);
-      const band = (s0: number, s1: number) => this.strip(n * LANE + 0.25, (n + 1) * LANE - 0.25, Math.max(s0, d.s - GLOW_BACK), Math.min(s1, end), this.here);
+      const band = (s0: number, s1: number) =>
+        this.strip(n * LANE + 0.25, (n + 1) * LANE - 0.25, Math.max(s0, d.s - GLOW_BACK), Math.min(s1, end), this.here);
       g.globalAlpha = v * (0.82 + 0.1 * Math.sin(this.time * 5));
       this.fill('glow', () => band(d.s - GLOW_BACK, end));
       // des vagues claires filent vers l'avant
@@ -547,7 +682,20 @@ export class RoadView {
     g.beginPath();
     g.ellipse(0, -0.06 * u, 1.45 * u, 0.22 * u, 0, 0, 7);
     g.fill();
-    g.translate(0, -(jump + shake) * u);
+    const id = this.voyage.log.car;
+    if (this.dark) {
+      g.fillStyle = this.color('road-yellow');
+      g.globalAlpha = 0.21;
+      g.beginPath();
+      g.moveTo(-u, 0);
+      g.lineTo(-2 * u, -3 * u);
+      g.lineTo(2 * u, -3 * u);
+      g.lineTo(u, 0);
+      g.fill();
+      g.globalAlpha = 1;
+    }
+    const lift = id === 'ovni' ? 0.38 + 0.15 * Math.sin(this.time * 4) : id === 'monster' ? Math.abs(Math.sin(this.time * 6)) * 0.18 : 0;
+    g.translate(0, -(jump + shake + lift) * u);
     g.rotate(lean + wob * 0.12);
     put(back, 0);
     g.save();
@@ -555,6 +703,10 @@ export class RoadView {
     put(face, 0.86 + Math.sin(this.time * 8.5) * 0.015, Math.max(0.1, Math.abs(this.head * 2 - 1)));
     g.restore();
     put(front, 0);
+    if (['feu', 'police', 'secours'].includes(id)) {
+      g.fillStyle = this.color('road-line');
+      g.fillRect((Math.sin(this.time * 11) > 0 ? -0.6 : 0.1) * u, -1.12 * u, 0.5 * u, 0.09 * u);
+    }
     g.restore();
   }
 
@@ -563,7 +715,10 @@ export class RoadView {
     const g = this.g;
     const on = Math.sin(this.time * rate) > 0 ? -1 : 1;
     g.fillStyle = this.color(color);
-    for (const [r, a] of [[0.24, 0.25], [0.13, 0.55]]) {
+    for (const [r, a] of [
+      [0.24, 0.25],
+      [0.13, 0.55],
+    ]) {
       g.globalAlpha = a;
       g.beginPath();
       g.arc(px + on * w * 0.25, py - h * 0.92, w * r, 0, 7);
@@ -602,25 +757,61 @@ export class RoadView {
     const g = cv.getContext('2d')!;
     g.scale(cv.width / W, cv.height / H);
     const grad = g.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, this.color('road-sky-top'));
-    grad.addColorStop(1, this.color('road-sky-bottom'));
+    grad.addColorStop(
+      0,
+      this.color(this.dark ? 'road-tyre' : this.world === 'magie' ? 'road-violet' : this.world === 'sable' ? 'road-yellow' : 'road-sky-top'),
+    );
+    grad.addColorStop(1, this.color(this.dark ? 'road-violet-dark' : 'road-sky-bottom'));
     g.fillStyle = grad;
     g.fillRect(0, 0, W, H);
     g.fillStyle = this.color('white');
     g.globalAlpha = 0.9;
-    for (const [fx, fy, r] of [[0.12, 0.5, 0.1], [0.42, 0.26, 0.085], [0.64, 0.56, 0.075], [0.86, 0.32, 0.1]]) {
-      const R = r * H * 1.5;
-      g.beginPath();
-      for (const [ox, oy, q] of [[-1.1, 0.25, 0.7], [0, 0, 1], [1.1, 0.25, 0.75]]) {
-        g.moveTo(fx * W + ox * R + q * R, fy * H + oy * R);
-        g.arc(fx * W + ox * R, fy * H + oy * R, q * R, 0, 7);
+    if (this.dark) {
+      for (let i = 1; i <= 95; i++) {
+        g.beginPath();
+        g.arc(W * ((i * 0.618) % 1), H * ((i * 0.317) % 1), 1 + (i % 3), 0, 7);
+        g.fill();
       }
-      g.rect(fx * W - R * 1.4, fy * H + R * 0.4, R * 2.9, R * 0.58);
+      g.fillStyle = this.color(this.world === 'lune' ? 'road-water' : 'road-yellow');
+      g.beginPath();
+      g.arc(W * 0.32, H * 0.42, H * 0.16, 0, 7);
       g.fill();
-    }
+    } else
+      for (const [fx, fy, r] of [
+        [0.12, 0.5, 0.1],
+        [0.42, 0.26, 0.085],
+        [0.64, 0.56, 0.075],
+        [0.86, 0.32, 0.1],
+      ]) {
+        const R = r * H * 1.5;
+        g.beginPath();
+        for (const [ox, oy, q] of [
+          [-1.1, 0.25, 0.7],
+          [0, 0, 1],
+          [1.1, 0.25, 0.75],
+        ]) {
+          g.moveTo(fx * W + ox * R + q * R, fy * H + oy * R);
+          g.arc(fx * W + ox * R, fy * H + oy * R, q * R, 0, 7);
+        }
+        g.rect(fx * W - R * 1.4, fy * H + R * 0.4, R * 2.9, R * 0.58);
+        g.fill();
+      }
     g.globalAlpha = 1;
-    for (const [color, base, amp, n] of [['road-hill-far', 0.83, 0.1, 2], ['road-hill', 0.93, 0.07, 3]] as const) {
-      g.fillStyle = this.color(color);
+    for (const [color, base, amp, n] of [
+      ['road-hill-far', 0.83, 0.1, 2],
+      ['road-hill', 0.93, 0.07, 3],
+    ] as const) {
+      g.fillStyle = this.color(
+        this.dark
+          ? 'road-tyre-light'
+          : this.sea
+            ? 'road-water'
+            : this.world === 'sable'
+              ? 'road-yellow'
+              : this.world === 'neige'
+                ? 'road-line'
+                : color,
+      );
       g.beginPath();
       g.moveTo(0, H);
       for (let x = 0; x <= W + 8; x += 8) {

@@ -28,3 +28,45 @@ test('voiture : sans aucun toucher, elle arrive quand même', async ({ page }) =
   await page.locator('.vo-place[data-id="licorne"]').tap();
   await expect(page.locator('.end-actions.is-on')).toBeVisible({ timeout: 15000 });
 });
+
+test('garage, mission du bus, bifurcation libre et arrivée à la plage', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('./?test&game=voiture&seed=2&speed=0.055&stop=lavage');
+  await page.getByLabel('Garage', { exact: true }).tap();
+  await page.locator('[data-car=bus]').tap();
+  await page.getByLabel('Peinture', { exact: true }).tap();
+  await page.getByLabel('Retour en ville').tap();
+  await page.getByLabel('Autres destinations').tap();
+  await page.locator('.vo-place[data-id=plage]').tap();
+  const stops = page.locator('[data-activity=bus] .vo-ask button');
+  for (let n = 0; n < 2; n++) {
+    await stops.tap();
+    await expect(stops).toHaveCount(0);
+  }
+  await page.locator('.vo-wrap > .vo-ask button').last().tap();
+  await expect(page.locator('.vo-road')).toHaveAttribute('data-world', 'mer');
+  await page.locator('[data-activity=lavage] .vo-ask button').tap();
+  await stops.tap();
+  const beach = page.locator('[data-activity=plage] .vo-ask button');
+  await beach.first().tap();
+  await beach.last().tap();
+  await expect(page.locator('.end-actions.is-on')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('la main apparaît après deux essais et la partie se termine seule', async ({ page }) => {
+  await page.goto('./?test&game=voiture&car=colis&speed=0.09&seed=23&visit=maison');
+  await page.locator('.vo-place[data-id=maison]').tap();
+  const options = page.locator('[data-activity=colis] .vo-ask button');
+  await options.first().waitFor();
+  const icon = await page.locator('[data-activity=colis] .vo-extra').textContent();
+  const index = (await options.allTextContents()).findIndex((x) => !x.includes(icon!));
+  const other = options.nth(index);
+  await other.tap();
+  await page.waitForTimeout(270);
+  await other.tap();
+  await expect(page.locator('.vo-ask .is-hint')).toContainText(icon!);
+  await page.locator('.vo-ask .is-hint').tap();
+  await expect(page.locator('.end-actions.is-on')).toBeVisible({ timeout: 24000 });
+});

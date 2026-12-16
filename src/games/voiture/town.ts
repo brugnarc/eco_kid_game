@@ -4,7 +4,10 @@ import type { GameContext } from '../../core/types';
 import { dur, wait } from '../../core/time';
 import { Dragon } from '../../mascot/dragon';
 import { h, onTap } from '../../ui/tap';
-import { PLACES, carBack, carFront, headFront, inline } from './art';
+import { cars, type Car } from '../../content/voiture';
+import { button, cabinet, preview } from './garage';
+import { journal, keys, testOptions, type Log } from './voyage';
+import { PLACES, inline } from './art';
 import { anim } from './scenes';
 import type { PlaceId } from './trip';
 
@@ -36,6 +39,7 @@ ${[0.02, 0.98].flatMap((x) => [0.34, 0.52].map((ty) => tree(w * x, hh * ty, 1.2)
 
 export interface Choice {
   place: PlaceId;
+  log: Log;
   /** Le dragon est parti en voiture. La ville reste affichée jusqu'à close(). */
   gone: Promise<void>;
   close(): void;
@@ -46,32 +50,77 @@ export async function showTown(wrap: HTMLElement, ctx: GameContext): Promise<Cho
   const town = h('div', 'vo-town');
   wrap.append(town);
   town.innerHTML = streets(town.clientWidth, town.clientHeight);
-  const car = h('div', 'vo-ride', inline(carBack, 'vo-ride-back') + inline(headFront(), 'vo-ride-head') + inline(carFront, 'vo-ride-front'));
+  const log = journal(ctx);
+  const forced = testOptions().get('car') as Car;
+  if (keys(cars).includes(forced)) log.car = forced;
+  const car = h('div', 'vo-ride', preview(log));
   const dragon = new Dragon('vo-town-dragon');
 
   const places = {} as Record<PlaceId, HTMLElement>;
   let choose!: (id: PlaceId) => void;
   const chosen = new Promise<PlaceId>((r) => (choose = r));
-  (Object.keys(PLACES) as PlaceId[]).forEach((id, i) => {
-    const b = h('button', 'vo-place', inline(PLACES[id].art));
-    b.type = 'button';
-    b.dataset.id = id;
-    b.setAttribute('aria-label', PLACES[id].name);
-    b.style.left = `${XS[i] * 100}%`;
-    b.style.setProperty('--i', String(i));
-    onTap(b, () => choose(id));
-    places[id] = b;
-    town.append(b);
-  });
-  town.append(car, dragon.el);
+  const ids = keys(PLACES);
+  const target = testOptions().get('visit') as PlaceId;
+  let page = Math.max(0, Math.floor(ids.indexOf(target) / 3));
+  const controls = h('div', 'vo-town-controls');
+  const menu = (garage: boolean) =>
+    cabinet(town, ctx, log, garage, () => {
+      car.innerHTML = preview(log);
+      ctx.setPrompt(ASK);
+      void ctx.voice.say(ASK);
+    });
+  const render = () => {
+    town.querySelectorAll('.vo-place').forEach((el) => el.remove());
+    XS.forEach((_, i) => {
+      const id = ids[(page * 3 + i) % ids.length];
+      const b = h('button', 'vo-place', inline(PLACES[id].art));
+      b.type = 'button';
+      b.dataset.id = id;
+      b.setAttribute('aria-label', PLACES[id].name);
+      b.style.left = `${XS[i] * 100}%`;
+      b.style.setProperty('--i', String(i));
+      onTap(b, () => choose(id));
+      places[id] = b;
+      town.append(b);
+    });
+  };
+  const turn = (n: number) => {
+    page = (page + n + Math.ceil(ids.length / 3)) % Math.ceil(ids.length / 3);
+    render();
+    ctx.sound.play('pop');
+  };
+  controls.append(
+    button('🚘', 'Garage', () => menu(true)),
+    button('📖', 'Album', () => menu(false)),
+    button('🎲', 'Surprise', () => {
+      const unvisited = ids.filter((id) => !log.seen.includes(id));
+      const pick = ctx.rng.pick(unvisited.length ? unvisited : ids);
+      page = Math.floor(ids.indexOf(pick) / 3);
+      render();
+      choose(pick);
+    }),
+    button('◀', 'Précédent', () => turn(-1)),
+    button('▶', 'Autres destinations', () => turn(1)),
+  );
+  town.append(car, dragon.el, controls);
+  render();
   ctx.setPrompt(ASK);
-  setTimeout(() => !ctx.over && void ctx.voice.say(ASK), dur(300));
+  setTimeout(
+    () => !ctx.over && !town.querySelector('.vo-panel') && !town.classList.contains('is-chosen') && void ctx.voice.say(ASK),
+    dur(300),
+  );
   let hint = 0;
   const nag = () => {
     hint = window.setTimeout(() => {
       if (ctx.over) return;
+      if (town.querySelector('.vo-panel')) return nag();
       void ctx.voice.say(ASK);
-      Object.values(places).forEach((p, i) => anim(p.firstElementChild!, [{ transform: 'none' }, { transform: 'translateY(-10%)' }, { transform: 'none' }], 450, { delay: i * 200, fill: 'none' }));
+      Array.from(town.querySelectorAll('.vo-place')).forEach((p, i) =>
+        anim(p.firstElementChild!, [{ transform: 'none' }, { transform: 'translateY(-10%)' }, { transform: 'none' }], 450, {
+          delay: i * 200,
+          fill: 'none',
+        }),
+      );
       nag();
     }, dur(8000));
   };
@@ -79,17 +128,33 @@ export async function showTown(wrap: HTMLElement, ctx: GameContext): Promise<Cho
 
   const place = await chosen;
   clearTimeout(hint);
-  return { place, gone: leave(place, town, places[place], car, dragon, ctx), close: () => town.remove() };
+  controls.remove();
+  return { place, log, gone: leave(place, town, places[place], car, dragon, ctx), close: () => town.remove() };
 }
 
-async function leave(id: PlaceId, town: HTMLElement, place: HTMLElement, car: HTMLElement, dragon: Dragon, ctx: GameContext): Promise<void> {
+async function leave(
+  id: PlaceId,
+  town: HTMLElement,
+  place: HTMLElement,
+  car: HTMLElement,
+  dragon: Dragon,
+  ctx: GameContext,
+): Promise<void> {
   ctx.sound.play('jump');
   void ctx.voice.say(PLACES[id].go);
   town.classList.add('is-chosen');
   place.classList.add('is-on');
-  anim(place.firstElementChild!, [
-    { transform: 'none' }, { transform: 'translateY(-22%) scale(1.08, 1.12)' }, { transform: 'scale(1.1, .9)' }, { transform: 'translateY(-10%)' }, { transform: 'none' },
-  ], 900);
+  anim(
+    place.firstElementChild!,
+    [
+      { transform: 'none' },
+      { transform: 'translateY(-22%) scale(1.08, 1.12)' },
+      { transform: 'scale(1.1, .9)' },
+      { transform: 'translateY(-10%)' },
+      { transform: 'none' },
+    ],
+    900,
+  );
   await wait(700);
 
   // hop, dans la voiture
@@ -98,18 +163,36 @@ async function leave(id: PlaceId, town: HTMLElement, place: HTMLElement, car: HT
   const b = car.getBoundingClientRect();
   const dx = ((b.left + b.width / 2 - a.left - a.width / 2) / a.width) * 100;
   ctx.sound.play('jump');
-  await anim(dragon.el, [
-    { transform: 'none' },
-    { transform: 'scale(1.1, .85)', offset: 0.15 },
-    { transform: `translate(${dx * 0.6}%, -75%) rotate(14deg)`, offset: 0.55 },
-    { transform: `translate(${dx}%, -32%) scale(.8)` },
-  ], 800).finished.catch(() => undefined);
+  await anim(
+    dragon.el,
+    [
+      { transform: 'none' },
+      { transform: 'scale(1.1, .85)', offset: 0.15 },
+      { transform: `translate(${dx * 0.6}%, -75%) rotate(14deg)`, offset: 0.55 },
+      { transform: `translate(${dx}%, -32%) scale(.8)` },
+    ],
+    800,
+  ).finished.catch(() => undefined);
   dragon.destroy();
   car.classList.add('is-full');
   ctx.sound.play('pop');
-  anim(car, [{ transform: 'translateX(-50%)' }, { transform: 'translateX(-50%) scale(1.08, .86)' }, { transform: 'translateX(-50%)' }], 300);
+  anim(
+    car,
+    [{ transform: 'translateX(-50%)' }, { transform: 'translateX(-50%) scale(1.08, .86)' }, { transform: 'translateX(-50%)' }],
+    300,
+  );
   await wait(450);
   ctx.sound.tone(70, 0.8, 'sawtooth', 0.06, 190);
   ctx.sound.play('whoosh');
-  await anim(car, [{ transform: 'translateX(-50%)' }, { transform: 'translateX(-50%) translateY(10%)', offset: 0.2 }, { transform: 'translateX(-50%) translateY(-75%) scale(.35)', opacity: 1, offset: 0.9 }, { transform: 'translateX(-50%) translateY(-85%) scale(.3)', opacity: 0 }], 900, { easing: 'ease-in' }).finished.catch(() => undefined);
+  await anim(
+    car,
+    [
+      { transform: 'translateX(-50%)' },
+      { transform: 'translateX(-50%) translateY(10%)', offset: 0.2 },
+      { transform: 'translateX(-50%) translateY(-75%) scale(.35)', opacity: 1, offset: 0.9 },
+      { transform: 'translateX(-50%) translateY(-85%) scale(.3)', opacity: 0 },
+    ],
+    900,
+    { easing: 'ease-in' },
+  ).finished.catch(() => undefined);
 }

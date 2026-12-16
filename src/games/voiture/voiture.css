@@ -102,7 +102,15 @@
   height: var(--gap-s);
   translate: 0 -50%;
   border-radius: var(--r-s);
-  background: linear-gradient(90deg, var(--sun) calc(var(--go) * 100%), var(--road-asphalt) 0);
+  background: var(--road-asphalt);
+}
+.vo-trip-line i {
+  display:block;
+  height:100%;
+  border-radius:inherit;
+  background:var(--sun);
+  transform-origin:left;
+  transform:scaleX(0);
 }
 
 .vo-trip-head {

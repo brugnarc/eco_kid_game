@@ -1,0 +1,419 @@
+.vo-hose {
+  position: absolute;
+  left: 34%;
+  top: 54%;
+  width: 35%;
+  z-index: 3;
+}
+.vo-cones {
+  position: absolute;
+  top: 61%;
+  left: 49%;
+  display: flex;
+  gap: 2vmin;
+}
+.vo-cones i {
+  width: 7vmin;
+  height: 10vmin;
+  background: linear-gradient(var(--road-lamp) 40%, var(--white) 40% 60%, var(--road-lamp) 60%);
+  clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%);
+}
+.vo-delivery .vo-ask .vo-btn {
+  font-size: 7vmin;
+  width: max(21vmin, var(--tap-min));
+}
+.vo-btn {
+  display: grid;
+  place-items: center;
+  position: relative;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: var(--line) solid var(--road-ink);
+  border-radius: 30%;
+  background: var(--road-line);
+  box-shadow: 0 var(--lift) var(--shadow);
+  font-size: clamp(calc(var(--tap-min) * 0.46), 7vmin, calc(var(--tap-min) * 0.94));
+  line-height: 1;
+}
+.vo-btn:active {
+  scale: 0.92;
+}
+.vo-btn.is-picked {
+  background: var(--road-yellow);
+}
+.vo-town-controls,
+.vo-controls,
+.vo-ask {
+  position: absolute;
+  bottom: 3%;
+  left: 2%;
+  right: 2%;
+  display: flex;
+  align-items: center;
+  gap: var(--gap-s);
+  justify-content: center;
+  z-index: 4;
+}
+.vo-town-controls {
+  pointer-events: none;
+}
+.vo-town-controls button {
+  pointer-events: auto;
+}
+.vo-town-controls button:nth-child(3) {
+  margin-left: auto;
+}
+.vo-town-controls button:nth-child(n + 4) {
+  background: var(--road-yellow);
+}
+.vo-town-dragon {
+  left: 26%;
+  bottom: 16%;
+}
+.vo-place {
+  width: min(26vw, 44vh);
+}
+.vo-panel,
+.vo-stop {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: linear-gradient(var(--road-sky-top), var(--road-sky-bottom));
+  overflow: hidden;
+}
+.vo-grid {
+  position: absolute;
+  inset: 17% 9% max(24%, calc(var(--tap-min) + var(--gap) * 2));
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: var(--gap-s);
+}
+.vo-grid .vo-btn {
+  border-radius: var(--gap);
+}
+.vo-grid small {
+  position: absolute;
+  font-size: 4.5vmin;
+  bottom: 2%;
+  right: 3%;
+}
+.vo-mini {
+  position: absolute;
+  height: 60%;
+  aspect-ratio: 1.6;
+  bottom: 6%;
+}
+.vo-mini svg,
+.vo-player svg {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  overflow: visible;
+}
+.vo-mini .vo-ride-head,
+.vo-player .vo-ride-head {
+  left: 18%;
+  bottom: 46%;
+  width: 64%;
+}
+.vo-controls strong {
+  font-size: 6vmin;
+  color: var(--road-ink);
+}
+.vo-ask {
+  bottom: 6%;
+  z-index: 8;
+  gap: 3vw;
+}
+.vo-ask .vo-btn {
+  font-size: 10vmin;
+  width: max(17vmin, var(--tap-min));
+  aspect-ratio: 1;
+  border-color: var(--road-yellow);
+}
+.vo-ask .vo-btn svg {
+  width: 100%;
+}
+.vo-ask .is-hint::after {
+  content: '👆';
+  position: absolute;
+  right: -20%;
+  bottom: 0;
+  animation: vo-point 0.8s infinite alternate;
+}
+@keyframes vo-point {
+  to {
+    transform: translateY(25%);
+  }
+}
+.vo-wrap > .vo-ask {
+  bottom: 29%;
+  gap: 36vw;
+}
+.vo-wrap > .vo-ask button {
+  width: 24vmin;
+  font-size: 15vmin;
+}
+.vo-stop {
+  background: linear-gradient(
+    var(--road-sky-top),
+    var(--road-sky-bottom) 49%,
+    var(--road-grass) 49% 55%,
+    var(--road-walk) 55% 60%,
+    var(--road-asphalt) 60% 83%,
+    var(--road-walk) 83% 86%,
+    var(--road-grass) 86%
+  );
+}
+.vo-stop.vo-scene {
+  background: linear-gradient(var(--road-sky-top), var(--road-sky-bottom) 49%, var(--road-grass) 49%, var(--road-leaf-light));
+}
+.vo-stop.vo-sea,
+.vo-stop[data-activity='aquarium'] {
+  background: linear-gradient(var(--road-sky-top), var(--road-sky-bottom) 49%, var(--road-water) 49%, var(--road-blue));
+}
+.vo-stop[data-activity='plage'] {
+  background: linear-gradient(
+    var(--road-sky-top),
+    var(--road-sky-bottom) 36%,
+    var(--road-blue) 36%,
+    var(--road-water) 49%,
+    var(--road-line) 50%,
+    var(--road-cream) 51%,
+    var(--road-yellow)
+  );
+}
+.vo-stop[data-world='nuit'],
+.vo-stop[data-world='lune'] {
+  background: linear-gradient(var(--road-tyre), var(--road-violet-dark) 49%, var(--road-metal-dark) 49%, var(--road-metal));
+}
+.vo-stop[data-world='neige'] {
+  background: linear-gradient(var(--road-blue), var(--road-wall-blue) 49%, var(--white) 49%, var(--road-sky-bottom));
+}
+.vo-stop[data-world='magie'] {
+  background: linear-gradient(var(--road-violet), var(--road-uni) 49%, var(--road-wall-rose) 49%, var(--road-pink));
+}
+.vo-stop[data-activity='stade'] {
+  background:
+    linear-gradient(var(--road-water), var(--road-sky-bottom) 45%, var(--white) 45% 46%, transparent 46%),
+    repeating-linear-gradient(90deg, var(--road-leaf) 0 10vw, var(--road-green) 10vw 20vw);
+}
+.vo-backdrop {
+  position: absolute;
+  inset: 10% 1% 48%;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+}
+.vo-backdrop svg {
+  height: 80%;
+  max-width: 30%;
+}
+.vo-backdrop svg:nth-child(2) {
+  height: 100%;
+}
+.vo-player {
+  position: absolute;
+  left: 13%;
+  width: 26%;
+  aspect-ratio: 1.6;
+  bottom: 29%;
+  z-index: 2;
+}
+.vo-player b {
+  position: absolute;
+  bottom: 17%;
+  font-size: 6vmin;
+  left: 23%;
+}
+.vo-player.vo-family {
+  bottom: 32%;
+  width: 22%;
+}
+.vo-prop,
+.vo-extra,
+.vo-float {
+  position: absolute;
+  line-height: 1;
+  white-space: nowrap;
+  translate: -50% -50%;
+  font-size: min(29vmin, 19vw);
+  left: 69%;
+  top: 55%;
+}
+.vo-parents {
+  display: flex;
+  width: 44%;
+}
+.vo-parents svg {
+  width: 50%;
+}
+.vo-extra {
+  top: 29%;
+  font-size: 14vmin;
+}
+.vo-train,
+.vo-drops {
+  position: absolute;
+  top: 38%;
+  font-size: 19vmin;
+  white-space: nowrap;
+  line-height: 1;
+}
+.vo-barrier,
+.vo-ramp,
+.vo-wiper {
+  position: absolute;
+  left: 37%;
+  top: 65%;
+  height: 4%;
+  width: 35%;
+  background: repeating-linear-gradient(45deg, var(--road-car) 0 3vw, var(--white) 3vw 6vw);
+  border: var(--line) solid var(--road-ink);
+  transform-origin: left center;
+  z-index: 3;
+  font-size: 0;
+  translate: none;
+}
+.vo-ramp {
+  background: var(--road-trunk);
+  transform: rotate(-52deg);
+  top: 72%;
+  z-index: 1;
+}
+.vo-wiper {
+  width: 2%;
+  height: 72%;
+  top: 12%;
+  left: 50%;
+  background: var(--road-tyre);
+  transform-origin: bottom;
+}
+.vo-drops {
+  inset: 10% 0 0;
+  white-space: normal;
+  z-index: 2;
+  font-size: 10vmin;
+}
+.vo-tank {
+  position: absolute;
+  inset: 22% 35% 70% 9%;
+  background: var(--white);
+  border: var(--line) solid var(--road-ink);
+}
+.vo-tank i {
+  display: block;
+  background: var(--road-green);
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.vo-brushes {
+  position: absolute;
+  inset: -40% -5% 0;
+  display: flex;
+  justify-content: space-between;
+}
+.vo-brushes i {
+  width: 30%;
+  border-radius: 35%;
+  background: repeating-linear-gradient(30deg, var(--road-blue) 0 2vmin, var(--road-glass) 2vmin 4vmin);
+}
+.vo-player.vo-family .vo-child {
+  width: 100%;
+  overflow: visible;
+}
+.vo-prop > svg {
+  width: min(30vw, 37vh);
+  overflow: visible;
+}
+.vo-parents .vo-parent {
+  width: 53%;
+  overflow: visible;
+}
+.vo-parents .vo-parent:first-child {
+  transform: scale(1.13) rotate(7deg);
+}
+.vo-parents .vo-parent:last-child {
+  transform: rotate(-8deg);
+}
+.vo-prop > span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  font-size: 7vmin;
+}
+.vo-train span {
+  padding: 1vmin;
+  border-radius: var(--gap);
+  background: var(--road-yellow);
+  border: var(--line) solid var(--road-ink);
+  font-size: 13vmin;
+}
+.vo-spaces {
+  position: absolute;
+  inset: 42% 12% 27%;
+  display: flex;
+}
+.vo-spaces span {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  border: var(--line) solid var(--white);
+  font-size: 13vmin;
+}
+.vo-stop[data-activity='parking'] .vo-player {
+  bottom: 9%;
+  left: 13%;
+  width: 21%;
+}
+.vo-stop[data-activity='parking'] .vo-ask {
+  left: 32%;
+}
+.vo-float {
+  font-size: 12vmin;
+  pointer-events: none;
+}
+.vo-tunnel,
+.vo-bridge,
+.vo-road.is-snow::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.vo-tunnel {
+  background: radial-gradient(ellipse at 50% 63%, transparent 35%, var(--road-tyre) 67%);
+}
+.vo-bridge {
+  border-inline: 6vw dashed var(--road-metal);
+}
+.vo-road.is-snow::after {
+  content: '❄　❄　 ❄　❄　 ❄　❄　 ❄　❄　 ❄';
+  font-size: 6vmin;
+  color: var(--white);
+  height: 12%;
+  animation: vo-snow 4s infinite linear;
+}
+@keyframes vo-snow {
+  to {
+    transform: translateY(750%);
+  }
+}
+@media (max-aspect-ratio: 17/10) {
+  .vo-town-dragon {
+    bottom: 21%;
+    left: 23%;
+  }
+  .vo-ride {
+    bottom: 19%;
+  }
+  .vo-place {
+    top: 16%;
+  }
+  .vo-mini {
+    width: 80%;
+    height: auto;
+  }
+}
