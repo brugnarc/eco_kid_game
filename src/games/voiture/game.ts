@@ -13,7 +13,7 @@ import { Drive, type Event } from './drive';
 import { PLACES, headFront, inline } from './art';
 import { playScene } from './scenes';
 import { showTown, type Choice } from './town';
-import { makeTrip, type Side, type SlowKind } from './trip';
+import { installJunction, RED_TIME, JUNCTION, makeTrip, type Side, type SlowKind } from './trip';
 import { RoadView } from './view';
 import { book, cars, visits, type Visit } from '../../content/voiture';
 import { branch, collect, configure } from './voyage';
@@ -21,6 +21,9 @@ import { ask, crossing, finale, mission } from './activities';
 import { encounters } from './encounters';
 import './voiture.css';
 import './voyages.css';
+import './workshop.css';
+import './direction.css';
+import { populate } from './wildlife';
 
 const STEP = 1 / 60;
 const SLOW_LINES: Record<SlowKind, string> = {
@@ -54,6 +57,10 @@ const game: CustomGame = {
       if (ctx.over) return;
       const trip = makeTrip(ctx.rng);
       const voyage = configure(ctx, town.place, town.log);
+      populate(trip, voyage);
+      if (voyage.fork[0] !== 'lavage' && (voyage.stop === 'feuVert' || voyage.stop === 'train' || voyage.stop === 'chantier'))
+        installJunction(trip.legs[2], voyage.stop);
+      if (voyage.fork[0] !== 'lavage' && voyage.stop === 'parking') trip.legs[3].parking = voyage.variant % 3;
       await ride(town, wrap, ctx, stops, voyage, trip);
       if (ctx.over) return;
       wrap.dataset.phase = 'scene';
@@ -147,36 +154,121 @@ async function ride(
   let eventLeg = -1,
     jobLeg = -1,
     visited = false;
+  let waiting = false;
+  const hand = h('div', 'vo-go-hand', '👆');
+  function proceed() {
+    if (!waiting || !drive.green) return;
+    hand.remove();
+    waiting = false;
+    visited = true;
+    delete road.dataset.activity;
+    delete road.dataset.signal;
+    nextHalt();
+    ctx.setPrompt(HOW);
+    sound.play('bravo');
+  }
+  function nextHalt() {
+    const i = drive.i;
+    const stop = !visited && i === (voyage.stop === 'parking' ? 3 : 2);
+    const job = voyage.job && i < 3 && jobLeg !== i;
+    drive.halt = stop ? (i === 3 ? 136 : JUNCTION - 16) : job ? (i === 2 ? 134 : 99) : Infinity;
+    view.haltIcon = stop ? (voyage.stop === 'essuie' ? undefined : voyage.stop) : job ? town.log.car : undefined;
+  }
   const enter = () => {
+    nextHalt();
     const world = voyage.route[drive.i];
     collect(ctx, town.log, world);
     road.dataset.world = world;
     road.classList.toggle('is-snow', world === 'neige');
   };
   enter();
+  let maneuver = false;
+  async function steer() {
+    maneuver = true;
+    const { works, parking, lanes } = drive.leg;
+    road.dataset.activity = voyage.stop;
+    collect(ctx, town.log, voyage.stop);
+    // La caméra termine son mouvement avant de placer la cible sur la chaussée.
+    await wait(480);
+    if (ctx.over) return;
+    if (parking !== undefined) {
+      await ask(ctx, road, 'Touche la place libre pour te garer !', [''], undefined, () =>
+        view.laneTarget(parking, drive.leg.length - 15),
+      );
+      if (ctx.over) return;
+      drive.parkedLane = parking;
+    } else {
+      const open = works === 0 ? 1 : works === lanes - 1 ? lanes - 2 : 0;
+      await ask(ctx, road, 'Contourne les travaux par la voie libre !', [''], undefined, () => view.laneTarget(open, JUNCTION));
+      if (ctx.over) return;
+      drive.lane = open;
+    }
+    sound.play('whoosh');
+    visited = true;
+    nextHalt();
+    maneuver = false;
+    delete road.dataset.activity;
+    ctx.setPrompt(HOW);
+  }
   function schedule() {
     const { i, s } = drive;
     if (drive.state !== 'drive') return;
     if (i !== eventLeg && s > 15) {
       eventLeg = i;
       const id = voyage.events[i];
-      if (id) {
-        if (['vache', 'herisson', 'moutons', 'tortue'].includes(id)) pause(() => fun.visit(id));
-        else void fun.visit(id);
-      }
-    } else if (voyage.job && i < 3 && jobLeg !== i && s > 97 && !drive.help) {
-      jobLeg = i;
-      pause(async () => {
-        await mission(ctx, wrap, voyage, i);
-        if (!ctx.over && ['bus', 'depanneuse', 'tracteur'].includes(town.log.car)) await view.updateCar(i + 1);
-      });
-    } else if (!visited && i === (voyage.stop === 'parking' ? 3 : 2) && s > (voyage.stop === 'parking' ? 138 : 68)) {
+      if (id && !drive.ducks.some((k) => k.herd === id)) void fun.visit(id);
+    }
+    if (i === 2 && !visited && voyage.stop === 'essuie' && s > 46) {
       visited = true;
-      pause(async () => {
-        await crossing(ctx, wrap, voyage);
-        if (voyage.stop === 'roue') await view.updateCar(jobLeg + 1);
+      nextHalt();
+      collect(ctx, town.log, 'essuie');
+      road.dataset.activity = 'essuie';
+      void fun.rain().then(() => {
+        delete road.dataset.activity;
       });
     }
+    if (!visited && drive.leg.junction && s >= drive.halt) {
+      if (!waiting) {
+        waiting = true;
+        const id = drive.leg.junction;
+        collect(ctx, town.log, id);
+        road.dataset.activity = id;
+        road.dataset.signal = 'red';
+        const line = id === 'train' ? 'Attention, le train !' : 'Feu rouge ! On laisse passer les voitures.';
+        ctx.setPrompt(line);
+        void voice.say(line);
+        if (id === 'train') for (let j = 0; j < 7; j++) sound.tone(830, 0.25, 'sine', 0.09, 0, j * 0.63);
+      }
+      if (drive.green && road.dataset.signal !== 'green') {
+        road.dataset.signal = 'green';
+        sound.tone(660, 0.25, 'triangle', 0.09, 990);
+        const line = 'C’est vert ! Touche la voiture pour repartir !';
+        ctx.setPrompt(line);
+        void voice.say(line);
+      }
+      if (drive.junctionTime > RED_TIME + 5 && !hand.isConnected) road.append(hand);
+      if (drive.junctionTime > RED_TIME + 15) proceed();
+      return;
+    }
+    if (s < drive.halt || maneuver) return;
+    if (!visited && (drive.leg.works !== undefined || drive.leg.parking !== undefined)) {
+      void steer();
+      return;
+    }
+    const stop = view.haltIcon === voyage.stop;
+    if (stop) visited = true;
+    else jobLeg = i;
+    view.smile(1.7);
+    pause(async () => {
+      if (stop) await crossing(ctx, wrap, voyage);
+      else await mission(ctx, wrap, voyage, i);
+      if (ctx.over) return;
+      if ((!stop && ['bus', 'depanneuse', 'tracteur'].includes(town.log.car)) || (stop && voyage.stop === 'roue'))
+        await view.updateCar(jobLeg + 1);
+      nextHalt();
+      view.smile(1.3);
+      sound.tone(cars[town.log.car][3] * 0.22, 0.85, 'triangle', 0.08, 173);
+    });
   }
 
   function happen(e: Event): void {
@@ -220,11 +312,18 @@ async function ride(
         void voice.say('Turbo ! Youhou !');
         return;
       case 'ducks':
+        if (e.herd) {
+          collect(ctx, town.log, e.herd);
+          if (e.herd === 'vache') sound.animal('vache');
+          void voice.say(book[e.herd][1] + ' ! On les laisse passer.');
+          return;
+        }
         sound.animal('canard');
         void voice.say('Oh, des canards ! On les laisse passer.');
         return;
       case 'ducksGone':
-        sound.animal('canard');
+        if (e.herd) sound.play('sparkle');
+        else sound.animal('canard');
         void voice.say("C'est reparti !");
         return;
       case 'fire':
@@ -281,8 +380,9 @@ async function ride(
   stops.push(
     onTap(road, (ev) => {
       if (ctx.over || drive.state === 'done') return;
-      if (paused) {
-        if (road.querySelector('.vo-float')) fun.horn();
+      if (paused || maneuver) return;
+      if (waiting) {
+        proceed();
         return;
       }
       const box = road.getBoundingClientRect();
@@ -354,7 +454,16 @@ async function ride(
   later(1800, () => voice.sayNext(HOW));
 
   await arrived;
-  road.remove();
+  road.style.pointerEvents = 'none';
+  road.style.zIndex = '10';
+  road.animate(
+    [
+      { opacity: 1, transform: 'none' },
+      { opacity: 0, transform: 'scale(1.35)' },
+    ],
+    { duration: dur(820), fill: 'forwards', easing: 'ease-in-out' },
+  );
+  void wait(840).then(() => road.remove());
 }
 
 export default game;

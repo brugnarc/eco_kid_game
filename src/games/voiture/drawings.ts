@@ -1,4 +1,5 @@
-import { cars, paints, stickers, wheels, worlds, traffic, type World, type Traffic } from '../../content/voiture';
+import { profile, rear, tall } from './fleet';
+import { paints, stickers, wheels, worlds, traffic, type World, type Traffic } from '../../content/voiture';
 import { art, rect, path, line, circle, c, THIN, INK, glyph, tyre, carFront, headFront, SCENERY, beast, type Art } from './art';
 import { details } from './landscape';
 import { UNICORN_HEAD } from './licorne';
@@ -45,47 +46,32 @@ export function scenery(id: World, n: number): Art {
   }
   if (n === 0 && special[id]) return art(200, 184, 9, special[id]!);
   const icon = worlds[id][2 + ((n + 2) % 3)];
+  if (icon === '⛵') return art(200, 184, 5.6, ship.replace(glyph('☠️', 69, 102, 34), '').replaceAll(c('cream'), c('yellow')));
+  if (icon === '🚜')
+    return art(360, 224, 4.4, profile({ car: 'tracteur', paint: -1, wheel: 0, badge: 0, seen: [], recent: [] }, 0, false), false);
   const base = id === 'sable' && n === 3 ? `<ellipse cx="100" cy="164" rx="98" ry="15" fill="${c('water')}"/>` : '';
-  return art(200, 184, n === 2 ? 5 : 6, base + (details[icon] ?? glyph(icon, 100, 154, 144)));
+  return art(200, 184, n === 2 ? 3.6 : 4.5, base + (details[icon] ?? glyph(icon, 100, 154, 144)));
 }
 
 export function body(log: Log, carried = 0): Art {
   const id = log.car;
-  const col = log.paint >= 0 ? paints[log.paint] : cars[id][2];
-  const big = ['tracteur', 'monster', 'jeep', 'pelle'].includes(id);
-  const van = ['bus', 'glace', 'colis', 'feu', 'secours', 'depanneuse'].includes(id);
-  let svg = carFront.svg
-    .replaceAll(c('car'), c(col))
-    .replaceAll(c('car-dark'), c(col === 'metal' ? 'metal-dark' : col + '-dark'));
+  if (tall(id)) return rear(log, carried);
+  const col =
+    log.paint >= 0 ? paints[log.paint] : id === 'monster' ? 'violet' : id === 'ovni' ? 'teal' : id === 'rouge' ? 'car' : 'blue';
+  let svg = carFront.svg.replaceAll(c('car'), c(col)).replaceAll(c('car-dark'), c(col + '-dark'));
   if (id === 'ovni')
     svg =
       `<ellipse cx="120" cy="93" rx="116" ry="40" fill="${c(col)}" ${INK}/>` +
       [46, 82, 120, 158, 194].map((x) => circle(x, 103 - Math.abs(120 - x) / 6, 10, c('yellow'), THIN)).join('');
-  if (van)
-    svg +=
-      rect(19, 48, 202, 72, 9, c(col)) +
-      rect(32, 56, 176, 35, 6, c('glass'), THIN) +
-      [55, 184].map((x) => circle(x, 106, 9, c('lamp'), THIN)).join('');
-  if (big) svg += [3, 190].map((x) => tyre(x, 78, 47, 69)).join('');
+  if (id === 'monster')
+    svg += [2, 174].map((x) => tyre(x, 48, 64, 100)).join('') + path('M58 108 l38 -16 l-9 12 l32 -3 l-43 14Z', c('yellow'), THIN);
   if (id === 'course') svg += rect(5, 54, 230, 18, 6, c('yellow')) + line('M104 79 V116 M136 79 V116', c('line'), 8);
-  if (id === 'pelle') svg += path('M5 87 L22 131 H218 L235 87Z', c('yellow-dark'));
-  if (id === 'depanneuse') svg += line('M183 92 L207 12 H228 V50', c('ink'), 8) + line('M228 50 q0 20 -14 5', c('metal-dark'), 8);
-  if (id === 'feu') svg += line('M24 24 V124 M48 24 V124 M24 44 H48 M24 64 H48 M24 84 H48 M24 104 H48', c('metal-dark'), 6);
-  if (['feu', 'secours', 'police'].includes(id))
-    svg += rect(54, 48, 68, 16, 6, c('blue'), THIN) + rect(120, 48, 68, 16, 6, c('lamp'), THIN);
-  if (id === 'jeep') svg += circle(120, 93, 33, c('tyre'), INK) + circle(120, 93, 22, c('metal'));
-  if (id === 'tracteur') svg += rect(54, 84, 132, 52, 5, c('trunk')) + glyph('🌾🌾', 120, 114, 43);
-  if (id === 'glace') svg += glyph('🍦', 188, 75, 67);
-  if (id !== 'rouge' || log.badge) svg += glyph(log.badge ? stickers[log.badge] : cars[id][4], 120, 119, 35);
-  if (carried > 0) {
-    if (id === 'bus')
-      svg +=
-        beast('lapin', 72, 75, 13) +
-        (carried > 1 ? beast('chat', 120, 75, 14) : '') +
-        (carried > 2 ? '<g transform="translate(145 48) scale(.24)">' + UNICORN_HEAD + '</g>' : '');
-    if (id === 'tracteur' && carried < 3) svg += glyph('🌾'.repeat(carried), 120, 80, 40);
-    if (id === 'depanneuse' && carried < 3) svg += '<g transform="translate(54 59) scale(.55)">' + carFront.svg + '</g>';
-  }
+  if (id === 'police')
+    svg +=
+      rect(54, 48, 68, 16, 6, c('blue'), THIN) +
+      rect(120, 48, 68, 16, 6, c('lamp'), THIN) +
+      rect(81, 89, 78, 27, 6, c('line'), THIN);
+  if (log.badge) svg += glyph(stickers[log.badge], 120, 116, 31);
   return { ...carFront, svg: svg.replaceAll(c('tyre'), c(wheels[log.wheel])) };
 }
 

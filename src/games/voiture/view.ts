@@ -4,19 +4,33 @@
 
 import type { Voyage } from './voyage';
 import { body, scenery, specialCar } from './drawings';
-import type { Traffic } from '../../content/voiture';
+import { cars, stops, type Car, type StopId, type Traffic } from '../../content/voiture';
+import { trains } from '../../content/voiture';
+import { profile } from './fleet';
+import { locomotive, wagon } from './props';
+import { JUNCTION, sideTraffic } from './trip';
+import { art, c, rect, glyph, circle, path } from './art';
 import { wait } from '../../core/time';
 import { Pacer } from '../../core/pace';
 import { createRng, type Rng } from '../../core/rng';
-import { CAR_M, CAR_W, SCENERY, THINGS, VEHICLES, PLACES, carBack, headBack, headFront, sign, type Art } from './art';
+import { CAR_M, CAR_W, SCENERY, THINGS, VEHICLES, PLACES, headBack, headFront, sign, type Art } from './art';
 import { DUCK_GAP, DUCKLINGS, laneX, type Drive } from './drive';
 import { raster, resolver, sized, type Sprite } from './sprites';
-import { LANE, type PlaceId, type Side } from './trip';
+import { cabin, tall } from './fleet';
+import type { Surprise } from '../../content/voiture';
+import { roadside, toy, nut, animal, paw } from './wildlife';
+import { herds, LANE, type PlaceId, type Side } from './trip';
 
 /** La caméra suit à cette distance (m), et voit à peu près ce qu'il faut du bas de la route. */
 const BACK = 12;
 const DROP = 0.0004;
-const WALK = 2.8;
+export const WALK = 2.8;
+
+/** Le bord du sprite (marge de rastérisation comprise) reste au-delà du trottoir. */
+export function roadsideX(x: number, lanes: number, width: number): number {
+  const edge = lanes * LANE + WALK + 0.35;
+  return Math.sign(x) * Math.max(Math.abs(x), edge + width / 2 + 0.25);
+}
 /** La voie qui brille : d'un peu derrière la voiture à loin devant (m). */
 const GLOW_BACK = 5;
 const GLOW_AHEAD = 30;
@@ -72,7 +86,17 @@ export class RoadView {
   private pan = 0;
   private leg = -1;
   private time = 0;
+  private before?: { sky: HTMLCanvasElement; ground: string; start: number };
+  private surface = 'grass';
+  private encounter?: { id: Surprise; start: number };
+  meet(id: Surprise) {
+    if (!roadside[id] && !['chapeau', 'lunettes', 'papillon'].includes(id)) return false;
+    this.encounter = { id, start: this.time };
+    return true;
+  }
   private puffIn = 0;
+  private pullback = 0;
+  private frameSeconds = 0;
   private head = 0;
   private headWant = 0;
   private headUntil = 0;
@@ -127,23 +151,40 @@ export class RoadView {
     this.sprites.set('carFront', await raster(body(this.voyage.log, carried), this.k * this.dpr, this.resolve));
   }
   near?: Traffic;
+  haltIcon?: Car | StopId;
+  private clearWalk(i: number) {
+    const lanes = this.drive.trip.legs[i].lanes;
+    for (const p of this.props[i]) {
+      const width = this.sprites.get(p.sprite)!.w;
+      p.x = roadsideX(p.x, lanes, width);
+      if (['mer1', 'pirate0', 'pirate2'].includes(p.sprite)) p.x = Math.sign(p.x) * (lanes * LANE + 18 + width / 2);
+    }
+  }
+
   async changeBranch() {
     this.props[2] = this.decorate(2);
     const id = this.voyage.route[2];
-    if (id === 'ville' || this.sprites.has(id + 0)) return;
-    if (id === 'bois' && !this.sprites.has('sapin')) this.sprites.set('sapin', await raster(SCENERY.sapin, this.k * this.dpr * 0.6, this.resolve));
+    if (id === 'ville' || this.sprites.has(id + 0)) return this.clearWalk(2);
+    if (id === 'bois' && !this.sprites.has('sapin'))
+      this.sprites.set('sapin', await raster(SCENERY.sapin, this.k * this.dpr * 0.6, this.resolve));
     await Promise.all(
       [0, 1, 2, 3].map(async (n) => {
         this.sprites.set(id + n, await raster(scenery(id, n), this.k * this.dpr * 0.6, this.resolve));
       }),
     );
+    this.clearWalk(2);
   }
 
   async load(): Promise<void> {
     const all: Record<string, [Art, number]> = {};
     const needed = new Set(this.drive.trip.legs.flatMap((l) => l.items.map((it) => (it.type === 'slow' ? it.kind : it.type))));
     for (const [id, a] of Object.entries(VEHICLES)) if (id !== 'pompiers' || needed.has('fire')) all[id] = [a, 0.75];
-    for (const p of this.props.flat()) if (SCENERY[p.sprite]) all[p.sprite] = [SCENERY[p.sprite], 0.6];
+    // Le virage libre peut réimplanter la ville avec d'autres maisons.
+    if (this.voyage.route.includes('ville')) {
+      for (const [id, a] of Object.entries(SCENERY)) all[id] = [a, 0.6];
+    } else {
+      for (const p of this.props.flat()) if (SCENERY[p.sprite]) all[p.sprite] = [SCENERY[p.sprite], 0.6];
+    }
     for (const id of new Set(this.voyage.route))
       if (id !== 'ville') {
         for (let n = 0; n < 4; n++) all[id + n] = [scenery(id, n), 0.6];
@@ -154,9 +195,102 @@ export class RoadView {
       if ((id === 'maman' || id === 'caneton') && !needed.has('ducks')) continue;
       all[id] = [a, id === 'arc' ? 0.6 : 0.8];
     }
-    all.carBack = [carBack, 1];
+    for (const leg of this.drive.trip.legs)
+      for (const it of leg.items) {
+        if (it.type === 'ducks' && it.herd) {
+          all[it.herd] = [animal(it.herd), 1];
+          all.paw = [paw, 1];
+        }
+      }
+    for (const id of this.voyage.events) {
+      if (!id) continue;
+      const actor = roadside[id];
+      if (actor) all['meet-' + id] = [actor, 1];
+      if (id === 'chien' || id === 'noix') all['play-' + id] = [id === 'chien' ? toy : nut, 1];
+      if (['chapeau', 'lunettes', 'papillon'].includes(id))
+        all['meet-' + id] = [
+          art(
+            120,
+            120,
+            id === 'papillon' ? 0.67 : 1.26,
+            glyph(id === 'lunettes' ? '🕶️' : id === 'papillon' ? '🦋' : '🎩', 60, 96, 98),
+            false,
+          ),
+          1,
+        ];
+    }
+    const junction = this.drive.trip.legs[2]?.junction;
+    if (junction) {
+      for (const green of [false, true]) {
+        all[green ? 'go' : 'wait'] = [
+          art(
+            100,
+            278,
+            2.4,
+            rect(41, 141, 18, 135, 6, c('metal-dark')) +
+              rect(4, 4, 92, 198, 20, c('tyre')) +
+              [0, 1, 2]
+                .map((n) => circle(50, 41 + 62 * n, 27, c(green && n === 2 ? 'grass' : !green && !n ? 'car' : 'tyre-light')))
+                .join(''),
+          ),
+          1,
+        ];
+      }
+      if (junction === 'train') {
+        all.engine = [art(200, 200, 5.7, locomotive, false), 0.8];
+        all.wagon = [art(200, 200, 5.7, wagon(trains[this.voyage.variant], 0), false), 0.8];
+      } else {
+        (['jeep', 'bus', 'course', 'rouge'] as const).forEach((car, i) => {
+          all['side' + i] = [
+            art(
+              360,
+              224,
+              car === 'bus' ? 7 : 5.1,
+              profile({ ...this.voyage.log, car, paint: -1, wheel: 0, badge: 0 }, 0, false),
+              false,
+            ),
+            0.9,
+          ];
+        });
+      }
+    }
+    if (this.drive.trip.legs[2]?.works !== undefined) {
+      all.works = [
+        art(
+          200,
+          158,
+          3,
+          rect(18, 55, 17, 100, 6, c('metal')) +
+            rect(165, 55, 17, 100, 6, c('metal')) +
+            rect(1, 35, 198, 66, 8, c('line')) +
+            [0, 1, 2].map((n) => path(`M${6 + n * 62} 94l28 -54h34l-28 54Z`, c('car'), '')).join('') +
+            circle(27, 18, 14, c('yellow')) +
+            circle(173, 18, 14, c('yellow')),
+        ),
+        1,
+      ];
+    }
+    const signs: (Car | StopId)[] = [this.voyage.stop];
+    if (this.voyage.job) signs.push(this.voyage.log.car);
+    if (this.voyage.fork[0] === 'lavage') signs.push('plein', 'lavage');
+    for (const id of signs) {
+      const icon = id in cars ? cars[id as Car][0] : stops[id as StopId][0];
+      all['halt-' + id] = [
+        art(
+          130,
+          192,
+          3.8,
+          rect(58, 92, 14, 97, 5, c('metal')) +
+            rect(4, 4, 122, 120, 20, c('blue')) +
+            rect(11, 11, 108, 106, 16, c('line'), '') +
+            glyph(icon, 65, 93, 76),
+        ),
+        0.8,
+      ];
+    }
+    all.carBack = [cabin(this.voyage.log), 1];
     all.carFront = [body(this.voyage.log), 1];
-    const m = (CAR_M / CAR_W) * 200 * 0.8;
+    const m = (CAR_M / CAR_W) * 200 * (tall(this.voyage.log.car) ? 0.58 : 0.8);
     all.headBack = [{ ...headBack, m }, 1];
     all.headFront = [{ ...headFront(), m }, 1];
     // la destination : aussi grande que le ciel le permet, vue du parking
@@ -176,6 +310,7 @@ export class RoadView {
         }),
       );
     }
+    this.props.forEach((_, i) => this.clearWalk(i));
   }
 
   resize(): void {
@@ -215,6 +350,12 @@ export class RoadView {
     return { x: p ? p.x : this.w / 2, y: this.h * 0.9 - w * 0.45, w: w * 1.05, h: w };
   }
 
+  /** Coordonnées de la place dans le canvas, recalculées aussi après rotation. */
+  laneTarget(lane: number, s: number) {
+    const p = this.project(laneX(lane), s)!;
+    return { x: p.x, y: p.y - p.k * 0.62, size: p.k * (LANE - 0.15) };
+  }
+
   /** Le doigt est sur la voie d'à côté ? Au loin, elle passe au-dessus de la voiture à l'écran. */
   laneAt(x: number, y: number): Side | null {
     const d = this.drive;
@@ -223,7 +364,7 @@ export class RoadView {
     if (d.state !== 'drive' || q <= 0 || root < 0) return null;
     const Z = (q - Math.sqrt(root)) / (2 * DROP);
     if (Z < BACK + 2 || Z > BACK + GLOW_AHEAD) return null;
-    const off = this.cam.x + ((x - this.w / 2) * Z) / this.f - this.bend * Z * Z - laneX(d.lane);
+    const off = this.cam.x + ((x - this.w / 2) * Z) / (this.f * this.lens) - this.bend * Z * Z - laneX(d.lane);
     if (Math.abs(off) < LANE / 2 || Math.abs(off) > LANE * 1.5) return null;
     return off < 0 ? 'left' : 'right';
   }
@@ -277,12 +418,22 @@ export class RoadView {
       const gap = !prev ? 0 : joins ? prev.lanes * LANE + 14 : 13;
       let last = '';
       for (let s = from, n = 0; s < to; s += 6.2, n++) {
-        if (Math.abs(s) < gap) continue;
+        if (Math.abs(s) < gap || (leg.junction && Math.abs(s - JUNCTION) < 16)) continue;
         const jit = this.rng.next();
         const world = this.voyage.route[i];
+        if ((world === 'mer' || world === 'pirate') && prev && Math.abs(s) < prev.lanes * LANE + 17) continue;
         if (world !== 'ville') {
           const forest = ['bois', 'neige', 'mont'].includes(world);
-          const sprite = forest && n % 2 ? 'sapin' : world === 'nuit' && n % 2 ? 'lampe' : world + ((n + (side > 0 ? 1 : 0) + Math.floor(n / 4)) % 4);
+          const sprite =
+            world === 'champs' && (n + (side > 0 ? 1 : 0)) % 3 === 0
+              ? n % 2
+                ? 'arbre'
+                : 'buisson'
+              : forest && n % 2
+                ? 'sapin'
+                : world === 'nuit' && n % 2
+                  ? 'lampe'
+                  : world + ((n + (side > 0 ? 1 : 0) + Math.floor(n / 4)) % 4);
           if (n % 3 === 0 && jit < 0.57 && world !== 'nuit') continue;
           out.push({ sprite, x: side * (hw + (n % 2 ? 4 : 8) + jit), s });
           continue;
@@ -311,12 +462,13 @@ export class RoadView {
     const n = this.sinYaw;
     return [dx * c - ds * n, ds * c + dx * n];
   }
-  private sx = (X: number, Z: number) => this.w / 2 + (this.f * (X + this.bend * Z * Z)) / Z;
-  private sy = (Z: number, h = 0) => this.hz + (this.f * (this.camH - h + DROP * Z * Z)) / Z;
+  private lens = 1;
+  private sx = (X: number, Z: number) => this.w / 2 + (this.f * this.lens * (X + this.bend * Z * Z)) / Z;
+  private sy = (Z: number, h = 0) => this.hz + (this.f * (this.camH - h * this.lens + DROP * Z * Z)) / Z;
 
   private project(x: number, s: number): { x: number; y: number; k: number } | null {
     const [X, Z] = this.view(x, s);
-    return Z < 1 ? null : { x: this.sx(X, Z), y: this.sy(Z), k: this.f / Z };
+    return Z < 1 ? null : { x: this.sx(X, Z), y: this.sy(Z), k: (this.f * this.lens) / Z };
   }
 
   /** Un point du tronçon d'après, dans le repère de celui-ci. */
@@ -391,6 +543,7 @@ export class RoadView {
   frame(dt: number): void {
     const d = this.drive;
     this.time += dt;
+    this.frameSeconds = dt;
     this.follow(dt);
     this.cosYaw = Math.cos(this.cam.yaw);
     this.sinYaw = Math.sin(this.cam.yaw);
@@ -404,12 +557,19 @@ export class RoadView {
       id: string,
       x: number,
       s: number,
-      o: { lift?: number; flip?: boolean; alpha?: number; tilt?: number; after?: (px: number, py: number, w: number, h: number) => void } = {},
+      o: {
+        scale?: number;
+        lift?: number;
+        flip?: boolean;
+        alpha?: number;
+        tilt?: number;
+        after?: (px: number, py: number, w: number, h: number) => void;
+      } = {},
     ) => {
       const sp = this.sprites.get(id);
       const [X, Z] = this.view(x, s);
       if (!sp || Z < 5 || Z > this.ridgeZ * 1.55) return;
-      const k = this.f / Z;
+      const k = ((this.f * this.lens) / Z) * (o.scale ?? 1);
       const w = sp.w * k;
       const h = sp.h * k;
       const px = this.sx(X, Z);
@@ -438,11 +598,73 @@ export class RoadView {
     const next = d.trip.legs[d.i + 1];
     for (const p of this.props[d.i]) if (p.s > this.cam.s - 24 && p.s < this.cam.s + this.ridgeZ * 1.6) put(p.sprite, p.x, p.s);
     if (next && leg.length - d.s < 150) {
+      const revealNext = clamp((68 - leg.length + d.s) / 32);
       for (const p of this.props[d.i + 1]) {
-        if (p.s < 95) put(p.sprite, ...this.ahead(p.x, p.s));
+        if (revealNext && p.s < 95) put(p.sprite, ...this.ahead(p.x, p.s), { alpha: revealNext });
       }
       if (d.i !== 1) put(leg.turn!, 4, leg.length + next.lanes * LANE + 3.4);
     }
+    if (this.encounter) {
+      const { id, start } = this.encounter;
+      const t = (this.time - start) / 3.6;
+      if (t >= 1) this.encounter = undefined;
+      else if (roadside[id]) {
+        const stride = Math.sin(30 * t);
+        const running = id === 'chien' || id === 'copain';
+        const hop = id === 'grenouille' ? Math.max(0, Math.sin(t * 15)) * 1.6 : running ? Math.abs(stride) * 0.3 : 0;
+        const x = leg.lanes * LANE + WALK * 0.57;
+        const s = d.s + 25 - 24 * t;
+        const alpha = clamp(t * 10) * clamp((1 - t) * 10);
+        put('meet-' + id, x, s, { alpha, lift: hop, tilt: id === 'girafe' ? -0.22 * Math.sin(t * 3.14) : stride * 0.052 });
+        if (id === 'chien' || id === 'noix')
+          put('play-' + id, x - 0.78, s - 2.6 + t * 2, { alpha, lift: running ? hop * 1.6 : 0, tilt: t * 13 });
+      }
+    }
+    if (leg.works !== undefined) {
+      for (const z of [0, 4]) put('works', laneX(leg.works), JUNCTION + z);
+    }
+    if (leg.parking !== undefined) {
+      for (let i = 0; i < 3; i++) if (i !== leg.parking) put('auto' + (i + 1), laneX(i), leg.length - 15);
+    }
+    if (leg.junction && d.s < JUNCTION + 22) {
+      const roadWidth = leg.lanes * LANE;
+      const light = d.green ? 'go' : 'wait';
+      const rail = leg.junction === 'train';
+      put(light, roadWidth + 1.4, JUNCTION - 9);
+      put(light, -roadWidth - 1.4, JUNCTION + 9);
+      const t = d.junctionTime;
+      if (rail) {
+        for (let i = 0; i < 6; i++) put(i ? 'wagon' : 'engine', (2.25 - t) * 14 + i * 5.61, JUNCTION);
+        put(light, 0.2, JUNCTION - 8, {
+          scale: 0.58,
+          after: (x, y) => {
+            const g = this.g,
+              k = (this.f * this.lens) / (JUNCTION - 8 - this.cam.s);
+            g.save();
+            g.translate(x, y - 1.65 * k);
+            g.rotate(-1.5 * clamp((t - 5.8) / 1.2));
+            for (let n = 0; n < 12; n++) {
+              g.fillStyle = this.color(n % 2 ? 'road-car' : 'road-line');
+              g.fillRect((n * roadWidth * k) / 12, -0.17 * k, (roadWidth * k) / 12 + 0.5, 0.34 * k);
+            }
+            g.restore();
+          },
+        });
+      } else if (!d.green) {
+        for (let i = 0; i < 4; i++) {
+          const { x, s, flip } = sideTraffic(t, i);
+          put('side' + i, x, s, { flip });
+        }
+      }
+    }
+    if (
+      this.haltIcon &&
+      this.haltIcon !== 'chantier' &&
+      this.haltIcon !== 'train' &&
+      this.haltIcon !== 'feuVert' &&
+      d.halt - d.s < 65
+    )
+      put('halt-' + this.haltIcon, leg.lanes * LANE + 2.25, d.halt + 14);
     if (!next) put('but', 3.5, leg.length + 3);
     for (const it of leg.items) {
       if (it.type === 'star' && !d.taken.has(it)) {
@@ -452,6 +674,33 @@ export class RoadView {
       if (it.type === 'rainbow') put('arc', 0, it.s + 2, { alpha: clamp((it.s + 1 - d.s) / 4 + 0.3) });
     }
     for (const k of d.ducks) {
+      if (k.herd) {
+        const { count, spacing } = herds[k.herd];
+        for (let n = 0; n < count; n++) {
+          const phase = this.time * (k.herd === 'vache' ? 7 : 14) - n * 1.83;
+          const x = k.x + n * spacing;
+          const step = k.walking ? Math.sin(phase) : 0;
+          const scale = n === 0 ? 1 : 0.74 + 0.06 * (n % 2);
+          const z = k.s + (n % 2 ? 0.28 : 0);
+          put(k.herd, x, z, {
+            scale,
+            lift: Math.abs(step) * 0.09,
+            tilt: step * 0.055,
+            after: (px, py, w, h) => {
+              const foot = this.sprites.get('paw')!;
+              g.fillStyle = this.color('shadow-strong');
+              g.beginPath();
+              g.ellipse(px, py + h * 0.02, w * 0.39, h * 0.065, 0, 0, 7);
+              g.fill();
+              for (const sign of [-1, 1]) {
+                const fx = px + w * (sign * (0.21 + step * 0.055) - 0.04);
+                g.drawImage(foot.cv, fx, py - h * (0.21 + Math.max(0, sign * step) * 0.08), w * 0.12, h * 0.23);
+              }
+            },
+          });
+        }
+        continue;
+      }
       for (let n = 0; n <= DUCKLINGS; n++) {
         const step = this.time * 11 + n * 1.7;
         const hop = k.walking ? Math.abs(Math.sin(step)) * 0.12 : 0;
@@ -463,6 +712,7 @@ export class RoadView {
     }
     this.near = undefined;
     for (const v of d.vehicles) {
+      if (leg.parking !== undefined && v.dir > 0 && v.s > leg.length - 16) continue;
       let special = this.specials.get(v);
       if (v.dir === -1 && !special && !this.specials.has(v)) {
         const fleet = this.voyage.fleet;
@@ -477,14 +727,21 @@ export class RoadView {
           this.discover(special);
         }
       }
-      const moving = v.v > 0.1 ? Math.abs(Math.sin(this.time * (v.kind === 'tracteur' ? 13 : 9) + v.s)) * (v.kind === 'tracteur' ? 0.09 : 0.04) : 0;
+      const moving =
+        v.v > 0.1
+          ? Math.abs(Math.sin(this.time * (v.kind === 'tracteur' ? 13 : 9) + v.s)) * (v.kind === 'tracteur' ? 0.09 : 0.04)
+          : 0;
       const beacon = v.kind === 'pompiers' ? 'road-blue' : v.kind === 'poubelle' ? 'road-yellow' : '';
       put(special ?? v.kind, v.x, v.s, {
         tilt: special === 'jumeau' ? Math.sin(this.time * 9) * 0.08 : 0,
         alpha: clamp(v.age / 0.6),
         lift: moving,
         after:
-          special === 'beton' ? this.mixer : beacon ? (px, py, w, h) => this.flash(px, py, w, h, beacon, v.kind === 'pompiers' ? 12 : 6) : undefined,
+          special === 'beton'
+            ? this.mixer
+            : beacon
+              ? (px, py, w, h) => this.flash(px, py, w, h, beacon, v.kind === 'pompiers' ? 12 : 6)
+              : undefined,
       });
     }
     for (const p of this.puffs) {
@@ -503,13 +760,15 @@ export class RoadView {
         },
       });
     }
-    things.push({ z: BACK, draw: () => this.drawCar() });
+    // Une silhouette projetée de côté peut passer devant la caméra dans un
+    // virage. Garder la voiture au premier plan, même pendant le dépassement.
     things.sort((a, b) => b.z - a.z);
     let i = 0;
     for (; i < things.length && things[i].z > this.ridgeZ; i++) things[i].draw();
     this.ground();
     for (; i < things.length; i++) things[i].draw();
     if (d.turbo > 0) this.streaks();
+    this.drawCar();
   }
 
   private follow(dt: number): void {
@@ -522,7 +781,10 @@ export class RoadView {
         c.yaw -= dir * HALF_PI;
         this.pan += dir * HALF_PI;
       }
-      if (this.leg >= 0 && this.world !== this.voyage.route[this.leg]) this.sky = this.paintSky();
+      if (this.leg >= 0 && this.sky && this.world !== this.voyage.route[this.leg]) {
+        this.before = { sky: this.sky, ground: this.surface, start: this.time };
+        this.sky = this.paintSky();
+      }
       this.leg = d.i;
       this.lastX = d.x;
       this.glow = [0, 0, 0];
@@ -538,8 +800,12 @@ export class RoadView {
     this.lastX = d.x;
     c.x = d.x + this.side * Math.cos(c.yaw) - BACK * Math.sin(c.yaw);
     c.s = d.s - this.side * Math.sin(c.yaw) - BACK * Math.cos(c.yaw);
+    // Au feu, élargir progressivement le champ aux deux rues latérales.
+    const blend = d.leg.junction ? clamp(1 - Math.abs(d.s - JUNCTION + 16) / 24) : 0;
+    this.lens = 1 - blend * (d.leg.lanes === 3 ? 0.42 : 0.27);
+    c.x -= blend * Math.min(2, d.x * 0.55);
     const t = clamp((d.s - 18) / (d.leg.length - 78));
-    this.bend = turning ? 0 : this.bends[d.i] * Math.sin(t * Math.PI) ** 2;
+    this.bend = turning ? 0 : (1 - blend) * this.bends[d.i] * Math.sin(t * Math.PI) ** 2;
     this.pan += this.bend * d.v * dt * 0.8;
 
     const open = d.blocked ? d.open() : [];
@@ -555,8 +821,21 @@ export class RoadView {
     if (this.puffIn < 0) {
       this.puffIn = d.turbo > 0 ? 0.05 : 0.22;
       const puff = (x: number, s: number, h: number, r: number, color: string) =>
-        this.puffs.push({ x, s, h, vx: (this.smoke.next() - 0.5) * 0.6, vh: 0.9, r, age: 0, life: 0.9, color: this.color(color) });
-      if (d.turbo > 0) ['road-car', 'road-yellow', 'road-green', 'road-blue'].forEach((col, n) => puff(d.x - 0.9 + n * 0.6, d.s - 1, 0.3, 0.22, col));
+        this.puffs.push({
+          x,
+          s,
+          h,
+          vx: (this.smoke.next() - 0.5) * 0.6,
+          vh: 0.9,
+          r,
+          age: 0,
+          life: 0.9,
+          color: this.color(color),
+        });
+      if (d.turbo > 0)
+        ['road-car', 'road-yellow', 'road-green', 'road-blue'].forEach((col, n) =>
+          puff(d.x - 0.9 + n * 0.6, d.s - 1, 0.3, 0.22, col),
+        );
       else if (d.v > 2) puff(d.x - 0.47, d.s - 0.6, 0.15, 0.12, 'white');
       for (const v of d.vehicles) if (v.kind === 'tracteur') puff(v.x + 0.65, v.s + 0.1, 3.1, 0.24, 'road-metal');
     }
@@ -596,6 +875,13 @@ export class RoadView {
                 : 'grass';
     g.fillStyle = this.color('road-' + ground);
     g.fillRect(0, this.ridgeY - 1, this.w, this.h);
+    this.surface = ground;
+    if (this.before) {
+      g.globalAlpha = clamp(1 - (this.time - this.before.start) / 1.15);
+      g.fillStyle = this.color('road-' + this.before.ground);
+      g.fillRect(0, this.ridgeY - 1, this.w, this.h);
+      g.globalAlpha = 1;
+    }
     const bands = clamp(1 - Math.abs(this.cam.yaw) * 5);
     if (bands > 0 && ground === 'grass') {
       g.globalAlpha = bands;
@@ -608,17 +894,57 @@ export class RoadView {
     const both = (color: string, m: number, n0 = 0) =>
       this.fill(color, () => {
         this.strip(-hw - m, hw + m, near, Math.min(end + n0, far + 12), this.here);
+        if (leg.junction === 'feuVert') this.strip(-90, 90, JUNCTION - 5 - m, JUNCTION + 5 + m, this.here);
         if (cross) this.strip(-nw - m, nw + m, -95, 95, this.ahead);
         if (!next) this.strip(-hw - 9 - m, hw + 9 + m, L - 14 - m, L + 6, this.here);
       });
+    // Le rivage suit la chaussée, y compris au virage. Les phares, palmiers
+    // et coffres reposent sur le sable. Les bateaux sont placés au large.
+    if (this.sea) {
+      for (const [color, w] of [
+        ['road-line', 14.2],
+        ['road-cream', 13.7],
+        ['road-walk-edge', 6],
+      ] as const) {
+        this.fill(color, () => {
+          const coast = (a: number, b: number) => {
+            if (b > a) this.strip(-hw - w, hw + w, a, b, this.here);
+          };
+          if (leg.junction === 'train') {
+            coast(near, Math.min(end, JUNCTION - 13));
+            coast(Math.max(near, JUNCTION + 13), end);
+          } else coast(near, end);
+          if (cross) this.strip(-nw - w, nw + w, -95, 95, this.ahead);
+          if (!next) this.strip(-hw - w, hw + w, L - 20, L + 16, this.here);
+          if (leg.junction === 'feuVert') this.strip(-90, 90, JUNCTION - 5 - w, JUNCTION + 5 + w, this.here);
+        });
+      }
+    }
     both('road-walk-edge', WALK + 0.35);
     both('road-walk', WALK);
     both('road-line', 0.35);
     this.fill('road-asphalt', () => {
       this.strip(-hw, hw, near, Math.min(end, far + 12), this.here);
+      if (leg.junction === 'feuVert') this.strip(-90, 90, JUNCTION - 5, JUNCTION + 5, this.here);
       if (cross) this.strip(-nw, nw, -95, 95, this.ahead);
     });
 
+    if (leg.parking !== undefined) {
+      this.fill('road-asphalt', () => this.strip(-hw, 3 * LANE + 1, L - 21, L - 10, this.here));
+      this.fill('road-line', () => {
+        for (let i = 0; i <= 3; i++) this.strip(i * LANE - 0.09, i * LANE + 0.09, L - 18, L - 12, this.here);
+        this.strip(0, LANE * 3, L - 12, L - 11.8, this.here);
+      });
+    }
+    if (leg.junction === 'train') {
+      this.railBed(hw);
+      this.fill('road-trunk', () => {
+        for (let x = -45; x < 45; x += 1.4) this.strip(x, x + 0.43, JUNCTION - 1.7, JUNCTION + 1.7, this.here);
+      });
+      this.fill('road-metal-dark', () => {
+        for (const z of [-1, 1]) this.strip(-90, 90, JUNCTION + z - 0.16, JUNCTION + z + 0.16, this.here);
+      });
+    }
     // coincé derrière un véhicule : la voie libre d'à côté brille
     this.glow.forEach((v, n) => {
       if (v < 0.02) return;
@@ -630,7 +956,8 @@ export class RoadView {
       // des vagues claires filent vers l'avant
       g.globalAlpha = v * 0.6;
       this.fill('white', () => {
-        for (let s = d.s - GLOW_BACK - 8 + ((this.time * 9) % 8); s < end; s += 8) if (s + 2.4 > d.s - GLOW_BACK) band(s, s + 2.4);
+        for (let s = d.s - GLOW_BACK - 8 + ((this.time * 9) % 8); s < end; s += 8)
+          if (s + 2.4 > d.s - GLOW_BACK) band(s, s + 2.4);
       });
       g.globalAlpha = 1;
     });
@@ -641,20 +968,81 @@ export class RoadView {
       this.strip(0.16, 0.42, s0, s1, frame);
       for (let s = Math.floor(s0 / 8) * 8; s < s1; s += 8) {
         if (s < s0 || s + 3.4 > s1) continue;
-        for (let n = 1; n < lanes; n++) for (const side of [-1, 1]) this.strip(side * n * LANE - 0.13, side * n * LANE + 0.13, s, s + 3.4, frame);
+        for (let n = 1; n < lanes; n++)
+          for (const side of [-1, 1]) this.strip(side * n * LANE - 0.13, side * n * LANE + 0.13, s, s + 3.4, frame);
       }
     };
-    const stop = next ? L - nw - 1 : L - 14;
+    const stop = next ? L - nw - 1 : L - (leg.parking !== undefined ? 21 : 14);
     this.fill('road-line', () => {
-      marks(leg.lanes, near, Math.min(stop, far), this.here);
+      if (leg.junction) {
+        if (near < JUNCTION - 10) marks(leg.lanes, near, JUNCTION - 10, this.here);
+        if (far > JUNCTION + 10) marks(leg.lanes, Math.max(near, JUNCTION + 10), Math.min(stop, far), this.here);
+        this.strip(0.4, hw, JUNCTION - 11, JUNCTION - 10, this.here);
+        this.strip(-hw, -0.4, JUNCTION + 10, JUNCTION + 11, this.here);
+        if (leg.junction === 'feuVert') {
+          for (const side of [-1, 1]) {
+            const a = JUNCTION + side * 7.4;
+            for (let x = -hw + 0.3; x < hw - 0.7; x += 1.55) this.strip(x, x + 0.86, a - 1.3, a + 1.3, this.here);
+            this.strip(side * (hw + 1), side * 75, JUNCTION - 0.15, JUNCTION + 0.15, this.here);
+            for (let z = -4.5; z < 4.6; z += 1.5)
+              this.strip(side * (hw + 1), side * (hw + 3), JUNCTION + z, JUNCTION + z + 0.8, this.here);
+          }
+        }
+      } else marks(leg.lanes, near, Math.min(stop, far), this.here);
       if (next) this.strip(0.4, hw, stop - 0.9, stop, this.here);
       if (cross) {
         marks(next.lanes, hw + 1, 95, this.ahead);
         marks(next.lanes, -95, -hw - 1, this.ahead);
       }
       // passage des canards
-      for (const k of d.ducks) for (let x = -hw + 0.6; x < hw - 0.8; x += 1.75) this.strip(x, x + 0.95, k.s - 1.7, k.s + 1.7, this.here);
+      for (const k of d.ducks)
+        for (let x = -hw + 0.6; x < hw - 0.8; x += 1.75) this.strip(x, x + 0.95, k.s - 1.7, k.s + 1.7, this.here);
     });
+  }
+
+  /** Le ballast et le tablier sont dessinés sous le train, dans le même
+   * repère que les rails. La dalle s'arrête aux trottoirs du passage à niveau. */
+  private railBed(hw: number) {
+    const edge = hw + WALK;
+    const a = JUNCTION - 2.5;
+    const b = JUNCTION + 2.5;
+    if (this.drive.s > b + BACK) return;
+    for (const side of [-1, 1]) {
+      const slab = (color: string, x1: number, x2: number, z1: number, z2: number) => {
+        this.fill(color, () => this.strip(side > 0 ? x1 : -x2, side > 0 ? x2 : -x1, z1, z2, this.here));
+      };
+      slab('road-metal-dark', hw, 80, a, b);
+      slab('road-tyre-light', hw, 80, a + 0.42, b - 0.42);
+      if (this.sea) {
+        const p = this.project(side * edge, a);
+        if (!p) continue;
+        // Face verticale du tablier et des piles, projetée à profondeur
+        // constante. Ne pas tracer les piles à plat dans le plan de la mer.
+        const g = this.g;
+        const beam = (x: number, y: number, w: number, h: number, color: string) => {
+          g.fillStyle = this.color('road-' + color);
+          g.fillRect(x, y, w, h);
+        };
+        g.save();
+        g.translate(p.x, p.y);
+        g.scale(side * p.k, p.k);
+        beam(0, 1.58, 80, 0.52, 'blue');
+        for (let x = 1; x < 46; x += 5) {
+          beam(x - 0.2, 0.2, 1.83, 1.66, 'ink');
+          beam(x - 0.07, 0.28, 1.56, 1.46, 'metal-dark');
+          beam(x - 0.07, 0.72, 0.44, 0.98, 'metal');
+          beam(x - 0.38, 1.78, 2.4, 0.12, 'line');
+          beam(x - 0.64, 2.13, 1.36, 0.1, 'line');
+        }
+        beam(0, -0.12, 80, 0.85, 'ink');
+        beam(0, 0.01, 80, 0.56, 'trunk');
+        beam(0, 0.15, 80, 0.16, 'yellow');
+        for (let x = 0; x < 46; x += 2.5) beam(x, -0.62, 0.12, 0.58, 'metal-dark');
+        beam(0, -0.7, 80, 0.13, 'metal-dark');
+        beam(0, -0.7, 80, 0.055, 'line');
+        g.restore();
+      }
+    }
   }
 
   private drawCar(): void {
@@ -665,7 +1053,11 @@ export class RoadView {
     if (!p || !front) return;
     const back = this.sprites.get('carBack')!;
     const face = this.sprites.get(this.head > 0.5 ? 'headFront' : 'headBack')!;
-    const u = p.k;
+    // Dézoomer en douceur à l'approche du passage pour garder les petits visibles.
+    const passage = d.ducks.find((k) => !k.done);
+    const target = passage ? clamp((32 - (passage.s - d.s)) / 16) : 0;
+    this.pullback += (target - this.pullback) * Math.min(1, this.frameSeconds * 4);
+    const u = p.k * (1 - 0.32 * this.pullback);
     const wob = this.wob < 0.7 ? Math.sin(this.wob * 28) * (0.7 - this.wob) : 0;
     const jump = this.hop < 0.45 ? Math.sin((this.hop / 0.45) * Math.PI) * 0.35 : 0;
     const shake = d.v > 0.5 ? Math.sin(this.time * 17) * 0.018 : Math.sin(this.time * 30) * 0.006;
@@ -694,18 +1086,41 @@ export class RoadView {
       g.fill();
       g.globalAlpha = 1;
     }
-    const lift = id === 'ovni' ? 0.38 + 0.15 * Math.sin(this.time * 4) : id === 'monster' ? Math.abs(Math.sin(this.time * 6)) * 0.18 : 0;
+    const lift =
+      id === 'ovni' ? 0.38 + 0.15 * Math.sin(this.time * 4) : id === 'monster' ? Math.abs(Math.sin(this.time * 6)) * 0.18 : 0;
     g.translate(0, -(jump + shake + lift) * u);
     g.rotate(lean + wob * 0.12);
     put(back, 0);
     g.save();
     g.rotate(-lean * 0.8 + Math.sin(this.time * 5) * 0.025);
-    put(face, 0.86 + Math.sin(this.time * 8.5) * 0.015, Math.max(0.1, Math.abs(this.head * 2 - 1)));
+    put(face, (tall(id) ? 1.19 : 1.04) + Math.sin(this.time * 8.5) * 0.015, Math.max(0.1, Math.abs(this.head * 2 - 1)));
     g.restore();
     put(front, 0);
+    if (this.encounter && !roadside[this.encounter.id]) {
+      const { id, start } = this.encounter,
+        t = (this.time - start) / 3.6;
+      const icon = this.sprites.get('meet-' + id);
+      if (icon) {
+        const away = 1 - clamp(Math.min(t, 1 - t) * 3.3);
+        const h = tall(this.voyage.log.car) ? 0.65 : 0.9;
+        g.save();
+        g.translate((t < 0.5 ? 1 : -1) * away * u * 4, -away * u * 3);
+        g.rotate(away * 2 + (id === 'papillon' ? 0.17 * Math.sin(t * 53) : 0));
+        put(icon, (tall(this.voyage.log.car) ? 1.19 : 1.04) + h * (id === 'chapeau' ? 1.25 : id === 'lunettes' ? 0 : 0.05));
+        g.restore();
+      }
+    }
+    if (d.v < 0.5 && (d.halt - d.s < 1 || d.ducks.some((k) => k.walking && !k.done))) {
+      g.fillStyle = this.color('road-lamp');
+      for (const side of [-1, 1]) {
+        g.beginPath();
+        g.arc(side * u * 0.82, -0.6 * u, 0.1 * u, 0, 7);
+        g.fill();
+      }
+    }
     if (['feu', 'police', 'secours'].includes(id)) {
       g.fillStyle = this.color('road-line');
-      g.fillRect((Math.sin(this.time * 11) > 0 ? -0.6 : 0.1) * u, -1.12 * u, 0.5 * u, 0.09 * u);
+      g.fillRect((Math.sin(this.time * 11) > 0 ? -0.34 : 0.05) * u, (id === 'police' ? -1.12 : -2.57) * u, 0.29 * u, 0.09 * u);
     }
     g.restore();
   }
@@ -759,7 +1174,15 @@ export class RoadView {
     const grad = g.createLinearGradient(0, 0, 0, H);
     grad.addColorStop(
       0,
-      this.color(this.dark ? 'road-tyre' : this.world === 'magie' ? 'road-violet' : this.world === 'sable' ? 'road-yellow' : 'road-sky-top'),
+      this.color(
+        this.dark
+          ? 'road-tyre'
+          : this.world === 'magie'
+            ? 'road-violet'
+            : this.world === 'sable'
+              ? 'road-yellow'
+              : 'road-sky-top',
+      ),
     );
     grad.addColorStop(1, this.color(this.dark ? 'road-violet-dark' : 'road-sky-bottom'));
     g.fillStyle = grad;
@@ -829,6 +1252,16 @@ export class RoadView {
     const H = this.ridgeY + 4;
     const off = (((-(this.pan + this.cam.yaw) * this.f) % W) + W) % W;
     for (let x = off - W; x < this.w; x += W) this.g.drawImage(this.sky!, x, 0, W + 1, H);
+    if (this.before) {
+      const opacity = 1 - (this.time - this.before.start) / 1.15;
+      if (opacity <= 0) {
+        this.before = undefined;
+        return;
+      }
+      this.g.globalAlpha = opacity;
+      for (let x = off - W; x < this.w; x += W) this.g.drawImage(this.before.sky, x, 0, W + 1, H);
+      this.g.globalAlpha = 1;
+    }
   }
 }
 

@@ -282,23 +282,57 @@ const carrot = (x: number, y: number) => path(`M${x} ${y} q-9 -14 0 -20 q12 -4 1
 export const glyph = (icon:string,x:number,y:number,size:number) =>
   `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif">${icon}</text>`;
 
-function landmark(id: Visit, index: number) {
-  const [icon, name] = visits[id];
-  const color = ['blue','pink','car','teal','violet','green'][index%6];
-  const roof = ['maison','ferme','noel','camping','gare'].includes(id);
-  const outdoor = ['plage','zoo','fete','jurassique','stade','camping'].includes(id);
-  const towers = ['chateau','caserne','espace','aeroport'].includes(id);
-  const body = outdoor ? path('M7 198 Q20 142 110 154 Q200 142 213 198Z',c(id==='plage'?'yellow':'leaf-light'))
-    : rect(22,95,176,109,9,c('cream')) + (roof ? path('M10 105 L110 34 L210 105 Z',c(color)) :
-      rect(13,93,194,26,10,c(color))) + rect(79,142,62,62,9,c('glass')) + line('M110 146 V202',c('ink'),4);
-  const sides = [44,176].map(x=> towers ?
-    rect(x-24,72,48,132,7,c('wall-blue'))+path(`M${x-28} 78 l28 -57 l28 57Z`,c(color))+circle(x,108,12,c('glass'),THIN) :
-    outdoor ? rect(x-7,146,14,52,4,c('trunk'))+circle(x,135,27,c('leaf'),THIN)+circle(x-6,124,14,c('leaf-light')) :
-    rect(x-14,140,28,40,6,c('glass'),THIN)).join('');
-  return {name,go:name+' !',art:art(220,214,8,body+sides+
-    (outdoor?'':circle(110,66,59,c('line'),INK))+glyph(icon,110,outdoor?164:96,outdoor?135:82))};
+function landmark(id: Visit) {
+ const [icon,name]=visits[id];
+ const make=(svg:string)=>({name,go:name+' !',art:art(220,214,8,svg)});
+ const panel=(x:number,y:number,r:number)=>circle(x,y,r,c('line'),INK)+glyph(icon,x,y+r*.49,r*1.35);
+ const windows=(n:number,x:number,y:number,w:number,h:number)=>Array.from({length:n},(_,i)=>rect(x+i*(w+6),y,w,h,4,c('glass'),THIN)).join('');
+ const gate=(x:number,y:number,w:number)=>rect(x,y,w,204-y,5,c('trunk'))+line(`M${x+6} ${y+6}L${x+w-6} 196 M${x+6} 196L${x+w-6} ${y+6}`,c('cream'),5);
+ const lawn=path('M6 197 Q18 153 112 153 Q191 153 214 197Z',c('leaf-light'));
+ const flag=(x:number,y:number)=>line(`M${x} ${y}v-37`,c('ink'),4)+path(`M${x} ${y-37}l32 10 -32 10Z`,c('car'),THIN);
+ const pine=(x:number,y:number)=>rect(x-6,y-32,12,32,3,c('trunk'))+path(`M${x-28} ${y-20}l16 -33h-11l23 -55 24 55h-11l15 33Z`,c('green'));
+ switch(id){
+ case 'ferme':
+ return make(rect(158,58,48,143,12,c('metal'))+path('M151 64Q182 8 213 64Z',c('blue'))+
+ path('M17 201V92L40 53L95 24L151 53L172 94V201Z',c('car'))+
+ line('M8 95L34 46L95 15L158 46L182 95',c('ink'),10)+gate(58,128,76)+windows(1,25,132,22,32)+windows(1,142,132,22,32)+panel(95,78,43));
+ case 'gare':
+ return make(rect(20,88,180,115,8,c('wall-blue'))+rect(9,86,202,18,6,c('teal'))+
+ path('M53 201V131 Q110 68 167 131V201Z',c('tyre'))+windows(1,27,118,19,57)+windows(1,174,118,19,57)+
+ line('M86 180L62 206M134 180L158 206',c('ink'),7)+glyph(icon,110,184,81)+circle(110,56,46,c('cream'),INK)+line('M110 27V56L131 69',c('ink'),6)+circle(110,56,5,c('car')));
+ case 'aeroport':
+ return make(rect(161,60,30,140,5,c('metal'))+path('M157 75 L139 31H212L197 75Z',c('glass'))+rect(135,22,80,13,5,c('blue'))+
+ rect(15,120,190,84,8,c('wall-blue'))+rect(6,109,208,19,6,c('blue'))+windows(5,23,140,30,50)+glyph(icon,77,98,101));
+ case 'caserne':
+ return make(rect(24,62,171,141,7,c('car'))+rect(14,59,192,18,5,c('roof-dark'))+
+ rect(42,112,135,90,8,c('tyre'))+glyph(icon,110,190,97)+windows(2,32,83,27,20)+windows(2,128,83,27,20)+
+ circle(110,48,36,c('cream'),INK)+star(110,48,29,c('yellow'),THIN));
+ case 'espace':
+ return make(path('M8 204L39 170H180L213 204Z',c('metal-dark'))+gate(25,36,47)+line('M49 60H133M49 122H133',c('tyre-light'),9)+
+ glyph(icon,136,155,122)+circle(128,179,22,c('line'),THIN)+circle(155,182,17,c('line'),THIN));
+ case 'chateau':
+ return make(rect(44,100,140,103,7,c('wall-rose'))+path('M86 204V162Q110 126 134 162V204Z',c('trunk'))+
+ [35,185].map(x=>rect(x-23,72,46,132,7,c('wall-blue'))+path(`M${x-30} 76l30 -59 30 59Z`,c('violet'))+windows(1,x-10,102,20,45)).join('')+panel(110,81,44));
+ case 'maison':case 'noel':
+ return make(rect(128,45,36,63,5,c('trunk'))+rect(23,93,158,111,6,c('cream'))+path('M9 102L102 27L194 102Z',c('roof'))+
+ rect(79,142,53,62,8,c('teal'))+windows(1,33,133,33,39)+panel(103,83,42)+pine(182,204)+(id==='noel'?star(182,94,19,c('yellow'),THIN)+line('M16 95L102 28L185 95',c('line'),10):''));
+ case 'pizza':case 'anniversaire':
+ return make(rect(23,75,174,128,12,c(id==='pizza'?'wall-mint':'wall-rose'))+windows(1,36,133,79,51)+rect(131,126,49,77,7,c('glass'))+awning(id==='pizza'?'car':'pink')+panel(110,49,45));
+ case 'aquarium':
+ return make(rect(11,64,198,139,32,c('blue'))+rect(23,78,174,108,27,c('glass'))+glyph(icon,107,169,112)+circle(163,99,10,c('line'),THIN)+circle(177,77,6,c('line'),THIN)+line('M73 56Q110 1 147 56',c('blue'),15));
+ case 'plage':
+ return make(path('M7 198Q41 110 133 146Q205 145 213 198Z',c('yellow'))+glyph(icon,110,171,159));
+ case 'zoo':
+ return make(lawn+[24,168].map(x=>rect(x,72,28,125,6,c('trunk'))).join('')+path('M6 90Q110 -6 214 90L203 116Q110 53 17 116Z',c('green'))+glyph(icon,110,188,109));
+ case 'jurassique':
+ return make(lawn+path('M13 163L66 43H108L164 163Z',c('trunk'))+path('M48 82L66 43H108L128 87L96 71L80 96L69 73Z',c('lamp'))+glyph(icon,137,182,120));
+ case 'stade':
+ return make(flag(32,93)+flag(155,93)+rect(10,82,200,113,48,c('metal'))+rect(21,101,178,81,35,c('grass'))+line('M110 103V180',c('line'),5)+panel(110,69,55));
+ case 'camping':return make(lawn+pine(39,194)+pine(180,184)+glyph(icon,108,188,128));
+ case 'fete':return make(lawn+glyph(icon,110,185,173));
+ }
 }
-const extra = Object.fromEntries((Object.keys(visits) as Visit[]).map((id,i)=>[id,landmark(id,i)])) as Record<Visit,ReturnType<typeof landmark>>;
+const extra = Object.fromEntries((Object.keys(visits) as Visit[]).map(id=>[id,landmark(id)])) as Record<Visit,ReturnType<typeof landmark>>;
 export {c,art,rect,circle,path,line,star,INK,THIN,tyre,beast};
 
 export const PLACES: Record<PlaceId, { art: Art; name: string; go: string }> = {

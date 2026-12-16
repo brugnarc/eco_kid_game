@@ -2,8 +2,8 @@ import type { GameContext } from '../../core/types';
 import { onTap, h } from '../../ui/tap';
 import { book, cars, jobs, paints, stickers, wheels, type Car } from '../../content/voiture';
 import { keys, type Log } from './voyage';
-import { body } from './drawings';
-import { carBack, headFront, inline } from './art';
+import { profile } from './fleet';
+import { dur, wait } from '../../core/time';
 
 export function button(icon: string, label: string, action: () => void) {
   const b = h('button', 'vo-btn', icon);
@@ -12,7 +12,85 @@ export function button(icon: string, label: string, action: () => void) {
   return b;
 }
 export function preview(log: Log, carried = 0) {
-  return inline(carBack, 'vo-ride-back') + inline(headFront(), 'vo-ride-head') + inline(body(log, carried), 'vo-ride-front');
+  return profile(log, carried);
+}
+const pages: Car[][] = [
+  ['rouge', 'tracteur', 'feu', 'bus', 'course', 'pelle'],
+  ['secours', 'police', 'depanneuse', 'colis'],
+  ['glace', 'monster', 'jeep', 'ovni'],
+];
+export function chooseCar(host: HTMLElement, ctx: GameContext, log: Log) {
+  const garage = h('div', 'vo-workshop');
+  host.append(garage);
+  const title = 'Quel véhicule veux-tu conduire ?';
+  ctx.setPrompt(title);
+  void ctx.voice.say(title);
+  let page = Math.max(
+    0,
+    pages.findIndex((row) => row.includes(log.car)),
+  );
+  const deck = h('div', 'vo-bays');
+  const dots = h('div', 'vo-dots');
+  const prev = button('◀', 'Véhicules précédents', () => turn(-1));
+  const next = button('▶', 'Autres véhicules', () => turn(1));
+  garage.append(prev, deck, next, dots);
+  let resolve!: () => void;
+  const selected = new Promise<void>((r) => (resolve = r));
+  let leaving = false;
+  async function pick(car: Car, b: HTMLElement) {
+    if (leaving || ctx.over) return;
+    leaving = true;
+    if (log.car !== car) log.paint = -1;
+    log.car = car;
+    ctx.store.write(log);
+    ctx.sound.tone(cars[car][3] * 0.28, 0.6, 'triangle', 0.1, cars[car][3] * 0.64);
+    void ctx.voice.say(cars[car][1] + ' !');
+    b.classList.add('is-picked', 'is-rolling');
+    const box = b.getBoundingClientRect();
+    const x = (innerWidth - box.width) / 2 - box.left,
+      y = (innerHeight - box.height) / 2 - box.top;
+    garage.classList.add('is-leaving');
+    b.animate(
+      [
+        { transform: 'none' },
+        { transform: `translate(${x}px,${y}px) scale(1.38)`, offset: 0.43 },
+        { transform: `translate(${x}px,${y}px) scale(1.38)`, offset: 0.72 },
+        { transform: `translate(110vw,${y}px)` },
+      ],
+      { duration: dur(1620), easing: 'ease-in-out', fill: 'forwards' },
+    );
+    await wait(1400);
+    resolve();
+    garage.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur(450), fill: 'forwards' });
+    await wait(450);
+    garage.remove();
+  }
+  function turn(delta: number) {
+    if (leaving) return;
+    page = (page + delta + pages.length) % pages.length;
+    if (delta) ctx.sound.play('whoosh');
+    deck.replaceChildren();
+    deck.classList.toggle('is-four', pages[page].length === 4);
+    for (const id of pages[page]) {
+      const b = button(
+        profile({ ...log, car: id, paint: id === log.car ? log.paint : -1 }, 0, false),
+        cars[id][1],
+        () => void pick(id, b),
+      );
+      b.dataset.car = id;
+      deck.append(b);
+    }
+    dots.innerHTML = pages.map((_, n) => `<i class="${n === page ? 'active' : ''}"></i>`).join('');
+    deck.animate(
+      [
+        { transform: `translateX(${delta * 35}%) translateY(${delta ? 0 : -15}%)`, opacity: 0 },
+        { transform: 'none', opacity: 1 },
+      ],
+      { duration: dur(420), easing: 'ease-out' },
+    );
+  }
+  turn(0);
+  return selected;
 }
 export function cabinet(town: HTMLElement, ctx: GameContext, log: Log, garage: boolean, done: () => void) {
   const panel = h('div', 'vo-panel');
@@ -29,7 +107,7 @@ export function cabinet(town: HTMLElement, ctx: GameContext, log: Log, garage: b
       if (garage) {
         const car = id as Car;
         const b = button(
-          `<span class="vo-mini">${preview({ ...log, car, paint: car === log.car ? log.paint : -1 })}</span><small>${cars[car][0]}</small>`,
+          `<span class="vo-mini">${preview({ ...log, car, paint: car === log.car ? log.paint : -1 })}</span>`,
           cars[car][1],
           () => {
             if (log.car !== car) log.paint = -1;

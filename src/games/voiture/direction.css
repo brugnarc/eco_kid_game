@@ -1,0 +1,476 @@
+.vo-ask.vo-target {
+  position: absolute;
+  bottom: auto;
+  right: auto;
+  translate: -50% -50%;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  pointer-events: auto;
+}
+.vo-ask.vo-target .vo-btn {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  animation: none;
+}
+.vo-target .vo-btn::before {
+  content: '';
+  position: absolute;
+  inset: 2%;
+  border-radius: 50%;
+  border: var(--gap-s) solid var(--road-yellow);
+  box-shadow: 0 0 0 var(--line) var(--road-line);
+  animation: vo-circle 2s ease-out infinite;
+}
+@keyframes vo-circle {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  25% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.14);
+  }
+}
+.vo-target .vo-btn.is-hint::after {
+  right: 7%;
+  bottom: 4%;
+}
+.vo-piece {
+  position: absolute;
+  pointer-events: none;
+}
+.vo-piece svg,
+.vo-ask svg,
+.vo-prop > svg,
+.vo-extra > svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.vo-prop > svg {
+  width: min(27vw, 36vh);
+}
+.vo-extra > svg {
+  width: min(14vw, 17vh);
+}
+.vo-prop,
+.vo-extra {
+  line-height: 1;
+}
+.vo-transfer,
+.vo-joy {
+  translate: -50% -50%;
+  width: 14vmin;
+  z-index: 7;
+  font-size: 12vmin;
+  text-align: center;
+  line-height: 1;
+}
+.vo-joy {
+  width: 9vmin;
+}
+.vo-stop:not(.vo-scene) .vo-backdrop {
+  inset: 11% 1% 48%;
+  align-items: end;
+}
+.vo-stop .vo-backdrop > svg {
+  max-width: 28%;
+}
+.vo-stop:not(.vo-scene) .vo-prop {
+  top: 54%;
+}
+.vo-stop:not(.vo-scene) .vo-extra {
+  top: 25%;
+}
+.vo-stop:not(.vo-scene) .vo-prop,
+.vo-stop:not(.vo-scene) .vo-extra {
+  pointer-events: none;
+}
+.vo-stop[data-activity='bac'] .vo-prop {
+  top: 69%;
+}
+.vo-stop.vo-sea .vo-extra {
+  top: 55%;
+}
+.vo-stop.vo-sea .vo-extra.vo-control {
+  top: 34%;
+  left: 75%;
+}
+.vo-stop[data-activity='tracteur'] {
+  background: linear-gradient(
+    var(--road-sky-top),
+    var(--road-sky-bottom) 42%,
+    var(--road-hill) 42% 51%,
+    var(--road-grass) 51% 65%,
+    var(--road-walk) 65% 80%,
+    var(--road-grass-2) 80%
+  );
+}
+.vo-stop[data-activity='tracteur'] .vo-player {
+  width: 29%;
+  left: 22%;
+  bottom: 26%;
+  z-index: 3;
+}
+.vo-stop[data-activity='tracteur'] .vo-prop {
+  left: 76%;
+  top: auto;
+  bottom: 25%;
+  translate: -50% 0;
+}
+.vo-stop[data-activity='tracteur'] .vo-prop > svg {
+  width: min(25vw, 35vh);
+}
+.vo-player .vo-trailer svg {
+  position: static;
+  height: auto;
+}
+.vo-trailer {
+  left: -55%;
+  bottom: -1%;
+  width: 66%;
+}
+.vo-bale {
+  width: 44%;
+  bottom: 47%;
+  left: 2%;
+}
+.vo-bale + .vo-bale {
+  left: 40%;
+}
+.vo-bale.is-empty {
+  opacity: 0;
+}
+.vo-fence {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 40%;
+  display: flex;
+  z-index: 1;
+}
+.vo-fence svg {
+  width: 34%;
+}
+.vo-stop[data-activity='tracteur'] .vo-prop {
+  z-index: 2;
+}
+.vo-cow-head,
+.vo-wave {
+  transform-box: fill-box;
+  transform-origin: 70% 68%;
+  animation: vo-nod 1.8s ease-in-out infinite alternate;
+}
+.vo-wave {
+  transform-origin: 50% 90%;
+  animation: vo-wave 0.7s ease-in-out infinite alternate;
+}
+.is-eating .vo-cow-head {
+  animation: vo-chew 0.44s ease-in-out infinite alternate;
+}
+@keyframes vo-wave {
+  to {
+    transform: rotate(55deg);
+  }
+}
+@keyframes vo-nod {
+  to {
+    transform: rotate(-6deg) translateY(3%);
+  }
+}
+@keyframes vo-chew {
+  to {
+    transform: rotate(-19deg) translate(-4%, 22%);
+  }
+}
+.vo-stop[data-activity='bus'] .vo-extra {
+  left: 82%;
+  top: 42%;
+}
+.vo-stop[data-activity='bus'] .vo-prop {
+  left: 63%;
+  top: 59%;
+}
+.vo-stop[data-activity='bus'] .vo-prop svg {
+  width: min(19vw, 29vh);
+}
+.vo-open-door {
+  left: 54%;
+  width: 14%;
+  top: 23%;
+  bottom: 20%;
+  background: var(--road-ink);
+  border-radius: var(--gap-s);
+  transform-origin: left;
+}
+.vo-stop[data-activity='feu'] .vo-extra {
+  z-index: 2;
+}
+.vo-stop[data-activity='feu'] .vo-prop svg {
+  width: min(28vw, 35vh);
+}
+.vo-stop[data-activity='feu'] .vo-extra:not(.is-safe) {
+  top: 32%;
+}
+.vo-stop[data-activity='feu'][data-step='1'] .vo-extra:not(.is-safe) {
+  top: 63%;
+  left: 62%;
+}
+.vo-extra.is-thirsty {
+  transform: rotate(58deg) scale(0.67);
+  transform-origin: center bottom;
+}
+.vo-stop .vo-extra.is-safe {
+  left: 47%;
+  top: 62%;
+}
+.vo-rescue-ladder {
+  bottom: 32%;
+  left: 35%;
+  width: 7%;
+  height: 52%;
+  transform-origin: bottom;
+  z-index: 1;
+}
+.vo-rescue-ladder svg {
+  height: 100%;
+}
+.vo-water-jet {
+  bottom: 34%;
+  left: 34%;
+  width: 32%;
+  transform-origin: bottom left;
+  z-index: 3;
+}
+.vo-stop .vo-guest {
+  width: 14vmin;
+  left: 70%;
+  bottom: 30%;
+}
+.vo-stop.vo-delivery .vo-extra {
+  background: var(--road-line);
+  font-size: 8vmin;
+  padding: 1vmin 2vmin;
+  border-radius: 4vmin;
+  border: var(--line) solid var(--road-ink);
+}
+.vo-stop.vo-delivery .vo-extra svg {
+  width: 12vmin;
+}
+.vo-stop.vo-delivery .vo-ask .vo-btn {
+  width: max(17vmin, var(--tap-min));
+}
+.vo-stop.vo-delivery .vo-ask .vo-btn svg {
+  width: 86%;
+}
+.vo-cable {
+  height: 1%;
+  width: 23%;
+  top: 62%;
+  left: 36%;
+  background: var(--road-ink);
+  transform-origin: left;
+}
+.vo-stop[data-activity='depanneuse'] .vo-prop {
+  top: 59%;
+}
+.vo-stop[data-activity='depanneuse'] .vo-prop svg {
+  transform: scaleX(-1);
+}
+.vo-stop.vo-zebra .vo-prop {
+  z-index: 3;
+  top: 51%;
+  left: 77%;
+}
+.vo-stop.vo-zebra .vo-prop svg {
+  width: 22vmin;
+}
+.vo-zebra::before {
+  content: '';
+  position: absolute;
+  top: 60%;
+  left: 45%;
+  width: 30%;
+  height: 23%;
+  transform: skew(-20deg);
+  background: repeating-linear-gradient(0deg, var(--road-line) 0 3vh, transparent 3vh 6vh);
+}
+.vo-stop.vo-zebra .vo-extra {
+  top: 39%;
+  left: 53%;
+}
+.vo-jack {
+  width: 12%;
+  height: 9vw;
+  left: 20%;
+  bottom: 27%;
+  transform-origin: center bottom;
+  background: var(--road-metal-dark);
+  border-block: var(--gap-s) solid var(--road-ink);
+}
+.vo-stop .vo-player {
+  z-index: 3;
+}
+.vo-stop[data-activity='plein'] .vo-hose {
+  z-index: 4;
+}
+.vo-ride .vo-profile {
+  height: 100%;
+}
+.vo-stop[data-activity='tracteur'] .vo-backdrop {
+  bottom: 48%;
+}
+.vo-stop[data-activity='tracteur'] .vo-backdrop svg:nth-child(2) {
+  height: auto;
+  max-height: 100%;
+}
+.vo-stop .vo-prop.vo-parents svg {
+  width: 51%;
+}
+.vo-stop .vo-prop.vo-parents {
+  display: flex;
+}
+.vo-stop .vo-prop > span {
+  display: flex;
+  gap: 1vmin;
+}
+.vo-stop.vo-scene .vo-family .vo-child {
+  height: auto;
+}
+.vo-stop .vo-prop > svg.vo-parent {
+  flex-shrink: 0;
+}
+
+.vo-stop.vo-scene .vo-prop {
+  transform-origin: 50% 95%;
+}
+.vo-spokes {
+  transform-origin: 50% 44.5%;
+}
+.vo-extension {
+  width: 24%;
+  left: 5%;
+  bottom: 78%;
+  transform-origin: 50% 100%;
+  transform: rotate(90deg) scaleY(0.5);
+}
+.vo-exhaust {
+  bottom: -12%;
+  left: 36%;
+  font-size: 10vmin;
+  rotate: 180deg;
+  z-index: -1;
+}
+.vo-puff {
+  bottom: 83%;
+  left: 15%;
+  background: var(--road-line);
+  opacity: 0.85;
+  width: 16%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.vo-extra.vo-at-foot {
+  left: 36%;
+  top: 63%;
+}
+.vo-goal-ball {
+  width: 27%;
+  bottom: 17%;
+  left: 39%;
+}
+.vo-flame {
+  animation: vo-flicker 0.42s infinite alternate;
+}
+.is-blown .vo-flame {
+  display: none;
+}
+@keyframes vo-flicker {
+  to {
+    transform: rotate(9deg) scaleY(0.8);
+  }
+}
+
+.vo-float svg {
+  display: block;
+  width: 17vmin;
+}
+.vo-rib {
+  position: absolute;
+  inset: 2% 5%;
+  border-inline: 1.6vmin solid var(--road-metal);
+  transform-origin: 50% 46%;
+}
+.vo-tunnel .vo-rib {
+  border-radius: 50% 50% 0 0;
+  border-top: 2vmin solid var(--road-lamp);
+}
+.vo-bridge .vo-rib {
+  top: 43%;
+  transform-origin: 50% 0;
+  border-inline: 2vmin solid var(--road-car);
+}
+
+.vo-stop[data-activity='tracteur'] .vo-prop {
+  z-index: 2;
+}
+
+.vo-go-hand {
+  position: absolute;
+  left: 50%;
+  bottom: 18%;
+  font-size: 10vmin;
+  pointer-events: none;
+  animation: vo-point 0.8s infinite alternate;
+}
+
+.vo-drizzle {
+  position: absolute;
+  inset: -25% 0 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 0.6vmin 1.4vmin at 25% 22%, var(--road-glass) 70%, transparent 80%) 0 0/14vw 23vh,
+    radial-gradient(ellipse 0.5vmin 1vmin at 72% 86%, var(--road-line) 70%, transparent 80%) 0 0/17vw 27vh;
+  opacity: 0.73;
+  animation: vo-wet 1s linear infinite;
+}
+@keyframes vo-wet {
+  from {
+    transform: translateY(-15%);
+  }
+  to {
+    transform: translateY(15%);
+  }
+}
+.vo-wipe-control {
+  position: absolute;
+  right: 5%;
+  bottom: 8%;
+  width: max(18vmin, var(--tap-min));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--white);
+  font-size: 10vmin;
+  border: var(--gap-s) solid var(--road-yellow);
+  z-index: 2;
+}
+.vo-road .vo-wiper {
+  pointer-events: none;
+  top: 31%;
+  height: 72%;
+  width: 1.2%;
+  border: 0;
+  border-radius: var(--gap);
+}
+
+.vo-road .vo-ask.vo-target .vo-btn::before {
+  background: var(--glow);
+  opacity: 0.28;
+}

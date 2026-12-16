@@ -1,0 +1,166 @@
+.vo-workshop {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.4vw;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 11vw, var(--shadow) 11vw 11.25vw),
+    linear-gradient(var(--road-blue-dark), var(--road-teal-dark) 78%, var(--road-metal-dark) 78%, var(--road-metal) 100%);
+}
+.vo-workshop::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5%;
+  background: repeating-linear-gradient(120deg, var(--road-yellow) 0 4vw, var(--road-tyre) 4vw 8vw);
+  border-bottom: var(--line) solid var(--road-ink);
+}
+.vo-workshop > .vo-btn {
+  background: var(--road-yellow);
+  width: max(8vw, var(--tap-min));
+  aspect-ratio: 1;
+}
+.vo-bays {
+  position: absolute;
+  inset: 13% max(11vw, calc(var(--tap-min) + 2.4vw)) 12%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 3vmin;
+}
+.vo-bays.is-four {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-inline: 8vw;
+}
+.vo-bays .vo-btn {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: linear-gradient(var(--road-sky-bottom), var(--road-line) 76%, var(--road-walk) 76%);
+  border-radius: 4vmin;
+  box-shadow:
+    0 1vmin 0 var(--road-ink),
+    inset 0 1vmin 0 var(--white);
+}
+.vo-bays svg {
+  width: 96%;
+  height: 96%;
+  position: absolute;
+  left: 2%;
+  top: 2%;
+  overflow: visible;
+}
+.vo-workshop.is-leaving .vo-btn:not(.is-picked) {
+  opacity: 0;
+  transition: opacity 0.28s;
+}
+.vo-bays .is-picked {
+  z-index: 3;
+  background: transparent;
+  box-shadow: none;
+  border-color: transparent;
+}
+.vo-dots {
+  position: absolute;
+  bottom: 2.4%;
+  left: 50%;
+  translate: -50%;
+  display: flex;
+  gap: 2vmin;
+}
+.vo-dots i {
+  width: 4vmin;
+  aspect-ratio: 1;
+  background: var(--road-cream);
+  border-radius: 50%;
+  border: var(--line) solid var(--road-ink);
+}
+.vo-dots .active {
+  background: var(--road-yellow);
+  scale: 1.2;
+}
+.vo-mini {
+  height: 91%;
+  width: 95%;
+  bottom: 4%;
+}
+.vo-mini .vo-profile {
+  height: 100%;
+}
+.vo-ride:not(.is-full) .vo-driver {
+  visibility: hidden;
+}
+.vo-rim {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.is-rolling .vo-rim {
+  animation: vo-wheel 0.68s linear infinite;
+}
+.vo-cab {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+.is-rolling .vo-cab {
+  animation: vo-motor 0.23s ease-in-out infinite alternate;
+}
+@keyframes vo-wheel {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes vo-motor {
+  to {
+    transform: translateY(-2%);
+  }
+}
+.vo-player .vo-profile {
+  height: 100%;
+  overflow: visible;
+}
+.vo-player {
+  transform-origin: 50% 95%;
+}
+.vo-player .vo-driver {
+  transform-box: fill-box;
+  transform-origin: 50% 95%;
+  animation: vo-look 2.4s ease-in-out infinite alternate;
+}
+@keyframes vo-look {
+  to {
+    transform: rotate(6deg) translateY(-3%);
+  }
+}
+.vo-stop .vo-backdrop,
+.vo-stop .vo-prop,
+.vo-stop .vo-extra {
+  pointer-events: none;
+}
+.vo-stop.vo-choosing .vo-prop,
+.vo-stop.vo-choosing .vo-extra {
+  pointer-events: auto;
+}
+.vo-stop .vo-prop {
+  transform-origin: 50% 95%;
+}
+.vo-ask .vo-btn:only-child {
+  animation: vo-prompt 1.4s ease-in-out infinite alternate;
+}
+@keyframes vo-prompt {
+  to {
+    transform: translateY(-6%);
+  }
+}
+.vo-stop .vo-ask .vo-btn:only-child {
+  animation: none;
+}
+.vo-player .vo-cab,
+.vo-player .vo-rim {
+  animation-duration: var(--roll-time, 0.65s);
+}
+.vo-player.is-rolling .vo-cab {
+  animation-duration: 0.24s;
+}

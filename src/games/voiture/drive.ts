@@ -4,7 +4,21 @@
 // change de voie que si la place est libre.
 
 import type { Rng } from '../../core/rng';
-import { CRUISE, LANE, TURN_S, entryOf, stopAt, type Leg, type Side, type SlowKind, type Trip } from './trip';
+import {
+  JUNCTION,
+  RED_TIME,
+  herds,
+  type Herd,
+  CRUISE,
+  LANE,
+  TURN_S,
+  entryOf,
+  stopAt,
+  type Leg,
+  type Side,
+  type SlowKind,
+  type Trip,
+} from './trip';
 
 export type Kind = SlowKind | 'pompiers' | 'auto1' | 'auto2' | 'auto3' | 'camion';
 
@@ -22,6 +36,7 @@ export interface Vehicle {
 }
 
 export interface Ducks {
+  herd?: Herd;
   s: number;
   /** x de la maman ; les petits suivent à sa droite. */
   x: number;
@@ -38,8 +53,8 @@ export type Event =
   | { type: 'passed'; kind: SlowKind }
   | { type: 'star'; count: number }
   | { type: 'rainbow' }
-  | { type: 'ducks' }
-  | { type: 'ducksGone' }
+  | { type: 'ducks'; herd?: Herd }
+  | { type: 'ducksGone'; herd?: Herd }
   | { type: 'fire' }
   | { type: 'cross'; turn: Side }
   | { type: 'wrong'; side: Side }
@@ -70,6 +85,13 @@ export class Drive {
   yaw = 0;
   state: 'drive' | 'cross' | 'turn' | 'done' = 'drive';
   turbo = 0;
+  /** Prochaine halte facultative, dans le repère du tronçon. */
+  halt = Infinity;
+  junctionTime = 0;
+  parkedLane?: number;
+  get green() {
+    return this.junctionTime >= RED_TIME;
+  }
   stars = 0;
   vehicles: Vehicle[] = [];
   ducks: Ducks[] = [];
@@ -105,11 +127,14 @@ export class Drive {
   }
 
   private enter(): void {
+    this.junctionTime = 0;
     this.vehicles = [];
     this.ducks = [];
     for (const it of this.leg.items) {
-      if (it.type === 'slow') this.vehicles.push({ kind: it.kind, dir: 1, lane: it.lane, x: laneX(it.lane), s: it.s, v: 0, age: 9 });
-      if (it.type === 'ducks') this.ducks.push({ s: it.s, x: this.leg.lanes * LANE + 2, walking: false, done: false });
+      if (it.type === 'slow')
+        this.vehicles.push({ kind: it.kind, dir: 1, lane: it.lane, x: laneX(it.lane), s: it.s, v: 0, age: 9 });
+      if (it.type === 'ducks')
+        this.ducks.push({ herd: it.herd, s: it.s, x: this.leg.lanes * LANE + 2, walking: false, done: false });
     }
     for (const s of [45, 85, 125]) this.oncoming(s + this.rng.int(-8, 8));
   }
@@ -168,9 +193,20 @@ export class Drive {
       this.emit({ type: 'wrong', side });
       return;
     }
-    if (this.state !== 'drive') return;
+    if (this.state !== 'drive' || this.parkedLane !== undefined) return;
     const to = this.lane + (side === 'left' ? -1 : 1);
-    const why = this.v < 0.6 ? 'wait' : to < 0 ? 'front' : to >= this.leg.lanes ? 'edge' : this.free(to) ? null : 'busy';
+    const why =
+      this.leg.works === to && Math.abs(this.s - JUNCTION) < 22
+        ? 'busy'
+        : this.v < 0.6
+          ? 'wait'
+          : to < 0
+            ? 'front'
+            : to >= this.leg.lanes
+              ? 'edge'
+              : this.free(to)
+                ? null
+                : 'busy';
     if (why) {
       if (this.stuck > 0) this.errors++;
       this.emit({ type: 'refuse', why });
@@ -205,6 +241,7 @@ export class Drive {
   step(dt: number): void {
     this.quiet += dt;
     if (this.state === 'done') return;
+    if (this.leg.junction && this.s >= JUNCTION - 16) this.junctionTime += dt;
     this.move(dt);
     if (this.state === 'turn') return this.turning(dt);
     if (this.state === 'cross') return this.waiting(dt, this.leg.turn, () => this.go(true));
@@ -214,6 +251,8 @@ export class Drive {
     // jusqu'où peut-on rouler, et à quelle vitesse ?
     const limit = (gap: number, v = 0) => Math.sqrt(v * v + 14 * Math.max(0, gap));
     let want = Math.min(this.turbo > 0 ? 20 : CRUISE, Math.max(0.8, limit(stop - this.s)));
+    if (this.parkedLane !== undefined) want = Math.min(want, 4.2);
+    if (this.halt < Infinity) want = Math.min(want, Math.sqrt(Math.max(0, 10 * (this.halt - this.s))));
     const lead = this.ahead();
     if (lead) want = Math.min(want, limit(lead.s - this.s - FOLLOW, lead.v));
     const duck = this.ducks.find((d) => !d.done && d.s > this.s);
@@ -222,10 +261,11 @@ export class Drive {
     let next = this.s + this.v * dt;
     if (lead) next = Math.min(next, Math.max(this.s, lead.s - 7));
     if (duck) next = Math.min(next, Math.max(this.s, duck.s - 7));
-    this.s = Math.min(next, stop);
+    this.s = Math.min(next, stop, this.halt);
+    if (this.s >= this.halt) this.v = 0;
 
     // glisse vers le milieu de sa voie
-    const dx = laneX(this.lane) - this.x;
+    const dx = laneX(this.parkedLane ?? this.lane) - this.x;
     const speed = Math.min(6.5, 2 + this.v * 0.6) * Math.min(1, 0.2 + Math.abs(dx));
     this.x += Math.sign(dx) * Math.min(Math.abs(dx), speed * dt);
     this.yaw += (Math.max(-0.2, Math.min(0.2, dx * 0.1)) - this.yaw) * Math.min(1, dt * 8);
@@ -274,7 +314,7 @@ export class Drive {
         this.emit({ type: 'fire' });
       } else {
         this.ducks.find((d) => d.s === it.s)!.walking = true;
-        this.emit({ type: 'ducks' });
+        this.emit({ type: 'ducks', herd: it.herd });
       }
       this.taken.add(it);
     }
@@ -295,19 +335,32 @@ export class Drive {
         if (w.s >= end - LANE) w.x += w.v * dt;
         else w.s += w.v * dt;
       } else {
-        const duck = this.ducks.some((d) => d.walking && d.s < w.s && w.s - d.s < 12 && d.x > -this.leg.lanes * LANE - 10);
-        const queue = this.vehicles.some((o) => o.dir < 0 && o.lane === w.lane && o.v === 0 && o.s < w.s && w.s - o.s < 9);
-        w.v = duck || queue ? 0 : 8;
+        // File dans l'autre sens : freiner avant le passage, puis attendre
+        // que le dernier petit ait dépassé la voie de ce véhicule.
+        let gap = Infinity;
+        if (this.leg.junction && !this.green && w.s > JUNCTION + 9) gap = w.s - JUNCTION - 13;
+        for (const d of this.ducks) {
+          if (!d.walking || w.s <= d.s) continue;
+          const group = d.herd ? herds[d.herd] : null;
+          const tail = group ? (group.count - 1) * group.spacing : DUCKLINGS * DUCK_GAP;
+          if (d.x + tail > w.x - 3) gap = Math.min(gap, w.s - d.s - 8);
+        }
+        for (const o of this.vehicles) {
+          if (o.dir < 0 && o.lane === w.lane && o.s < w.s) gap = Math.min(gap, w.s - o.s - 8);
+        }
+        w.v = Math.min(8, w.v + 5 * dt, Math.sqrt(12 * Math.max(0, gap)));
         w.s -= w.v * dt;
       }
     }
     this.vehicles = this.vehicles.filter((w) => w.s > this.s - 24 && w.x < 60);
     for (const d of this.ducks) {
       if (!d.walking) continue;
-      d.x -= 2.9 * dt;
-      if (!d.done && d.x + DUCKLINGS * DUCK_GAP < -0.5) {
+      const group = d.herd ? herds[d.herd] : undefined;
+      const tail = group ? (group.count - 1) * group.spacing : DUCKLINGS * DUCK_GAP;
+      d.x -= (group?.speed ?? 2.9) * dt;
+      if (!d.done && d.x + tail < -1.2) {
         d.done = true;
-        this.emit({ type: 'ducksGone' });
+        this.emit({ type: 'ducksGone', herd: d.herd });
       }
     }
     this.traffic -= dt;

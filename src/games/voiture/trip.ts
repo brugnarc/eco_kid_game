@@ -8,14 +8,27 @@ export type Side = 'left' | 'right';
 export type PlaceId = keyof typeof import('../../content/voiture').destinations;
 export type SlowKind = 'tracteur' | 'poubelle' | 'bus';
 
+export const herds = {
+  herisson: { count: 4, spacing: 1.65, speed: 3.15 },
+  moutons: { count: 3, spacing: 2.45, speed: 3.35 },
+  vache: { count: 1, spacing: 3, speed: 2.35 },
+  tortue: { count: 3, spacing: 1.75, speed: 2.55 },
+} as const;
+export type Herd = keyof typeof herds;
+
 export type Item =
   | { type: 'slow'; s: number; lane: number; kind: SlowKind }
   | { type: 'star'; s: number; lane: number }
   | { type: 'rainbow'; s: number }
-  | { type: 'ducks'; s: number }
+  | { type: 'ducks'; s: number; herd?: Herd }
   | { type: 'fire'; s: number };
 
+export const JUNCTION = 87;
+export const RED_TIME = 7.1;
 export interface Leg {
+  junction?: 'feuVert' | 'train';
+  works?: number;
+  parking?: number;
   length: number;
   /** Voies par sens : 2, ou 3 pour le passage en 3×3. */
   lanes: number;
@@ -64,7 +77,10 @@ export function makeTrip(rng: Rng): Trip {
   // les trois virages ne vont pas tous du même côté
   const first = rng.pick<Side>(['left', 'right']);
   const turns = rng.shuffle<Side>([first, 'left', 'right']);
-  const starLegs = rng.sample([0, 1, 2, 3].filter((i) => i !== calm), 2);
+  const starLegs = rng.sample(
+    [0, 1, 2, 3].filter((i) => i !== calm),
+    2,
+  );
 
   const legs = [0, 1, 2, 3].map((i): Leg => {
     const lanes = i === wide ? 3 : 2;
@@ -91,4 +107,22 @@ export function makeTrip(rng: Rng): Trip {
     return { length: 168 + rng.int(-4, 4), lanes, startLane, turn: turns[i] ?? null, items };
   });
   return { legs };
+}
+
+// Un seul axe transversal sur la troisième ligne droite. La zone d'arrêt,
+// les deux passages piétons et les sorties doivent rester libres.
+export function installJunction(leg: Leg, id: 'feuVert' | 'train' | 'chantier') {
+  if (id === 'chantier') leg.works = leg.startLane;
+  else leg.junction = id;
+  for (const it of leg.items) {
+    if (it.type === 'slow') it.s += 48;
+    else if (it.type === 'fire') it.s = 105;
+    else if (it.type === 'rainbow') it.s = 110;
+    else if (it.type === 'star' && it.s >= 58 && it.s < 110) it.s += 48;
+    else if (it.type === 'ducks' && !it.herd) it.s = 135;
+  }
+}
+export function sideTraffic(t: number, n: number) {
+  const direction = n % 2 ? -1 : 1;
+  return { x: direction * (t - 2.25 - n * 0.85) * 15, s: JUNCTION - direction * 2.35, flip: direction < 0 };
 }

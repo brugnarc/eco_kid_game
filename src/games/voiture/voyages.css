@@ -5,19 +5,6 @@
   width: 35%;
   z-index: 3;
 }
-.vo-cones {
-  position: absolute;
-  top: 61%;
-  left: 49%;
-  display: flex;
-  gap: 2vmin;
-}
-.vo-cones i {
-  width: 7vmin;
-  height: 10vmin;
-  background: linear-gradient(var(--road-lamp) 40%, var(--white) 40% 60%, var(--road-lamp) 60%);
-  clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%);
-}
 .vo-delivery .vo-ask .vo-btn {
   font-size: 7vmin;
   width: max(21vmin, var(--tap-min));
@@ -114,7 +101,7 @@
 .vo-mini .vo-ride-head,
 .vo-player .vo-ride-head {
   left: 18%;
-  bottom: 46%;
+  bottom: 58%;
   width: 64%;
 }
 .vo-controls strong {
@@ -253,15 +240,6 @@
   top: 29%;
   font-size: 14vmin;
 }
-.vo-train,
-.vo-drops {
-  position: absolute;
-  top: 38%;
-  font-size: 19vmin;
-  white-space: nowrap;
-  line-height: 1;
-}
-.vo-barrier,
 .vo-ramp,
 .vo-wiper {
   position: absolute;
@@ -278,7 +256,7 @@
 }
 .vo-ramp {
   background: var(--road-trunk);
-  transform: rotate(-52deg);
+  transform: rotate(-40deg);
   top: 72%;
   z-index: 1;
 }
@@ -290,15 +268,10 @@
   background: var(--road-tyre);
   transform-origin: bottom;
 }
-.vo-drops {
-  inset: 10% 0 0;
-  white-space: normal;
-  z-index: 2;
-  font-size: 10vmin;
-}
+
 .vo-tank {
   position: absolute;
-  inset: 22% 35% 70% 9%;
+  inset: 16% 62% 77% 12%;
   background: var(--white);
   border: var(--line) solid var(--road-ink);
 }
@@ -311,7 +284,7 @@
 }
 .vo-brushes {
   position: absolute;
-  inset: -40% -5% 0;
+  inset: 14% -5% 0;
   display: flex;
   justify-content: space-between;
 }
@@ -345,33 +318,7 @@
   translate: -50% -50%;
   font-size: 7vmin;
 }
-.vo-train span {
-  padding: 1vmin;
-  border-radius: var(--gap);
-  background: var(--road-yellow);
-  border: var(--line) solid var(--road-ink);
-  font-size: 13vmin;
-}
-.vo-spaces {
-  position: absolute;
-  inset: 42% 12% 27%;
-  display: flex;
-}
-.vo-spaces span {
-  display: grid;
-  place-items: center;
-  flex: 1;
-  border: var(--line) solid var(--white);
-  font-size: 13vmin;
-}
-.vo-stop[data-activity='parking'] .vo-player {
-  bottom: 9%;
-  left: 13%;
-  width: 21%;
-}
-.vo-stop[data-activity='parking'] .vo-ask {
-  left: 32%;
-}
+
 .vo-float {
   font-size: 12vmin;
   pointer-events: none;
@@ -383,17 +330,76 @@
   inset: 0;
   pointer-events: none;
 }
+
+.vo-stop[data-activity='roue'] .vo-player {
+  width: min(26vw, 42vh);
+}
+.vo-sea .vo-backdrop {
+  bottom: 51%;
+}
+.vo-sea::before,
+.vo-stop[data-activity='pont']::after {
+  content: '';
+  position: absolute;
+  top: 70%;
+  left: 0;
+  width: 38%;
+  height: 10%;
+  background: var(--road-walk-edge);
+  border-top: var(--gap-s) solid var(--road-asphalt);
+}
+.vo-stop[data-activity='pont']::after {
+  left: 71%;
+}
+.vo-sea .vo-player {
+  transform-origin: center bottom;
+  bottom: 30%;
+}
+.vo-sea .vo-ramp {
+  top: 70%;
+}
+.vo-stop[data-activity='bac'] .vo-ask {
+  right: 48%;
+}
+.vo-scene.is-coiffeur.vo-choosing .vo-actor {
+  bottom: max(28%, calc(9% + var(--tap-min)));
+}
+.vo-scene.is-courses .vo-ask {
+  left: 39%;
+}
+.vo-stop[data-activity='bac'] .vo-ramp {
+  width: 14%;
+}
+.vo-stop[data-activity='bac'] .vo-prop {
+  translate: none;
+  top: 69%;
+  left: 49%;
+  width: 32%;
+}
+.vo-stop[data-activity='bac'] .vo-prop svg {
+  display: block;
+  width: 100%;
+}
+.vo-sea .vo-extra {
+  left: 86%;
+  top: 57%;
+}
+.vo-stop[data-activity='pont'] .vo-prop {
+  top: 58%;
+}
 .vo-tunnel {
   background: radial-gradient(ellipse at 50% 63%, transparent 35%, var(--road-tyre) 67%);
 }
 .vo-bridge {
-  border-inline: 6vw dashed var(--road-metal);
+  background:
+    linear-gradient(72deg, var(--road-metal) 6%, transparent 6.2%),
+    linear-gradient(-72deg, var(--road-metal) 6%, transparent 6.2%);
 }
 .vo-road.is-snow::after {
   content: '❄　❄　 ❄　❄　 ❄　❄　 ❄　❄　 ❄';
   font-size: 6vmin;
   color: var(--white);
-  height: 12%;
+  height: 6%;
   animation: vo-snow 4s infinite linear;
 }
 @keyframes vo-snow {

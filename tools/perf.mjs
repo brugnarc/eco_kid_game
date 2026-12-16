@@ -33,6 +33,7 @@ try {
     await page.goto(url + (id === '_accueil' ? '?test&speed=1&seed=2' : `?test&speed=1&seed=2&game=${id}`));
     await page.waitForTimeout(1200);
     if (id === 'voiture') {
+      await page.locator('.vo-bays [data-car="rouge"]').tap();
       await page.locator('.vo-place').first().tap();
       await page.waitForSelector('[data-phase="drive"]', { timeout: 20000 });
     }

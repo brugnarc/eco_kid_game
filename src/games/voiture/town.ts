@@ -5,7 +5,7 @@ import { dur, wait } from '../../core/time';
 import { Dragon } from '../../mascot/dragon';
 import { h, onTap } from '../../ui/tap';
 import { cars, type Car } from '../../content/voiture';
-import { button, cabinet, preview } from './garage';
+import { button, cabinet, preview, chooseCar } from './garage';
 import { journal, keys, testOptions, type Log } from './voyage';
 import { PLACES, inline } from './art';
 import { anim } from './scenes';
@@ -47,12 +47,17 @@ export interface Choice {
 
 /** Rend le lieu dès qu'il est touché : la route se prépare pendant que le dragon monte en voiture. */
 export async function showTown(wrap: HTMLElement, ctx: GameContext): Promise<Choice> {
-  const town = h('div', 'vo-town');
-  wrap.append(town);
-  town.innerHTML = streets(town.clientWidth, town.clientHeight);
   const log = journal(ctx);
   const forced = testOptions().get('car') as Car;
   if (keys(cars).includes(forced)) log.car = forced;
+  else {
+    wrap.dataset.phase = 'garage';
+    await chooseCar(wrap, ctx, log);
+  }
+  wrap.dataset.phase = 'town';
+  const town = h('div', 'vo-town');
+  wrap.append(town);
+  town.innerHTML = streets(town.clientWidth, town.clientHeight);
   const car = h('div', 'vo-ride', preview(log));
   const dragon = new Dragon('vo-town-dragon');
 
@@ -87,6 +92,15 @@ export async function showTown(wrap: HTMLElement, ctx: GameContext): Promise<Cho
   const turn = (n: number) => {
     page = (page + n + Math.ceil(ids.length / 3)) % Math.ceil(ids.length / 3);
     render();
+    town.querySelectorAll('.vo-place').forEach((el) =>
+      el.animate(
+        [
+          { transform: `translateX(${n * 70}%)`, opacity: 0 },
+          { transform: 'none', opacity: 1 },
+        ],
+        { duration: dur(420), easing: 'ease-out' },
+      ),
+    );
     ctx.sound.play('pop');
   };
   controls.append(
@@ -103,6 +117,13 @@ export async function showTown(wrap: HTMLElement, ctx: GameContext): Promise<Cho
     button('▶', 'Autres destinations', () => turn(1)),
   );
   town.append(car, dragon.el, controls);
+  town.animate(
+    [
+      { transform: 'scale(1.12)', opacity: 0 },
+      { transform: 'none', opacity: 1 },
+    ],
+    { duration: dur(650), easing: 'ease-out' },
+  );
   render();
   ctx.setPrompt(ASK);
   setTimeout(
@@ -129,7 +150,16 @@ export async function showTown(wrap: HTMLElement, ctx: GameContext): Promise<Cho
   const place = await chosen;
   clearTimeout(hint);
   controls.remove();
-  return { place, log, gone: leave(place, town, places[place], car, dragon, ctx), close: () => town.remove() };
+  return {
+    place,
+    log,
+    gone: leave(place, town, places[place], car, dragon, ctx),
+    close: () => {
+      town.style.pointerEvents = 'none';
+      town.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur(480), fill: 'forwards' });
+      void wait(500).then(() => town.remove());
+    },
+  };
 }
 
 async function leave(

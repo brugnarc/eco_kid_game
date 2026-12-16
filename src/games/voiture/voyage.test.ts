@@ -3,6 +3,10 @@ import { createRng } from '../../core/rng';
 import { cars, destinations, jobs, stops, surprises, traffic, worlds } from '../../content/voiture';
 import { branch, keys, plan, type Log } from './voyage';
 import { body, scenery, specialCar } from './drawings';
+import { Drive } from './drive';
+import { installJunction, JUNCTION, RED_TIME, sideTraffic, LANE, herds, makeTrip } from './trip';
+import { populate } from './wildlife';
+import { roadsideX, WALK } from './view';
 import { PLACES } from './art';
 
 const fresh = (): Log => ({ car: 'rouge', paint: -1, wheel: 0, badge: 0, seen: [], recent: [] });
@@ -54,4 +58,72 @@ describe('Le carnet de voyages', () => {
     // Le jumeau réutilise la tête DOM du dragon, testée dans le navigateur.
     for (const id of keys(traffic)) if (id !== 'jumeau') expect(specialCar(id).svg).not.toContain('undefined');
   });
+});
+
+describe('La circulation autour du dragon', () => {
+  for (const lanes of [2, 3]) {
+    it(`garde les trottoirs dégagés sur ${lanes} voies`, () => {
+      for (const direction of [-1, 1])
+        for (const width of [0.7, 2, 4.5, 9, 16]) {
+          const x = roadsideX(direction * 6, lanes, width);
+          expect(x * direction - width / 2).toBeGreaterThan(lanes * LANE + WALK);
+        }
+    });
+    for (const herd of keys(herds)) {
+      it(`${herd}, ${lanes} voies : les deux sens attendent et repartent`, () => {
+        const rng = createRng(12),
+          trip = makeTrip(rng),
+          v = plan(rng, 'ferme', fresh(), 1);
+        trip.legs[0].lanes = lanes;
+        trip.legs[0].items = [];
+        v.events[0] = herd;
+        populate(trip, v);
+        const d = new Drive(trip, rng);
+        const group = d.ducks[0];
+        const car = d.vehicles[1];
+        car.s = 81;
+        let stopped = false,
+          opposite = false;
+        for (let i = 0; i < 1260 && d.s < 109; i++) {
+          d.step(1 / 60);
+          if (group.walking && !group.done) {
+            if (d.s >= group.s - 6 || car.s < group.s) throw new Error('passage occupé');
+            stopped ||= d.v < 0.05;
+            opposite ||= car.v === 0;
+          }
+        }
+        expect([group.done, stopped, opposite]).toEqual([true, true, true]);
+        expect(d.s).toBeGreaterThan(group.s);
+        expect(car.s).toBeLessThan(group.s);
+      });
+    }
+  }
+});
+
+it('libère entièrement le carrefour avant de donner le vert et protège le train', () => {
+  for (const id of ['feuVert', 'train'] as const) {
+    for (let seed = 1; seed <= 18; seed++) {
+      const rng = createRng(seed),
+        trip = makeTrip(rng);
+      installJunction(trip.legs[0], id);
+      const d = new Drive(trip, rng);
+      d.halt = JUNCTION - 16;
+      for (let f = 0; f < 1450 && !d.green; f++) {
+        d.step(1 / 60);
+        if (d.junctionTime > 0 && d.vehicles.some((car) => Math.abs(car.s - JUNCTION) < 9)) throw Error('voie non dégagée');
+      }
+      expect(d.green).toBe(true);
+      expect(d.v).toBe(0);
+      expect(d.s).toBe(d.halt);
+      d.halt = Infinity;
+      for (let i = 0; i < 164; i++) d.step(1 / 60);
+      expect(d.s).toBeGreaterThan(JUNCTION);
+    }
+  }
+  for (let n = 0; n < 4; n++) {
+    const a = sideTraffic(0, n),
+      b = sideTraffic(RED_TIME, n);
+    expect(a.x * b.x).toBeLessThan(0);
+    expect(Math.abs(b.x)).toBeGreaterThan(3 * LANE + 5);
+  }
 });
