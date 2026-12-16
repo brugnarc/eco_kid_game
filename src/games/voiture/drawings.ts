@@ -44,7 +44,7 @@ export function scenery(id: World, n: number): Art {
     const a = SCENERY[['tour1', 'maison1', 'tour2', 'maison2'][n]];
     return { ...a, svg: a.svg.replaceAll(c('glass'), c('yellow')).replaceAll(c('wall-blue'), c('violet-dark')) };
   }
-  if (n === 0 && special[id]) return art(200, 184, 9, special[id]!);
+  if (n === 0 && special[id]) return art(200, 184, id === 'champs' ? 5.4 : 9, special[id]!);
   const icon = worlds[id][2 + ((n + 2) % 3)];
   if (icon === '⛵') return art(200, 184, 5.6, ship.replace(glyph('☠️', 69, 102, 34), '').replaceAll(c('cream'), c('yellow')));
   if (icon === '🚜')

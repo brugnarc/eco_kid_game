@@ -3,17 +3,19 @@
 // tourne doucement au loin, et le sol plonge derrière l'horizon (les maisons montent de derrière).
 
 import type { Voyage } from './voyage';
-import { body, scenery, specialCar } from './drawings';
+import { body, specialCar } from './drawings';
+import { vistas } from './landscape';
+import { decorate, decorArt, type Prop } from './decor';
 import { cars, stops, type Car, type StopId, type Traffic } from '../../content/voiture';
 import { trains } from '../../content/voiture';
 import { profile } from './fleet';
-import { barn, fence, locomotive, wagon } from './props';
+import { locomotive, wagon } from './props';
 import { BAY_WIDTH, BAY_IN, BAY_OUT, ease, JUNCTION, sideTraffic } from './trip';
 import { art, c, rect, glyph, circle, path } from './art';
 import { wait } from '../../core/time';
 import { Pacer } from '../../core/pace';
 import { createRng, type Rng } from '../../core/rng';
-import { CAR_M, CAR_W, SCENERY, THINGS, VEHICLES, PLACES, headBack, headFront, sign, type Art } from './art';
+import { CAR_M, CAR_W, THINGS, VEHICLES, PLACES, headBack, headFront, sign, type Art } from './art';
 import { DUCK_GAP, DUCKLINGS, laneX, type Drive } from './drive';
 import { raster, resolver, sized, type Sprite } from './sprites';
 import { cabin, tall } from './fleet';
@@ -35,11 +37,6 @@ export function roadsideX(x: number, lanes: number, width: number): number {
 const GLOW_BACK = 5;
 const GLOW_AHEAD = 30;
 
-interface Prop {
-  sprite: string;
-  x: number;
-  s: number;
-}
 interface Puff {
   x: number;
   s: number;
@@ -59,7 +56,9 @@ const HALF_PI = Math.PI / 2;
 export class RoadView {
   private g: CanvasRenderingContext2D;
   private sprites = new Map<string, Sprite>();
-  private props: Prop[][] = [];
+  private props: Prop[][];
+  private branchWorld: Voyage['route'][number];
+  private decorRng: Rng;
   private bends: number[];
   private puffs: Puff[] = [];
   private smoke = createRng(901);
@@ -117,7 +116,7 @@ export class RoadView {
     private canvas: HTMLCanvasElement,
     private drive: Drive,
     private place: PlaceId,
-    private rng: Rng,
+    rng: Rng,
     private voyage: Voyage,
     private discover: (id: Traffic) => void,
   ) {
@@ -126,7 +125,9 @@ export class RoadView {
     const palette: Record<string, string> = {};
     this.color = (name) => (palette[name] ??= this.resolve(`var(--${name})`));
     this.bends = drive.trip.legs.map(() => (rng.next() < 0.5 ? -1 : 1) * (0.0016 + rng.next() * 0.0012));
-    this.props = drive.trip.legs.map((_, i) => this.decorate(i));
+    this.branchWorld = voyage.route[2];
+    this.decorRng = createRng(rng.int(0, 0x7fffffff));
+    this.props = drive.trip.legs.map((_, i) => decorate(drive.trip, i, voyage, this.decorRng));
     this.side = 0;
     this.resize();
   }
@@ -170,33 +171,26 @@ export class RoadView {
   }
 
   async changeBranch() {
-    this.props[2] = this.decorate(2);
-    const id = this.voyage.route[2];
-    if (id === 'ville' || this.sprites.has(id + 0)) return this.clearWalk(2);
-    if (id === 'bois' && !this.sprites.has('sapin'))
-      this.sprites.set('sapin', await raster(SCENERY.sapin, this.k * this.dpr * 0.6, this.resolve));
+    const world = this.voyage.route[2];
+    if (world === this.branchWorld) return;
+    const props = decorate(this.drive.trip, 2, this.voyage, this.decorRng);
+    const missing = [...new Set(props.map((p) => p.sprite))].filter((id) => !this.sprites.has(id));
     await Promise.all(
-      [0, 1, 2, 3].map(async (n) => {
-        this.sprites.set(id + n, await raster(scenery(id, n), this.k * this.dpr * 0.6, this.resolve));
+      missing.map(async (id) => {
+        const [a, q] = decorArt(id);
+        this.sprites.set(id, await raster(a, this.k * this.dpr * q, this.resolve));
       }),
     );
+    this.props[2] = props;
     this.clearWalk(2);
+    this.branchWorld = world;
   }
 
   async load(): Promise<void> {
     const all: Record<string, [Art, number]> = {};
     const needed = new Set(this.drive.trip.legs.flatMap((l) => l.items.map((it) => (it.type === 'slow' ? it.kind : it.type))));
     for (const [id, a] of Object.entries(VEHICLES)) if (id !== 'pompiers' || needed.has('fire')) all[id] = [a, 0.75];
-    // Le virage libre peut réimplanter la ville avec d'autres maisons.
-    if (this.voyage.route.includes('ville')) {
-      for (const [id, a] of Object.entries(SCENERY)) all[id] = [a, 0.6];
-    } else {
-      for (const p of this.props.flat()) if (SCENERY[p.sprite]) all[p.sprite] = [SCENERY[p.sprite], 0.6];
-    }
-    for (const id of new Set(this.voyage.route))
-      if (id !== 'ville') {
-        for (let n = 0; n < 4; n++) all[id + n] = [scenery(id, n), 0.6];
-      }
+    for (const { sprite } of this.props.flat()) all[sprite] ??= decorArt(sprite);
     for (const id of this.voyage.fleet) all[id] = [specialCar(id), 0.75];
     for (const [id, a] of Object.entries(THINGS)) {
       if (id === 'arc' && !needed.has('rainbow')) continue;
@@ -278,11 +272,6 @@ export class RoadView {
         1,
       ];
     }
-    if (this.voyage.log.car === 'tracteur') {
-      all.grange = [art(200, 200, 10.4, barn), 0.85];
-      all.cloture = [art(404, 86, 8, fence, false), 0.8];
-    }
-    if (this.voyage.log.car === 'depanneuse') all.atelier = [PLACES.caserne.art, 0.85];
     const signs: (Car | StopId)[] = [this.voyage.stop];
     if (this.voyage.job) signs.push(this.voyage.log.car);
     if (this.voyage.fork[0] === 'lavage') signs.push('plein', 'lavage');
@@ -410,66 +399,6 @@ export class RoadView {
         color: this.color(colors[n % colors.length]),
       });
     }
-  }
-
-  // ---------- Le décor au bord de la route ----------
-
-  private decorate(i: number): Prop[] {
-    const { legs } = this.drive.trip;
-    const leg = legs[i];
-    const hw = leg.lanes * LANE;
-    const prev = legs[i - 1];
-    const next = legs[i + 1];
-    const out: Prop[] = [];
-    const from = prev ? -85 : 4;
-    const to = leg.length - (next ? next.lanes * LANE + 13 : 22);
-    const houses = ['maison1', 'maison2', 'maison3', 'maison4', 'tour1', 'tour2'];
-    const green = ['arbre', 'sapin', 'arbre', 'buisson'];
-    const job = leg.bays && this.voyage.job ? leg.bays[leg.bays.length - 1] : undefined;
-    const landmark = this.voyage.log.car === 'tracteur' ? 'grange' : this.voyage.log.car === 'depanneuse' ? 'atelier' : null;
-    if (job && landmark) {
-      out.push({ sprite: landmark, x: -hw - 10, s: job + 4 });
-      if (landmark === 'grange') for (const s of [job - 4, job + 12]) out.push({ sprite: 'cloture', x: -hw - 7, s });
-    }
-    for (const side of [-1, 1]) {
-      // de ce côté arrive la route d'avant ; en face est planté le panneau
-      const joins = prev && (prev.turn === 'right' ? 1 : -1) === side;
-      const gap = !prev ? 0 : joins ? prev.lanes * LANE + 14 : 13;
-      let last = '';
-      for (let s = from, n = 0; s < to; s += 6.2, n++) {
-        if (Math.abs(s) < gap || (leg.junction && Math.abs(s - JUNCTION) < 16)) continue;
-        if (side < 0 && job && landmark && Math.abs(job + 4 - s) < 8) continue;
-        if (side > 0 && leg.bays?.some((at) => s > at - BAY_IN - 5 && s < at + BAY_OUT + 6)) continue;
-        const jit = this.rng.next();
-        const world = this.voyage.route[i];
-        if ((world === 'mer' || world === 'pirate') && prev && Math.abs(s) < prev.lanes * LANE + 17) continue;
-        if (world !== 'ville') {
-          const forest = ['bois', 'neige', 'mont'].includes(world);
-          const sprite =
-            world === 'champs' && (n + (side > 0 ? 1 : 0)) % 3 === 0
-              ? n % 2
-                ? 'arbre'
-                : 'buisson'
-              : forest && n % 2
-                ? 'sapin'
-                : world === 'nuit' && n % 2
-                  ? 'lampe'
-                  : world + ((n + (side > 0 ? 1 : 0) + Math.floor(n / 4)) % 4);
-          if (n % 3 === 0 && jit < 0.57 && world !== 'nuit') continue;
-          out.push({ sprite, x: side * (hw + (n % 2 ? 4 : 8) + jit), s });
-          continue;
-        }
-        if (n % 2) {
-          out.push({ sprite: n % 4 === 1 ? 'lampe' : this.rng.pick(green), x: side * (hw + (n % 4 === 1 ? 1.9 : 4.6 + jit)), s });
-          continue;
-        }
-        const pick = this.rng.pick(this.rng.next() < 0.78 ? houses.filter((x) => x !== last) : green);
-        last = pick;
-        out.push({ sprite: pick, x: side * (hw + WALK + 6.4 + jit * 1.5), s });
-        if (jit > 0.5) out.push({ sprite: this.rng.pick(green), x: side * (hw + WALK + 16 + jit * 6), s: s + 3 });
-      }
-    }
-    return out;
   }
 
   // ---------- Projection ----------
@@ -619,7 +548,14 @@ export class RoadView {
 
     const leg = d.leg;
     const next = d.trip.legs[d.i + 1];
-    for (const p of this.props[d.i]) if (p.s > this.cam.s - 24 && p.s < this.cam.s + this.ridgeZ * 1.6) put(p.sprite, p.x, p.s);
+    // La caméra passe au-dessus du talus droit : ses fleurs sortent du
+    // champ avant de pouvoir recouvrir les roues en vue de profil.
+    const nearBank = this.orbit ? 1 - ease(this.orbit.turn / 0.4) : 1;
+    for (const p of this.props[d.i]) {
+      if (p.s <= this.cam.s - 24 || p.s >= this.cam.s + this.ridgeZ * 1.6) continue;
+      if (p.x > 0 && nearBank < 1) put(p.sprite, p.x, p.s, { alpha: nearBank });
+      else put(p.sprite, p.x, p.s);
+    }
     if (next && leg.length - d.s < 150) {
       const revealNext = clamp((68 - leg.length + d.s) / 32);
       for (const p of this.props[d.i + 1]) {
@@ -1332,10 +1268,21 @@ export class RoadView {
         g.fill();
       }
     g.globalAlpha = 1;
+    const vista = vistas[this.world];
+    if (vista) {
+      g.save();
+      g.scale(W / 1000, H / 240);
+      for (const [shade, outline] of vista) {
+        g.fillStyle = this.color('road-' + shade);
+        g.fill(new Path2D(outline));
+      }
+      g.restore();
+    }
     for (const [color, base, amp, n] of [
       ['road-hill-far', 0.83, 0.1, 2],
       ['road-hill', 0.93, 0.07, 3],
     ] as const) {
+      if (vista && n === 2) continue;
       g.fillStyle = this.color(
         this.dark
           ? 'road-tyre-light'
@@ -1345,7 +1292,11 @@ export class RoadView {
               ? 'road-yellow'
               : this.world === 'neige'
                 ? 'road-line'
-                : color,
+                : this.world === 'magie'
+                  ? n === 2
+                    ? 'road-uni-shade'
+                    : 'road-wall-rose'
+                  : color,
       );
       g.beginPath();
       g.moveTo(0, H);

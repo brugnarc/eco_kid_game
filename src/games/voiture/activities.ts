@@ -356,7 +356,7 @@ export async function mission(ctx: GameContext, host: HTMLElement, v: Voyage, n:
   switch (id) {
     case 'tracteur': {
       if (n < 2) {
-        await act(n === 0 ? 'Voilà une botte de foin ! Charge-la dans la remorque.' : 'Encore une botte de foin pour la vache !');
+        await act(n === 0 ? 'La vache a faim ! Charge une botte de foin pour elle.' : 'Encore une botte de foin pour la vache !');
         if (ctx.over) return;
         sound.play('jump');
         prop.style.opacity = '0';

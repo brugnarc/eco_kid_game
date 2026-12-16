@@ -3,6 +3,7 @@ import { createRng } from '../../core/rng';
 import { cars, destinations, jobs, stops, surprises, traffic, worlds } from '../../content/voiture';
 import { branch, keys, plan, type Log } from './voyage';
 import { body, scenery, specialCar } from './drawings';
+import { decorate, decorArt } from './decor';
 import { Drive, laneX } from './drive';
 import {
   addBay,
@@ -129,6 +130,64 @@ describe('Le carnet de voyages', () => {
       if (id !== 'ville') for (let i = 0; i < 4; i++) expect(scenery(id, i).svg).not.toContain('undefined');
     // Le jumeau réutilise la tête DOM du dragon, testée dans le navigateur.
     for (const id of keys(traffic)) if (id !== 'jumeau') expect(specialCar(id).svg).not.toContain('undefined');
+  });
+});
+
+describe('Les paysages au bord de la route', () => {
+  it('garnit les deux côtés de la route mais garde un seul grand repère par monde', () => {
+    const seen = new Set<string>();
+    for (const world of keys(worlds))
+      for (let seed = 1; seed <= 20; seed++) {
+        const rng = createRng(seed);
+        const trip = makeTrip(rng);
+        const voyage = plan(rng, 'ferme', fresh(), 1);
+        voyage.route.fill(world);
+        const props = trip.legs.map((_, i) => decorate(trip, i, voyage, rng));
+        if (world !== 'ville' && world !== 'nuit') expect(props.flat().filter((p) => p.sprite === world + '0')).toHaveLength(1);
+        for (const side of [-1, 1]) {
+          const edge = props[0].filter((p) => Math.sign(p.x) === side);
+          expect(edge.length).toBeGreaterThanOrEqual(14);
+          expect(edge.length).toBeLessThanOrEqual(25);
+        }
+        for (const row of props) {
+          for (let i = 0; i < row.length; i++) {
+            const p = row[i];
+            if (!seen.has(p.sprite)) {
+              seen.add(p.sprite);
+              expect(decorArt(p.sprite)[0].svg).not.toContain('undefined');
+            }
+            if (!i) continue;
+            const prev = row[i - 1];
+            expect(p.s).toBeGreaterThanOrEqual(prev.s);
+            expect(p.sprite).not.toBe(prev.sprite);
+          }
+        }
+      }
+  });
+  it('varie les prés et réserve le foin et la vache au tracteur, y compris près des aires', () => {
+    const gardens = new Set<string>();
+    for (let seed = 1; seed <= 50; seed++) {
+      const rng = createRng(seed),
+        trip = makeTrip(rng);
+      const voyage = plan(rng, 'ferme', { ...fresh(), car: 'tracteur' }, 1);
+      voyage.route.fill('champs');
+      addBay(trip.legs[0], DOCK);
+      const props = decorate(trip, 0, voyage, rng);
+      expect(props.filter((p) => p.sprite === 'grange')).toHaveLength(1);
+      for (const p of props) {
+        gardens.add(p.sprite);
+        if (p.sprite === 'champs0') {
+          expect(decorArt(p.sprite)[0].m).toBeLessThan(6);
+          expect(Math.abs(p.x) - trip.legs[0].lanes * LANE).toBeGreaterThanOrEqual(15);
+        }
+        if (p.x > 0 && p.s > DOCK - BAY_IN - 5 && p.s < DOCK + BAY_OUT + 6) {
+          const width = decorArt(p.sprite)[0].m;
+          expect(p.x - width / 2).toBeGreaterThan(trip.legs[0].lanes * LANE + BAY_WIDTH + WALK + 0.6);
+        }
+        expect(['champs1', 'champs2', 'champs3']).not.toContain(p.sprite);
+      }
+    }
+    expect([...gardens]).toEqual(expect.arrayContaining(['champs0', 'tournesols', 'mirabellier', 'potager']));
   });
 });
 
