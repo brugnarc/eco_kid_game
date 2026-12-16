@@ -13,11 +13,23 @@ import { Drive, type Event } from './drive';
 import { PLACES, headFront, inline } from './art';
 import { playScene } from './scenes';
 import { showTown, type Choice } from './town';
-import { installJunction, RED_TIME, JUNCTION, makeTrip, type Side, type SlowKind } from './trip';
+import {
+  installParking,
+  addBay,
+  DOCK,
+  SECOND_DOCK,
+  installJunction,
+  RED_TIME,
+  JUNCTION,
+  makeTrip,
+  type Side,
+  type SlowKind,
+} from './trip';
 import { RoadView } from './view';
 import { book, cars, visits, type Visit } from '../../content/voiture';
 import { branch, collect, configure } from './voyage';
 import { ask, crossing, finale, mission } from './activities';
+import { disembark, StopMotion, type WalkIn } from './direction';
 import { encounters } from './encounters';
 import './voiture.css';
 import './voyages.css';
@@ -60,14 +72,23 @@ const game: CustomGame = {
       populate(trip, voyage);
       if (voyage.fork[0] !== 'lavage' && (voyage.stop === 'feuVert' || voyage.stop === 'train' || voyage.stop === 'chantier'))
         installJunction(trip.legs[2], voyage.stop);
-      if (voyage.fork[0] !== 'lavage' && voyage.stop === 'parking') trip.legs[3].parking = voyage.variant % 3;
-      await ride(town, wrap, ctx, stops, voyage, trip);
-      if (ctx.over) return;
+      installParking(trip.legs[3], voyage.stop === 'parking' && voyage.fork[0] !== 'lavage' ? voyage.variant % 3 : 1);
+      const service = voyage.fork[0] === 'lavage' || ['plein', 'lavage', 'roue', 'bac', 'pont'].includes(voyage.stop);
+      if (service) addBay(trip.legs[2], DOCK);
+      if (voyage.job) {
+        for (let i = 0; i < 3; i++)
+          addBay(
+            trip.legs[i],
+            i === 2 && (service || trip.legs[i].junction || trip.legs[i].works !== undefined) ? SECOND_DOCK : DOCK,
+          );
+      }
+      const walkIn = await ride(town, wrap, ctx, stops, voyage, trip);
+      if (ctx.over || !walkIn) return;
       wrap.dataset.phase = 'scene';
       ctx.setPrompt('');
       collect(ctx, town.log, town.place);
-      if (town.place in visits) await finale(ctx, wrap, town.place as Visit, voyage);
-      else await playScene(town.place, wrap, ctx, (stop) => stops.push(stop));
+      if (town.place in visits) await finale(ctx, wrap, town.place as Visit, voyage, walkIn);
+      else await playScene(town.place, wrap, ctx, (stop) => stops.push(stop), walkIn);
       if (!ctx.over) ctx.finish();
     })();
 
@@ -83,7 +104,7 @@ async function ride(
   stops: (() => void)[],
   voyage: ReturnType<typeof configure>,
   trip: ReturnType<typeof makeTrip>,
-): Promise<void> {
+): Promise<WalkIn | undefined> {
   const { place } = town;
   const { voice, sound } = ctx;
   const road = h('div', 'vo-road');
@@ -110,12 +131,14 @@ async function ride(
   const arrived = new Promise<void>((r) => (over = r));
   const drive = new Drive(trip, ctx.rng, (e) => happen(e));
   const view = new RoadView(canvas, drive, place, ctx.rng, voyage, (id) => collect(ctx, town.log, id));
+  const camera = new StopMotion(ctx, view, road);
   const fun = encounters(ctx, road, voyage, view, drive);
 
   await Promise.all([view.load(), town.gone]);
   if (ctx.over) return;
   view.frame(0);
-  town.close();
+  await camera.launch(town.town, town.car);
+  if (ctx.over) return;
   wrap.dataset.phase = 'drive';
 
   const later = (ms: number, fn: () => void) => setTimeout(() => !ctx.over && drive.state !== 'done' && fn(), dur(ms));
@@ -167,12 +190,17 @@ async function ride(
     ctx.setPrompt(HOW);
     sound.play('bravo');
   }
+  function needsStop() {
+    return !visited && drive.i === (voyage.stop === 'parking' ? 3 : 2);
+  }
   function nextHalt() {
-    const i = drive.i;
-    const stop = !visited && i === (voyage.stop === 'parking' ? 3 : 2);
-    const job = voyage.job && i < 3 && jobLeg !== i;
-    drive.halt = stop ? (i === 3 ? 136 : JUNCTION - 16) : job ? (i === 2 ? 134 : 99) : Infinity;
-    view.haltIcon = stop ? (voyage.stop === 'essuie' ? undefined : voyage.stop) : job ? town.log.car : undefined;
+    const { leg, i } = drive;
+    if (needsStop()) {
+      const onRoad = leg.junction || leg.works !== undefined || voyage.stop === 'essuie';
+      drive.halt = i === 3 ? leg.length - 32 : onRoad ? JUNCTION - 16 : DOCK;
+    } else if (voyage.job && i < 3 && jobLeg !== i && leg.bays) {
+      drive.halt = leg.bays[leg.bays.length - 1];
+    } else drive.halt = Infinity;
   }
   const enter = () => {
     nextHalt();
@@ -213,6 +241,7 @@ async function ride(
   function schedule() {
     const { i, s } = drive;
     if (drive.state !== 'drive') return;
+    if (i === 3 && voyage.stop !== 'parking' && s >= drive.leg.length - 34) drive.parkedLane = drive.leg.parking;
     if (i !== eventLeg && s > 15) {
       eventLeg = i;
       const id = voyage.events[i];
@@ -255,18 +284,15 @@ async function ride(
       void steer();
       return;
     }
-    const stop = view.haltIcon === voyage.stop;
+    const stop = needsStop();
     if (stop) visited = true;
     else jobLeg = i;
-    view.smile(1.7);
     pause(async () => {
-      if (stop) await crossing(ctx, wrap, voyage);
-      else await mission(ctx, wrap, voyage, i);
+      if (stop) await crossing(ctx, wrap, voyage, camera);
+      else await mission(ctx, wrap, voyage, i, camera);
       if (ctx.over) return;
-      if ((!stop && ['bus', 'depanneuse', 'tracteur'].includes(town.log.car)) || (stop && voyage.stop === 'roue'))
-        await view.updateCar(jobLeg + 1);
       nextHalt();
-      view.smile(1.3);
+      view.smile(0.75);
       sound.tone(cars[town.log.car][3] * 0.22, 0.85, 'triangle', 0.08, 173);
     });
   }
@@ -367,20 +393,19 @@ async function ride(
         return;
       case 'arrive':
         view.smile(9);
-        view.bounce();
         sound.play('bravo');
         void voice.say('On est arrivés !');
         if (town.log.car === 'bus') {
           fun.unload();
           void wait(3000).then(over);
-        } else void wait(1900).then(over);
+        } else void wait(1030).then(over);
     }
   }
 
   stops.push(
     onTap(road, (ev) => {
       if (ctx.over || drive.state === 'done') return;
-      if (paused || maneuver) return;
+      if (paused || maneuver || drive.steering) return;
       if (waiting) {
         proceed();
         return;
@@ -404,6 +429,7 @@ async function ride(
   resizeProgress();
   const resize = () => {
     view.resize();
+    camera.repaint();
     resizeProgress();
   };
   addEventListener('resize', resize);
@@ -454,16 +480,9 @@ async function ride(
   later(1800, () => voice.sayNext(HOW));
 
   await arrived;
+  if (ctx.over) return;
   road.style.pointerEvents = 'none';
-  road.style.zIndex = '10';
-  road.animate(
-    [
-      { opacity: 1, transform: 'none' },
-      { opacity: 0, transform: 'scale(1.35)' },
-    ],
-    { duration: dur(820), fill: 'forwards', easing: 'ease-in-out' },
-  );
-  void wait(840).then(() => road.remove());
+  return disembark(ctx, wrap, road, view, (fn) => stops.push(fn));
 }
 
 export default game;

@@ -100,18 +100,21 @@
   top: 55%;
 }
 .vo-stop.vo-sea .vo-extra.vo-control {
-  top: 34%;
-  left: 75%;
+  top: 36%;
+  left: 78%;
 }
-.vo-stop[data-activity='tracteur'] {
-  background: linear-gradient(
-    var(--road-sky-top),
-    var(--road-sky-bottom) 42%,
-    var(--road-hill) 42% 51%,
-    var(--road-grass) 51% 65%,
-    var(--road-walk) 65% 80%,
-    var(--road-grass-2) 80%
-  );
+.vo-stop.vo-sea .vo-control::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 47%;
+  width: 6%;
+  height: 34vh;
+  background: var(--road-ink);
+  z-index: -1;
+}
+.vo-stop.vo-sea .vo-control > svg {
+  width: 27vmin;
 }
 .vo-stop[data-activity='tracteur'] .vo-player {
   width: 29%;
@@ -147,17 +150,6 @@
 }
 .vo-bale.is-empty {
   opacity: 0;
-}
-.vo-fence {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 40%;
-  display: flex;
-  z-index: 1;
-}
-.vo-fence svg {
-  width: 34%;
 }
 .vo-stop[data-activity='tracteur'] .vo-prop {
   z-index: 2;
@@ -320,16 +312,10 @@
 }
 .vo-stop[data-activity='plein'] .vo-hose {
   z-index: 4;
+  transform-origin: 96% 18%;
 }
 .vo-ride .vo-profile {
   height: 100%;
-}
-.vo-stop[data-activity='tracteur'] .vo-backdrop {
-  bottom: 48%;
-}
-.vo-stop[data-activity='tracteur'] .vo-backdrop svg:nth-child(2) {
-  height: auto;
-  max-height: 100%;
 }
 .vo-stop .vo-prop.vo-parents svg {
   width: 51%;
@@ -473,4 +459,56 @@
 .vo-road .vo-ask.vo-target .vo-btn::before {
   background: var(--glow);
   opacity: 0.28;
+}
+
+.vo-pivot {
+  position: absolute;
+  z-index: 11;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  will-change: transform;
+}
+.vo-pivot > .vo-player,
+.vo-pivot > .vo-ride {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+}
+.vo-pivot .vo-profile {
+  height: 100%;
+}
+
+.vo-stop.vo-bay:not(.vo-scene) {
+  background: transparent;
+}
+.vo-bay .vo-extra {
+  z-index: 2;
+}
+.vo-bay .vo-prop {
+  z-index: 2;
+}
+
+.vo-alight {
+  position: absolute;
+  z-index: 12;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  filter: drop-shadow(0 var(--lift) 0 var(--shadow));
+}
+.vo-stop.vo-bay .vo-prop {
+  bottom: 28%;
+  top: auto;
+  translate: -50% 0;
+}
+.vo-stop.vo-bay[data-activity='tracteur'] .vo-prop {
+  bottom: 25%;
+}
+.vo-stop.vo-bay[data-activity='bus'] .vo-extra {
+  bottom: 29%;
+  top: auto;
+  translate: -50% 0;
+}
+.vo-stop.vo-bay.vo-zebra .vo-prop {
+  bottom: 37%;
 }

@@ -40,9 +40,10 @@ ${[0.02, 0.98].flatMap((x) => [0.34, 0.52].map((ty) => tree(w * x, hh * ty, 1.2)
 export interface Choice {
   place: PlaceId;
   log: Log;
-  /** Le dragon est parti en voiture. La ville reste affichée jusqu'à close(). */
+  /** Le dragon est monté. La caméra peut quitter la ville en suivant la voiture. */
   gone: Promise<void>;
-  close(): void;
+  town: HTMLElement;
+  car: HTMLElement;
 }
 
 /** Rend le lieu dès qu'il est touché : la route se prépare pendant que le dragon monte en voiture. */
@@ -154,11 +155,8 @@ export async function showTown(wrap: HTMLElement, ctx: GameContext): Promise<Cho
     place,
     log,
     gone: leave(place, town, places[place], car, dragon, ctx),
-    close: () => {
-      town.style.pointerEvents = 'none';
-      town.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur(480), fill: 'forwards' });
-      void wait(500).then(() => town.remove());
-    },
+    town,
+    car,
   };
 }
 
@@ -212,17 +210,6 @@ async function leave(
     300,
   );
   await wait(450);
-  ctx.sound.tone(70, 0.8, 'sawtooth', 0.06, 190);
-  ctx.sound.play('whoosh');
-  await anim(
-    car,
-    [
-      { transform: 'translateX(-50%)' },
-      { transform: 'translateX(-50%) translateY(10%)', offset: 0.2 },
-      { transform: 'translateX(-50%) translateY(-75%) scale(.35)', opacity: 1, offset: 0.9 },
-      { transform: 'translateX(-50%) translateY(-85%) scale(.3)', opacity: 0 },
-    ],
-    900,
-    { easing: 'ease-in' },
-  ).finished.catch(() => undefined);
+  // La caméra prend le relais au même endroit, avec le dragon à bord.
+  town.style.pointerEvents = 'none';
 }

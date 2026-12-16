@@ -6,6 +6,9 @@
 import type { Rng } from '../../core/rng';
 import {
   JUNCTION,
+  BAY_IN,
+  BAY_OUT,
+  bayPath,
   RED_TIME,
   herds,
   type Herd,
@@ -89,6 +92,17 @@ export class Drive {
   halt = Infinity;
   junctionTime = 0;
   parkedLane?: number;
+  private approach?: { s: number; from: number };
+  get indicator(): Side | null {
+    const bay = this.approach;
+    return !bay ? null : this.s < bay.s ? 'right' : this.halt === bay.s ? null : 'left';
+  }
+  get steering() {
+    return !!this.approach || this.parkedLane !== undefined;
+  }
+  get atBay() {
+    return this.approach?.s === this.s && this.s === this.halt;
+  }
   get green() {
     return this.junctionTime >= RED_TIME;
   }
@@ -193,7 +207,7 @@ export class Drive {
       this.emit({ type: 'wrong', side });
       return;
     }
-    if (this.state !== 'drive' || this.parkedLane !== undefined) return;
+    if (this.state !== 'drive' || this.steering) return;
     const to = this.lane + (side === 'left' ? -1 : 1);
     const why =
       this.leg.works === to && Math.abs(this.s - JUNCTION) < 22
@@ -242,7 +256,12 @@ export class Drive {
     this.quiet += dt;
     if (this.state === 'done') return;
     if (this.leg.junction && this.s >= JUNCTION - 16) this.junctionTime += dt;
-    this.move(dt);
+    this.moveTraffic(dt);
+    if (!this.approach && this.halt - this.s <= BAY_IN && this.leg.bays?.includes(this.halt)) {
+      this.approach = { s: this.halt, from: this.x };
+      this.turbo = 0;
+      this.unstick();
+    }
     if (this.state === 'turn') return this.turning(dt);
     if (this.state === 'cross') return this.waiting(dt, this.leg.turn, () => this.go(true));
     const stop = stopAt(this.trip, this.i);
@@ -251,6 +270,7 @@ export class Drive {
     // jusqu'où peut-on rouler, et à quelle vitesse ?
     const limit = (gap: number, v = 0) => Math.sqrt(v * v + 14 * Math.max(0, gap));
     let want = Math.min(this.turbo > 0 ? 20 : CRUISE, Math.max(0.8, limit(stop - this.s)));
+    if (this.approach) want = Math.min(want, 7.8, Math.sqrt(Math.max(0, 5.6 * (this.halt - this.s))));
     if (this.parkedLane !== undefined) want = Math.min(want, 4.2);
     if (this.halt < Infinity) want = Math.min(want, Math.sqrt(Math.max(0, 10 * (this.halt - this.s))));
     const lead = this.ahead();
@@ -265,14 +285,25 @@ export class Drive {
     if (this.s >= this.halt) this.v = 0;
 
     // glisse vers le milieu de sa voie
-    const dx = laneX(this.parkedLane ?? this.lane) - this.x;
-    const speed = Math.min(6.5, 2 + this.v * 0.6) * Math.min(1, 0.2 + Math.abs(dx));
-    this.x += Math.sign(dx) * Math.min(Math.abs(dx), speed * dt);
-    this.yaw += (Math.max(-0.2, Math.min(0.2, dx * 0.1)) - this.yaw) * Math.min(1, dt * 8);
-
+    if (this.approach) {
+      const offset = this.s - this.approach.s;
+      const x = bayPath(offset, this.approach.from, this.leg.lanes);
+      const yaw = Math.atan2(x - this.x, Math.max(0.001, this.v * dt));
+      this.yaw += (yaw - this.yaw) * Math.min(1, dt * 9);
+      this.x = x;
+      if (offset >= BAY_OUT) {
+        this.lane = this.leg.lanes - 1;
+        this.approach = undefined;
+      }
+    } else {
+      const dx = laneX(this.parkedLane ?? this.lane) - this.x;
+      const speed = Math.min(6.5, 2 + this.v * 0.6) * Math.min(1, 0.2 + Math.abs(dx));
+      this.x += Math.sign(dx) * Math.min(Math.abs(dx), speed * dt);
+      this.yaw += (Math.max(-0.2, Math.min(0.2, dx * 0.1)) - this.yaw) * Math.min(1, dt * 8);
+    }
     this.surprises();
 
-    if (lead && lead.kind !== 'pompiers' && lead.lane === this.lane && lead.s - this.s < FOLLOW + 3) {
+    if (!this.steering && lead && lead.kind !== 'pompiers' && lead.lane === this.lane && lead.s - this.s < FOLLOW + 3) {
       if (!lead.said) {
         lead.said = true;
         this.emit({ type: 'slow', kind: lead.kind as SlowKind });
@@ -321,7 +352,7 @@ export class Drive {
   }
 
   /** Les autres : circulation, canards. */
-  private move(dt: number): void {
+  moveTraffic(dt: number): void {
     const end = this.leg.length;
     for (const w of this.vehicles) {
       w.age += dt;

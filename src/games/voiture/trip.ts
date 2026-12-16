@@ -26,6 +26,8 @@ export type Item =
 export const JUNCTION = 87;
 export const RED_TIME = 7.1;
 export interface Leg {
+  /** Centres des aires aménagées à droite, dans l'ordre de passage. */
+  bays?: number[];
   junction?: 'feuVert' | 'train';
   works?: number;
   parking?: number;
@@ -125,4 +127,37 @@ export function installJunction(leg: Leg, id: 'feuVert' | 'train' | 'chantier') 
 export function sideTraffic(t: number, n: number) {
   const direction = n % 2 ? -1 : 1;
   return { x: direction * (t - 2.25 - n * 0.85) * 15, s: JUNCTION - direction * 2.35, flip: direction < 0 };
+}
+
+/** Après un dépassement tardif, garder le champ libre derrière les places
+ * quand la caméra recule et que Petit Dragon sort de la voiture. */
+export function installParking(leg: Leg, lane: number) {
+  leg.parking = lane;
+  for (const item of leg.items) if (item.type === 'slow') leg.length = Math.max(leg.length, item.s + 124);
+}
+
+export const BAY_WIDTH = 4.8;
+export const DOCK = 76;
+export const SECOND_DOCK = 132;
+export const BAY_IN = 26;
+export const BAY_OUT = 20;
+export const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+
+/** Insérer une aire avant les véhicules à doubler. Les passages protégés,
+ * les rangées d'étoiles et les départs de camions restent hors des bretelles. */
+export function addBay(leg: Leg, s: number) {
+  (leg.bays ??= []).push(s);
+  for (const item of leg.items) {
+    if (item.s > s - BAY_IN - 2) item.s += 50;
+  }
+  // Garder de la place pour doubler et pour le prochain virage.
+  leg.length = Math.max(leg.length, s + 55, ...leg.items.map((item) => item.s + (item.type === 'slow' ? 90 : 42)));
+}
+
+export function bayPath(distance: number, from: number, lanes: number) {
+  const curb = lanes * LANE + BAY_WIDTH / 2;
+  const lane = (lanes - 0.5) * LANE;
+  return distance < 0
+    ? from + (curb - from) * ease((distance + BAY_IN) / (BAY_IN - 4))
+    : curb + (lane - curb) * ease((distance - 2) / (BAY_OUT - 2));
 }

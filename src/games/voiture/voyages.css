@@ -337,7 +337,8 @@
 .vo-sea .vo-backdrop {
   bottom: 51%;
 }
-.vo-sea::before,
+.vo-sea .vo-pier,
+.vo-sea .vo-dock,
 .vo-stop[data-activity='pont']::after {
   content: '';
   position: absolute;
@@ -347,6 +348,9 @@
   height: 10%;
   background: var(--road-walk-edge);
   border-top: var(--gap-s) solid var(--road-asphalt);
+}
+.vo-sea .vo-dock {
+  left: 62%;
 }
 .vo-stop[data-activity='pont']::after {
   left: 71%;

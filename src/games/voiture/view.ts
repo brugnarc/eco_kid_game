@@ -7,8 +7,8 @@ import { body, scenery, specialCar } from './drawings';
 import { cars, stops, type Car, type StopId, type Traffic } from '../../content/voiture';
 import { trains } from '../../content/voiture';
 import { profile } from './fleet';
-import { locomotive, wagon } from './props';
-import { JUNCTION, sideTraffic } from './trip';
+import { barn, fence, locomotive, wagon } from './props';
+import { BAY_WIDTH, BAY_IN, BAY_OUT, ease, JUNCTION, sideTraffic } from './trip';
 import { art, c, rect, glyph, circle, path } from './art';
 import { wait } from '../../core/time';
 import { Pacer } from '../../core/pace';
@@ -97,6 +97,14 @@ export class RoadView {
   private puffIn = 0;
   private pullback = 0;
   private frameSeconds = 0;
+  // Le pivot suit le même point au sol pendant tout le changement de vue.
+  private orbit?: { turn: number; x: number; y: number; width: number; profile: HTMLElement };
+  pivot(dt: number, turn: number, x: number, y: number, width: number, profile: HTMLElement) {
+    this.orbit = { turn, x, y, width, profile };
+    if (this.drive.atBay) this.drive.moveTraffic(dt);
+    this.frame(dt);
+    this.orbit = undefined;
+  }
   private head = 0;
   private headWant = 0;
   private headUntil = 0;
@@ -150,8 +158,8 @@ export class RoadView {
   async updateCar(carried = 0) {
     this.sprites.set('carFront', await raster(body(this.voyage.log, carried), this.k * this.dpr, this.resolve));
   }
+  empty = false;
   near?: Traffic;
-  haltIcon?: Car | StopId;
   private clearWalk(i: number) {
     const lanes = this.drive.trip.legs[i].lanes;
     for (const p of this.props[i]) {
@@ -270,6 +278,11 @@ export class RoadView {
         1,
       ];
     }
+    if (this.voyage.log.car === 'tracteur') {
+      all.grange = [art(200, 200, 10.4, barn), 0.85];
+      all.cloture = [art(404, 86, 8, fence, false), 0.8];
+    }
+    if (this.voyage.log.car === 'depanneuse') all.atelier = [PLACES.caserne.art, 0.85];
     const signs: (Car | StopId)[] = [this.voyage.stop];
     if (this.voyage.job) signs.push(this.voyage.log.car);
     if (this.voyage.fork[0] === 'lavage') signs.push('plein', 'lavage');
@@ -345,9 +358,9 @@ export class RoadView {
 
   /** Où est la voiture à l'écran (px CSS) : pour savoir si on touche à sa gauche ou à sa droite. */
   car(): { x: number; y: number; w: number; h: number } {
-    const w = CAR_M * this.k;
     const p = this.project(this.drive.x, this.drive.s);
-    return { x: p ? p.x : this.w / 2, y: this.h * 0.9 - w * 0.45, w: w * 1.05, h: w };
+    const w = CAR_M * (p?.k ?? this.k);
+    return { x: p ? p.x : this.w / 2, y: (p?.y ?? this.h * 0.9) - w * 0.45, w: w * 1.05, h: w };
   }
 
   /** Coordonnées de la place dans le canvas, recalculées aussi après rotation. */
@@ -412,6 +425,12 @@ export class RoadView {
     const to = leg.length - (next ? next.lanes * LANE + 13 : 22);
     const houses = ['maison1', 'maison2', 'maison3', 'maison4', 'tour1', 'tour2'];
     const green = ['arbre', 'sapin', 'arbre', 'buisson'];
+    const job = leg.bays && this.voyage.job ? leg.bays[leg.bays.length - 1] : undefined;
+    const landmark = this.voyage.log.car === 'tracteur' ? 'grange' : this.voyage.log.car === 'depanneuse' ? 'atelier' : null;
+    if (job && landmark) {
+      out.push({ sprite: landmark, x: -hw - 10, s: job + 4 });
+      if (landmark === 'grange') for (const s of [job - 4, job + 12]) out.push({ sprite: 'cloture', x: -hw - 7, s });
+    }
     for (const side of [-1, 1]) {
       // de ce côté arrive la route d'avant ; en face est planté le panneau
       const joins = prev && (prev.turn === 'right' ? 1 : -1) === side;
@@ -419,6 +438,8 @@ export class RoadView {
       let last = '';
       for (let s = from, n = 0; s < to; s += 6.2, n++) {
         if (Math.abs(s) < gap || (leg.junction && Math.abs(s - JUNCTION) < 16)) continue;
+        if (side < 0 && job && landmark && Math.abs(job + 4 - s) < 8) continue;
+        if (side > 0 && leg.bays?.some((at) => s > at - BAY_IN - 5 && s < at + BAY_OUT + 6)) continue;
         const jit = this.rng.next();
         const world = this.voyage.route[i];
         if ((world === 'mer' || world === 'pirate') && prev && Math.abs(s) < prev.lanes * LANE + 17) continue;
@@ -509,25 +530,26 @@ export class RoadView {
       g.closePath();
       return;
     }
-    const row = (i: number): [Pt, Pt] => {
-      const s = s0 + ((s1 - s0) * i) / n;
-      return [this.view(...frame(x0, s)), this.view(...frame(x1, s))];
+    // Pendant un virage ou le passage de profil, découper le contour
+    // entier aux deux plans de profondeur au lieu de redessiner chaque dalle.
+    const border: Pt[] = [];
+    const vertex = (x: number, i: number) => {
+      const [rx, rs] = frame(x, s0 + ((s1 - s0) * i) / n);
+      border.push(this.view(rx, rs));
     };
-    let a = row(0);
-    for (let i = 1; i <= n; i++) {
-      const b = row(i);
-      const quad: Pt[] = [a[0], a[1], b[1], b[0]];
-      a = b;
-      if (quad.every((p) => p[1] < 4) || quad.every((p) => p[1] > far)) continue;
-      const poly = quad.every((p) => p[1] >= 4 && p[1] <= far)
-        ? quad
-        : cut(
-            cut(quad, (p) => p[1] - 4),
-            (p) => far - p[1],
-          );
-      poly.forEach((p, j) => (j ? g.lineTo(this.sx(p[0], p[1]), this.sy(p[1])) : g.moveTo(this.sx(p[0], p[1]), this.sy(p[1]))));
-      if (poly.length) g.closePath();
+    vertex(x0, 0);
+    for (let i = 0; i <= n; i++) vertex(x1, i);
+    for (let i = n; i >= 1; i--) vertex(x0, i);
+    const poly = cut(
+      cut(border, (p) => p[1] - 4),
+      (p) => far - p[1],
+    );
+    for (let i = 0; i < poly.length; i++) {
+      const [x, z] = poly[i];
+      if (i) g.lineTo(this.sx(x, z), this.sy(z));
+      else g.moveTo(this.sx(x, z), this.sy(z));
     }
+    if (poly.length) g.closePath();
   }
 
   private fill(color: string, draw: () => void): void {
@@ -566,6 +588,7 @@ export class RoadView {
         after?: (px: number, py: number, w: number, h: number) => void;
       } = {},
     ) => {
+      if (o.alpha === 0) return;
       const sp = this.sprites.get(id);
       const [X, Z] = this.view(x, s);
       if (!sp || Z < 5 || Z > this.ridgeZ * 1.55) return;
@@ -657,14 +680,18 @@ export class RoadView {
         }
       }
     }
-    if (
-      this.haltIcon &&
-      this.haltIcon !== 'chantier' &&
-      this.haltIcon !== 'train' &&
-      this.haltIcon !== 'feuVert' &&
-      d.halt - d.s < 65
-    )
-      put('halt-' + this.haltIcon, leg.lanes * LANE + 2.25, d.halt + 14);
+    // Le panneau reste au bord de l'aire après la halte, jusqu'à ce
+    // qu'on le dépasse. L'effacer dans le contrechamp évite qu'il masque la voiture.
+    if (leg.bays)
+      for (const at of leg.bays) {
+        const job = this.voyage.job && at === leg.bays[leg.bays.length - 1];
+        const id = job ? this.voyage.log.car : this.voyage.stop;
+        put('halt-' + id, leg.lanes * LANE + BAY_WIDTH + 1.9, at + 14, {
+          alpha: ease((65 - at + d.s) / 15) * (this.orbit ? 1 - ease(this.orbit.turn / 0.55) : 1),
+        });
+      }
+    if (leg.parking !== undefined && this.voyage.stop === 'parking')
+      put('halt-parking', 12.85, leg.length - 18, { alpha: ease((d.s - leg.length + 97) / 15) });
     if (!next) put('but', 3.5, leg.length + 3);
     for (const it of leg.items) {
       if (it.type === 'star' && !d.taken.has(it)) {
@@ -734,7 +761,7 @@ export class RoadView {
       const beacon = v.kind === 'pompiers' ? 'road-blue' : v.kind === 'poubelle' ? 'road-yellow' : '';
       put(special ?? v.kind, v.x, v.s, {
         tilt: special === 'jumeau' ? Math.sin(this.time * 9) * 0.08 : 0,
-        alpha: clamp(v.age / 0.6),
+        alpha: clamp(v.age / 0.6) * (this.orbit ? 1 - ease((this.orbit.turn - 0.2) / 0.4) : 1),
         lift: moving,
         after:
           special === 'beton'
@@ -790,6 +817,7 @@ export class RoadView {
       this.glow = [0, 0, 0];
       this.puffs = [];
     }
+    if (this.orbit) c.yaw = 0;
     const turning = d.state === 'turn';
     c.yaw += ((turning ? d.yaw : 0) - c.yaw) * Math.min(1, dt * (turning ? 5 : 3.5));
     if (turning) this.side += -this.side * Math.min(1, dt * 2);
@@ -800,13 +828,40 @@ export class RoadView {
     this.lastX = d.x;
     c.x = d.x + this.side * Math.cos(c.yaw) - BACK * Math.sin(c.yaw);
     c.s = d.s - this.side * Math.sin(c.yaw) - BACK * Math.cos(c.yaw);
+    // Les derniers mètres, la caméra s'arrête progressivement derrière
+    // les trois places. On laisse au premier plan l'espace pour descendre.
+    if (d.leg.parking !== undefined) c.s -= 7.4 * ease((d.s - d.leg.length + 28) / 13);
     // Au feu, élargir progressivement le champ aux deux rues latérales.
     const blend = d.leg.junction ? clamp(1 - Math.abs(d.s - JUNCTION + 16) / 24) : 0;
     this.lens = 1 - blend * (d.leg.lanes === 3 ? 0.42 : 0.27);
     c.x -= blend * Math.min(2, d.x * 0.55);
     const t = clamp((d.s - 18) / (d.leg.length - 78));
     this.bend = turning ? 0 : (1 - blend) * this.bends[d.i] * Math.sin(t * Math.PI) ** 2;
+    // La caméra prend du recul pour voir le clignotant, le marquage et le bas-côté.
+    const edging = Math.max(0, (d.x - (d.leg.lanes - 0.5) * LANE) / (BAY_WIDTH / 2 + LANE / 2));
+    if (edging > 0 && !turning && d.leg.bays) {
+      const amount = ease(edging);
+      this.lens *= 1 - 0.13 * amount;
+      c.x -= amount * 1.25;
+      this.bend *= 1 - amount;
+    }
     this.pan += this.bend * d.v * dt * 0.8;
+    if (this.orbit) {
+      const { turn, x, y } = this.orbit;
+      this.bend *= 1 - turn;
+      // Résoudre la projection inverse pour que les pneus restent posés
+      // sur la chaussée jusqu'aux coordonnées exactes du profil.
+      const q = (y * this.h - this.hz) / this.f;
+      const endZ = (2 * this.camH) / (q + Math.sqrt(Math.max(0, q * q - 4 * DROP * this.camH)));
+      const z = BACK + (endZ - BACK) * turn;
+      const lateral = ((x - 0.5) * this.w * z) / (this.f * this.lens);
+      const offset = (d.x - c.x) * (1 - turn) + turn * lateral;
+      c.yaw = -HALF_PI * turn;
+      const cos = Math.cos(c.yaw),
+        sin = Math.sin(c.yaw);
+      c.x = d.x - offset * cos - z * sin;
+      c.s = d.s - z * cos + offset * sin;
+    }
 
     const open = d.blocked ? d.open() : [];
     this.glow = this.glow.map((v, n) => v + ((open.includes(n) ? 1 : 0) - v) * Math.min(1, dt * 6));
@@ -856,7 +911,7 @@ export class RoadView {
     const L = leg.length;
     const hw = leg.lanes * LANE;
     const nw = next ? next.lanes * LANE : 0;
-    const near = this.cam.s - 2;
+    const near = this.cam.s - (this.orbit ? 2 + 40 * this.orbit.turn : 2);
     const far = Math.min(L, this.cam.s + 130);
     const cross = next && L - this.cam.s < 140;
 
@@ -929,6 +984,29 @@ export class RoadView {
       if (cross) this.strip(-nw, nw, -95, 95, this.ahead);
     });
 
+    if (leg.bays)
+      for (const at of leg.bays) {
+        if (at + BAY_OUT < near || at - BAY_IN > far) continue;
+        // La bordure et le trottoir contournent l'aire. Raccords progressifs
+        // assez larges pour les deux roues, même en quittant la voie extérieure.
+        const apron = (offset: number, z: number): Pt => [
+          hw + offset + BAY_WIDTH * ease(Math.min((z - at + BAY_IN) / 9, (at + BAY_OUT - z) / 10)),
+          z,
+        ];
+        // Seul le bord extérieur suit la courbe ; l'intérieur rejoint la chaussée.
+        const bay = (color: string, m: number) =>
+          this.fill(color, () =>
+            this.strip(-1, m, at - BAY_IN, at + BAY_OUT, (x, z) => (x < 0 ? [hw - 0.15, z] : apron(x, z)), 2),
+          );
+        bay('road-walk-edge', WALK + 0.35);
+        bay('road-walk', WALK);
+        bay('road-line', 0.28);
+        bay('road-metal-dark', 0);
+        this.fill('road-line', () => {
+          for (let z = at - BAY_IN; z < at + BAY_OUT - 1; z += 3.4) this.strip(hw - 0.13, hw + 0.13, z, z + 1.45, this.here);
+          for (const z of [-4.6, 4.6]) this.strip(hw + 0.5, hw + BAY_WIDTH - 0.4, at + z, at + z + 0.22, this.here);
+        });
+      }
     if (leg.parking !== undefined) {
       this.fill('road-asphalt', () => this.strip(-hw, 3 * LANE + 1, L - 21, L - 10, this.here));
       this.fill('road-line', () => {
@@ -1061,7 +1139,7 @@ export class RoadView {
     const wob = this.wob < 0.7 ? Math.sin(this.wob * 28) * (0.7 - this.wob) : 0;
     const jump = this.hop < 0.45 ? Math.sin((this.hop / 0.45) * Math.PI) * 0.35 : 0;
     const shake = d.v > 0.5 ? Math.sin(this.time * 17) * 0.018 : Math.sin(this.time * 30) * 0.006;
-    const lean = (d.yaw - this.cam.yaw) * 0.32;
+    const lean = this.orbit ? 0 : (d.yaw - this.cam.yaw) * 0.32;
     const put = (sp: Sprite, dy: number, sx = 1) => {
       g.save();
       g.scale(sx, 1);
@@ -1070,12 +1148,29 @@ export class RoadView {
     };
     g.save();
     g.translate(p.x + wob * u * 0.5, p.y);
+    if (this.orbit) {
+      const { turn, width, profile } = this.orbit;
+      const angle = turn * HALF_PI;
+      const side = Math.sin(angle),
+        end = Math.cos(angle);
+      const length = width * this.w;
+      const scale = side * (1 + 0.11 * end);
+      const x = p.x + u * 0.72 * end * end;
+      const lift = (1 - turn) * 0.11;
+      // Les deux faces partagent le même essieu. Le flanc passe devant
+      // le hayon quand le point de vue arrive à hauteur de la portière.
+      profile.style.transform = `translate(${x}px,${p.y}px) skewY(${-end * 0.16}rad) scale(${scale},${1 + lift})`;
+      profile.style.opacity = String(ease(turn / 0.18));
+      g.translate(-length * side * 0.18, 0);
+      g.scale(Math.max(0.001, end), 1 - 0.26 * ease(turn / 0.5));
+      g.globalAlpha = 1 - ease((turn - 0.36) / 0.3);
+    }
     g.fillStyle = this.color('shadow-strong');
     g.beginPath();
     g.ellipse(0, -0.06 * u, 1.45 * u, 0.22 * u, 0, 0, 7);
     g.fill();
     const id = this.voyage.log.car;
-    if (this.dark) {
+    if (this.dark && !this.orbit) {
       g.fillStyle = this.color('road-yellow');
       g.globalAlpha = 0.21;
       g.beginPath();
@@ -1093,7 +1188,13 @@ export class RoadView {
     put(back, 0);
     g.save();
     g.rotate(-lean * 0.8 + Math.sin(this.time * 5) * 0.025);
-    put(face, (tall(id) ? 1.19 : 1.04) + Math.sin(this.time * 8.5) * 0.015, Math.max(0.1, Math.abs(this.head * 2 - 1)));
+    const backView = this.orbit ? 1 - ease((this.orbit.turn - 0.19) / 0.115) : 1;
+    if (!this.empty && backView > 0)
+      put(
+        face,
+        (tall(id) ? 1.19 : 1.04) + Math.sin(this.time * 8.5) * 0.015,
+        backView * Math.max(0.1, Math.abs(this.head * 2 - 1)),
+      );
     g.restore();
     put(front, 0);
     if (this.encounter && !roadside[this.encounter.id]) {
@@ -1110,13 +1211,24 @@ export class RoadView {
         g.restore();
       }
     }
-    if (d.v < 0.5 && (d.halt - d.s < 1 || d.ducks.some((k) => k.walking && !k.done))) {
+    if (d.v < 0.5 && (d.state === 'done' || d.halt - d.s < 1 || d.ducks.some((k) => k.walking && !k.done))) {
       g.fillStyle = this.color('road-lamp');
       for (const side of [-1, 1]) {
         g.beginPath();
         g.arc(side * u * 0.82, -0.6 * u, 0.1 * u, 0, 7);
         g.fill();
       }
+    }
+    if (d.indicator && Math.sin(this.time * 9) > -0.1) {
+      const dx = (d.indicator === 'right' ? 0.9 : -0.9) * u;
+      g.fillStyle = this.color('road-lamp');
+      g.beginPath();
+      g.arc(dx, -0.58 * u, 0.18 * u, 0, 7);
+      g.fill();
+      g.fillStyle = this.color('road-yellow');
+      g.beginPath();
+      g.arc(dx, -0.58 * u, 0.112 * u, 0, 7);
+      g.fill();
     }
     if (['feu', 'police', 'secours'].includes(id)) {
       g.fillStyle = this.color('road-line');

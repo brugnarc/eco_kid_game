@@ -9,7 +9,7 @@ import { button, preview } from './garage';
 import { PLACES, SCENERY, line, inline, c, rect, path, circle, THIN } from './art';
 import { collect, type Voyage } from './voyage';
 
-import { move, center, transfer, reveal, enterStop, depart, part, delight } from './direction';
+import { move, center, transfer, reveal, type WalkIn, type StopMotion, part, delight } from './direction';
 import * as P from './props';
 import { profile } from './fleet';
 export { move } from './direction';
@@ -97,11 +97,11 @@ export async function ask(
 function stage(host: HTMLElement, v: Voyage, id: string, back = '') {
   const el = h('div', 'vo-stop');
   el.dataset.activity = id;
-  const background = h('div', 'vo-backdrop', back || inline(SCENERY.arbre) + inline(SCENERY.maison1) + inline(SCENERY.sapin));
+  if (back) el.append(h('div', 'vo-backdrop', back));
   const car = h('div', 'vo-player', preview(v.log));
   const prop = h('div', 'vo-prop');
   const extra = h('div', 'vo-extra');
-  el.append(background, car, prop, extra);
+  el.append(car, prop, extra);
   host.append(el);
   return { el, car, prop, extra };
 }
@@ -109,23 +109,19 @@ const bounce = ['none', 'translateY(-22%) rotate(6deg)', 'none'];
 const lift = ['none', 'translateY(-38%)'];
 const across = ['translateX(190%)', 'translateX(-430%)'];
 
-export async function crossing(ctx: GameContext, host: HTMLElement, v: Voyage, kind = v.stop) {
-  const { el, car, prop, extra } = stage(host, v, kind);
+export async function crossing(ctx: GameContext, host: HTMLElement, v: Voyage, camera: StopMotion) {
+  const kind = v.stop;
+  const sailing = kind === 'pont' || kind === 'bac';
+  const shore = sailing ? inline(scenery('mer', 0)) + inline(scenery('mer', 2)) : '';
+  const { el, car, prop, extra } = stage(host, v, kind, shore);
   collect(ctx, v.log, kind);
   const askOne = (line: string, ...icons: string[]) =>
     ask(ctx, el, line, icons, undefined, icons.length === 1 ? (kind === 'pont' ? extra : prop) : undefined);
-  const approach = () => enterStop(ctx, el, car);
-  const world = v.route[2];
-  const bg = el.querySelector('.vo-backdrop')!;
-  if (world !== 'ville') bg.innerHTML = inline(scenery(world, 0)) + inline(scenery(world, 2));
+  const approach = () => camera.enter(el, car);
   const sound = ctx.sound;
   const show = (a: string, b = '') => {
     prop.innerHTML = a;
     extra.innerHTML = b;
-  };
-  const pass = () => {
-    car.classList.add('is-rolling');
-    move(car, ['none', 'translateX(350%)'], 1750);
   };
   switch (kind) {
     case 'plein': {
@@ -146,7 +142,18 @@ export async function crossing(ctx: GameContext, host: HTMLElement, v: Voyage, k
       move(extra, ['none', 'translate(-150%,80%) scale(.55)', 'none'], 2500);
       move(tank.firstElementChild!, ['scaleX(0)', 'scaleX(1)'], 2300);
       sound.tone(160, 2, 'triangle', 0.1, 600);
-      await wait(1400);
+      await wait(2500);
+      if (ctx.over) return;
+      hose.animate(
+        [
+          { opacity: 1, transform: 'scale(1)' },
+          { opacity: 0, transform: 'scale(.15)' },
+        ],
+        { duration: dur(510), fill: 'forwards' },
+      );
+      extra.textContent = '';
+      await wait(530);
+      hose.remove();
       break;
     }
     case 'lavage': {
@@ -178,7 +185,6 @@ export async function crossing(ctx: GameContext, host: HTMLElement, v: Voyage, k
       el.classList.add('vo-sea');
       const bridge = kind === 'pont';
       const boat = boats[v.variant % boats.length];
-      el.querySelector('.vo-backdrop')!.innerHTML = inline(scenery('mer', 0)) + inline(scenery('mer', 2));
       show(
         bridge
           ? boat
@@ -190,6 +196,7 @@ export async function crossing(ctx: GameContext, host: HTMLElement, v: Voyage, k
         '🐬',
       );
       const ramp = h('div', 'vo-ramp');
+      const pier = part(el, 'vo-pier', '');
       el.append(ramp);
       await approach();
       if (ctx.over) return;
@@ -197,25 +204,46 @@ export async function crossing(ctx: GameContext, host: HTMLElement, v: Voyage, k
         move(prop, across, 3000);
         void ctx.voice.say('Le bateau passe sous le pont !');
         await wait(3000);
-        extra.textContent = '🔴';
+        extra.innerHTML = trafficLight(false);
         extra.classList.add('vo-control');
         await askOne('Appuie pour baisser le pont !', '🔴');
-        extra.textContent = '🟢';
+        extra.innerHTML = trafficLight(true);
         move(ramp, ['rotate(-40deg)', 'none'], 1000);
         await wait(1050);
-        pass();
+        car.classList.add('is-rolling');
+        move(car, ['none', 'translateX(28vw)', 'translateX(58vw)'], 2450);
+        await wait(2450);
+        car.classList.remove('is-rolling');
       } else {
         await askOne('Monte sur le bateau !', '⛴️');
         move(ramp, ['rotate(-40deg)', 'none']);
         await wait(850);
         const aboard = 'translateX(39vw) scale(.74)';
+        car.classList.add('is-rolling');
         move(car, ['none', aboard], 1200);
         await wait(1200);
+        if (ctx.over) return;
+        car.classList.remove('is-rolling');
+        // La caméra accompagne le bac. Les deux quais défilent et le train
+        // de roues ne quitte le pont du bateau qu'une fois à quai.
+        move(ramp, ['none', 'rotate(-40deg)'], 680);
+        await wait(700);
         ramp.remove();
-        move(extra, ['translate(-190%,160%)', 'translate(-90%,30%)', 'translate(15%,160%)'], 1200, 2);
-        move(prop, ['none', 'translateX(22vw)'], 2400);
-        move(car, [aboard, 'translateX(61vw) scale(.74)'], 2400);
-        await wait(1200);
+        const dock = part(el, 'vo-dock', '');
+        const sail = 3200;
+        move(pier, ['none', 'translateX(-44vw)', 'translateX(-64vw)'], sail);
+        move(el.querySelector('.vo-backdrop')!, ['none', 'translateX(-20vw)'], sail);
+        move(extra, ['translate(-190%,160%)', 'translate(-90%,30%)', 'translate(15%,160%)'], sail / 2, 2);
+        move(dock, ['translateX(65vw)', 'translateX(42vw)', 'none'], sail);
+        move(prop, ['none', 'translateX(-19vw)'], sail);
+        const landed = 'translateX(20vw) scale(.74)';
+        move(car, [aboard, landed], sail);
+        await wait(sail + 40);
+        if (ctx.over) return;
+        car.classList.add('is-rolling');
+        move(car, [landed, 'translateX(54vw)'], 1400);
+        await wait(1430);
+        car.classList.remove('is-rolling');
       }
       break;
     }
@@ -242,10 +270,9 @@ export async function crossing(ctx: GameContext, host: HTMLElement, v: Voyage, k
   if (ctx.over) return;
   el.dataset.beat = 'reward';
   sound.play('bravo');
-  const leaving = ['pont', 'bac'].includes(kind);
-  if (!leaving) delight(el, car, false);
-  await wait(leaving ? 1900 : 2200);
-  await depart(ctx, el, car, leaving);
+  if (!sailing) delight(el, car, false);
+  await wait(sailing ? 720 : 1900);
+  await camera.leave(el, car, kind === 'roue' ? 0 : undefined);
 }
 
 const trafficLight = (green: boolean) =>
@@ -255,19 +282,10 @@ const trafficLight = (green: boolean) =>
       circle(100, 127, 19, c(green ? 'grass' : 'tyre-light')),
   );
 
-export async function mission(ctx: GameContext, host: HTMLElement, v: Voyage, n: number) {
+export async function mission(ctx: GameContext, host: HTMLElement, v: Voyage, n: number, camera: StopMotion) {
   const id = v.log.car;
-  const farm = id === 'tracteur';
-  const world = v.route[n];
-  const left = world === 'ville' ? SCENERY.maison1 : scenery(world, 0);
-  const right = world === 'ville' ? SCENERY.arbre : scenery(world, 2);
-  const { el, car, prop, extra } = stage(
-    host,
-    v,
-    id,
-    farm ? inline(SCENERY.arbre) + P.barn + inline(SCENERY.sapin) : inline(left) + inline(right),
-  );
-  el.dataset.world = world;
+  const { el, car, prop, extra } = stage(host, v, id);
+  el.dataset.world = v.route[n];
   el.dataset.step = String(n);
   const [, name] = riders[n];
   const act = (line: string, at: HTMLElement = prop) => ask(ctx, el, line, [''], undefined, at);
@@ -287,7 +305,6 @@ export async function mission(ctx: GameContext, host: HTMLElement, v: Voyage, n:
   let trailer: HTMLElement | undefined;
   switch (id) {
     case 'tracteur': {
-      el.append(h('div', 'vo-fence', P.fence + P.fence + P.fence));
       prop.innerHTML = n === 2 ? P.cow : P.hay;
       trailer = part(
         car,
@@ -322,7 +339,6 @@ export async function mission(ctx: GameContext, host: HTMLElement, v: Voyage, n:
       break;
     case 'depanneuse':
       prop.innerHTML = profile({ ...v.log, car: 'jeep', paint: 1 }, 0, false);
-      if (n > 0) el.querySelector('.vo-backdrop')!.innerHTML = inline(SCENERY.arbre) + inline(PLACES.caserne.art);
       break;
     case 'secours':
       extra.innerHTML = P.svg(rect(25, 70, 150, 62, 20, c('line')) + line('M100 78v46 M77 101h46', c('car'), 16));
@@ -335,7 +351,7 @@ export async function mission(ctx: GameContext, host: HTMLElement, v: Voyage, n:
       prop.innerHTML = P.rock;
       break;
   }
-  await enterStop(ctx, el, car);
+  await camera.enter(el, car);
   if (ctx.over) return;
   switch (id) {
     case 'tracteur': {
@@ -518,14 +534,10 @@ export async function mission(ctx: GameContext, host: HTMLElement, v: Voyage, n:
   el.dataset.beat = 'reward';
   sound.play('bravo');
   await wait(1870);
-  if (id === 'depanneuse' && n < 2) {
-    move(prop, ['none', 'translateX(280%)'], 1700);
-    el.querySelector('.vo-cable')?.remove();
-  }
-  await depart(ctx, el, car);
+  await camera.leave(el, car, ['tracteur', 'depanneuse', 'bus'].includes(id) ? n + 1 : undefined);
 }
 
-export async function finale(ctx: GameContext, host: HTMLElement, id: Visit, v: Voyage) {
+export async function finale(ctx: GameContext, host: HTMLElement, id: Visit, v: Voyage, walkIn: WalkIn) {
   const [, , world, line, choices, result] = visits[id];
   const side = (n: number) =>
     world === 'ville'
@@ -583,7 +595,10 @@ export async function finale(ctx: GameContext, host: HTMLElement, id: Visit, v: 
         prop.append(adult.el);
       }
     }
-    await enterStop(ctx, el, car, true);
+    el.dataset.beat = 'approach';
+    await walkIn(el, dragon);
+    if (ctx.over) return;
+    el.dataset.beat = 'waiting';
     const rounds = id === 'pizza' ? 3 : id === 'plage' ? 2 : 1;
     const icons = id === 'jurassique' ? choices.map(() => art(details['🥚'])) : choices;
     for (let i = 0; i < rounds; i++) {

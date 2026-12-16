@@ -42,6 +42,27 @@ test('garage, mission du bus, bifurcation libre et arrivée à la plage', async 
   await page.getByLabel('Peinture', { exact: true }).tap();
   await page.getByLabel('Retour en ville').tap();
   await page.getByLabel('Autres destinations').tap();
+  // Relever même les raccords très courts en mode accéléré.
+  const journey = await page.evaluateHandle(() => {
+    const trace: string[] = [];
+    const observer = new MutationObserver((records) => {
+      for (const r of records) {
+        if (r.oldValue) trace.push(r.oldValue);
+        for (const node of Array.from(r.addedNodes))
+          if (node instanceof Element && node.matches('.vo-alight')) {
+            trace.push('à pied');
+            observer.disconnect();
+          }
+      }
+    });
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ['data-camera'],
+      attributeOldValue: true,
+    });
+    return trace;
+  });
   await page.locator('.vo-place[data-id=plage]').tap();
   const stops = page.locator('[data-activity=bus] .vo-ask button');
   for (let n = 0; n < 2; n++) {
@@ -56,6 +77,7 @@ test('garage, mission du bus, bifurcation libre et arrivée à la plage', async 
   await beach.first().tap();
   await beach.last().tap();
   await expect(page.locator('.end-actions.is-on')).toBeVisible();
+  expect(await journey.jsonValue()).toEqual(['to-road', ...Array(4).fill(['to-side', 'to-road']).flat(), 'à pied']);
   expect(errors).toEqual([]);
 });
 

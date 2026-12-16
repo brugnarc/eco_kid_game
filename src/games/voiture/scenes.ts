@@ -1,6 +1,7 @@
 // L'arrivée : une petite scène d'une dizaine de secondes par destination, jouée par le dragon
 // (pièces animées et choix facultatifs, rien à lire).
 
+import type { WalkIn } from './direction';
 import { ask } from './activities';
 import type { classics } from '../../content/voiture';
 import type { GameContext } from '../../core/types';
@@ -19,6 +20,7 @@ interface Stage {
   el: HTMLElement;
   layer: HTMLElement;
   actor(cls: string): Dragon;
+  walkIn: WalkIn;
 }
 
 const DINK = `stroke="${D.outline}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"`;
@@ -92,7 +94,7 @@ const CISEAUX = `<svg viewBox="0 0 120 120"><g class="vo-blade" fill="none"><pat
 <g class="vo-blade is-b" fill="none"><path d="M96 12 L46 78" stroke="var(--road-ink)" stroke-width="17" stroke-linecap="round"/><path d="M96 12 L46 78" stroke="var(--road-metal)" stroke-width="9" stroke-linecap="round"/><circle cx="36" cy="92" r="14" stroke="var(--road-ink)" stroke-width="15"/><circle cx="36" cy="92" r="14" stroke="var(--road-car)" stroke-width="8"/></g>
 <circle cx="60" cy="59" r="5" fill="var(--road-yellow)" ${INK}/></svg>`;
 
-async function coiffeur({ ctx, el, layer, actor }: Stage): Promise<void> {
+async function coiffeur({ ctx, el, layer, actor, walkIn }: Stage): Promise<void> {
   const shelf = h('div', 'vo-shelf');
   for (const [col, tall] of [['--road-blue', 1], ['--road-pink', 0.7], ['--road-green', 0.9], ['--road-yellow', 0.6], ['--road-violet', 1]] as const) {
     const b = h('span', 'vo-bottle');
@@ -102,6 +104,9 @@ async function coiffeur({ ctx, el, layer, actor }: Stage): Promise<void> {
   }
   el.prepend(shelf);
   const dragon = actor('is-middle');
+  dragon.setMouth('grin');
+  await walkIn(el, dragon);
+  if (ctx.over) return;
   const hair = dragon.parts.head;
   const locks = LOCKS.map(([a, len, bend], i) => {
     const [x, y] = onHead(a, 1);
@@ -186,19 +191,21 @@ ${things.map((e, i) => `<text x="${[8, 100, 192][i]}" y="${[112, 148, 112][i]}" 
 <path d="M6 110 l14 14 l14 -11 l14 13 l14 -12 l14 13 l14 -12 l14 12 l14 -12 l14 12 l14 -13 l14 11 l14 -13 l14 10 l12 -12" fill="none" ${INK}/>
 <path d="M100 194 C66 172 56 158 64 146 Q80 132 100 152 Q120 132 136 146 C144 158 134 172 100 194Z" fill="var(--road-car)" ${INK}/>`;
 
-async function courses({ ctx, el, actor }: Stage): Promise<void> {
+async function courses({ ctx, el, actor, walkIn }: Stage): Promise<void> {
   const things = ctx.rng.sample(OBJECTS.fruits, 3);
   const rack = h('div', 'vo-rack');
   for (let i = 0; i < 16; i++) rack.append(h('span', '', OBJECTS.fruits[(i * 3) % OBJECTS.fruits.length].emoji));
   el.prepend(rack);
   const dragon = actor('is-left');
+  dragon.setMouth('grin');
+  await walkIn(el, dragon);
+  if (ctx.over) return;
   const cart = h('div', 'vo-cart');
   const load = h('div', 'vo-load');
   cart.append(load);
   cart.insertAdjacentHTML('beforeend', CADDIE);
   el.append(cart);
   anim(cart, [{ transform: 'translateX(160%)' }, { transform: 'translateX(-4%)', offset: 0.8 }, { transform: 'translateX(0)' }], 900, { easing: 'ease-out' });
-  dragon.setMouth('grin');
   void ctx.voice.say('On remplit le caddie !');
   await wait(1700);
   if (ctx.over) return;
@@ -248,19 +255,20 @@ async function courses({ ctx, el, actor }: Stage): Promise<void> {
 
 const BALLON = `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="var(--road-line)" ${INK}/><path d="M50 4 Q22 50 50 96 Q4 94 4 50 Q4 6 50 4Z" fill="var(--road-car)" ${INK}/><path d="M50 4 Q78 50 50 96 Q96 94 96 50 Q96 6 50 4Z" fill="var(--road-blue)" ${INK}/><circle cx="50" cy="50" r="10" fill="var(--road-yellow)" ${INK}/></svg>`;
 
-async function licorne({ ctx, el, layer, actor }: Stage): Promise<void> {
+async function licorne({ ctx, el, layer, actor, walkIn }: Stage): Promise<void> {
   const dragon = actor('is-left');
   for (const [cls, a] of [['is-house', { ...PLACES.licorne.art, svg: PLACES.licorne.art.svg.replace(UNICORN_HEAD, '') }], ['is-tree1', SCENERY.arbre], ['is-tree2', SCENERY.sapin], ['is-bush', SCENERY.buisson]] as const) {
     el.insertBefore(h('div', `vo-decor ${cls}`, inline(a)), dragon.el);
   }
+  dragon.setMouth('grin');
+  await walkIn(el, dragon);
+  if (ctx.over) return;
   const uni = new Unicorn('vo-actor is-right');
   el.append(uni.el);
   const run = (who: Element, from: number, to: number, ms: number) =>
     anim(who, Array.from({ length: 9 }, (_, i) => ({ transform: `translate(${from + ((to - from) * i) / 8}%, ${i % 2 ? -7 : 0}%)` })), ms, { easing: 'linear' });
-  dragon.setMouth('grin');
   void ctx.voice.say('Coucou, Monsieur Licorne !');
   uni.wave();
-  run(dragon.el, -70, 0, 900);
   run(uni.el, 70, 0, 900);
   await wait(1700);
   if (ctx.over) return;
@@ -326,7 +334,13 @@ async function licorne({ ctx, el, layer, actor }: Stage): Promise<void> {
 const SCENES: Record<keyof typeof classics, (set: Stage) => Promise<void>> = { coiffeur, courses, licorne };
 
 /** Joue la scène ; `cleanup` reçoit de quoi tout arrêter si l'enfant quitte le jeu. */
-export async function playScene(place: PlaceId, host: HTMLElement, ctx: GameContext, cleanup: (stop: Stop) => void): Promise<void> {
+export async function playScene(
+  place: PlaceId,
+  host: HTMLElement,
+  ctx: GameContext,
+  cleanup: (stop: Stop) => void,
+  walkIn: WalkIn,
+): Promise<void> {
   const el = h('div', `vo-scene is-${place}`);
   el.append(h('div', 'vo-floor'));
   const layer = h('div', 'vo-layer');
@@ -341,6 +355,5 @@ export async function playScene(place: PlaceId, host: HTMLElement, ctx: GameCont
     return d;
   };
   el.append(layer);
-  anim(el, [{ opacity: 0 }, { opacity: 1 }], 350);
-  await SCENES[place as keyof typeof classics]({ ctx, el, layer, actor });
+  await SCENES[place as keyof typeof classics]({ ctx, el, layer, actor, walkIn });
 }

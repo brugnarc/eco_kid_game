@@ -1,3 +1,6 @@
+import { Dragon } from '../../mascot/dragon';
+import { ease } from './trip';
+import type { RoadView } from './view';
 import type { GameContext } from '../../core/types';
 import { dur, wait } from '../../core/time';
 import { h } from '../../ui/tap';
@@ -77,62 +80,174 @@ export function delight(parent: HTMLElement, at: Element, love = true) {
   }
 }
 
-export async function enterStop(ctx: GameContext, el: HTMLElement, car: HTMLElement, arrival = false) {
-  el.dataset.beat = 'approach';
-  el.animate(
-    [
-      { opacity: 0, transform: 'scale(1.08)' },
-      { opacity: 1, transform: 'none' },
-    ],
-    { duration: dur(720), easing: 'ease-in-out' },
-  );
-  const hills = el.querySelector('.vo-backdrop')!;
-  hills.animate([{ transform: 'translateX(19%)' }, { transform: 'none' }], { duration: dur(1740), easing: 'ease-out' });
-  const prop = el.querySelector('.vo-prop')!;
-  if (arrival) {
-    move(
-      car,
-      ['translateX(-150%)', 'translateX(-96%) translateY(-11%)', 'translateX(-43%)', 'translateX(-18%) translateY(-9%)', 'none'],
-      1560,
+/** La vue de profil et la route se partagent la voiture. Le calque mobile
+ * est au-dessus des deux décors. Aucune entrée ou sortie hors du cadre. */
+export class StopMotion {
+  constructor(
+    private ctx: GameContext,
+    private view: RoadView,
+    private road: HTMLElement,
+  ) {}
+
+  private held?: { car: HTMLElement; el: HTMLElement; pivot: HTMLElement };
+  repaint() {
+    if (!this.held) return;
+    const { car, el, pivot } = this.held;
+    const r = car.getBoundingClientRect(),
+      box = el.getBoundingClientRect();
+    this.view.pivot(
+      0,
+      1,
+      (r.left + r.width / 2 - box.left) / box.width,
+      (r.bottom - box.top) / box.height,
+      r.width / box.width,
+      pivot,
     );
-    reveal(prop, 1250);
-  } else {
-    car.classList.add('is-rolling');
-    car.animate(
+  }
+
+  private async orbit(el: HTMLElement, car: HTMLElement, entering: boolean) {
+    const { ctx, view, road } = this;
+    const host = el.parentElement!;
+    const box = host.getBoundingClientRect();
+    const r = car.getBoundingClientRect();
+    const x = (r.left + r.width / 2 - box.left) / box.width,
+      y = (r.bottom - box.top) / box.height,
+      width = r.width / box.width;
+    const pivot = h('div', 'vo-pivot');
+    pivot.style.width = r.width + 'px';
+    pivot.style.height = r.height + 'px';
+    pivot.style.left = -r.width / 2 + 'px';
+    pivot.style.top = -r.height + 'px';
+    const driver = car.querySelector<SVGElement>('.vo-driver');
+    const sibling = car.nextSibling;
+    car.getAnimations().forEach((a) => a.cancel());
+    pivot.append(car);
+    host.append(pivot);
+    const duration = dur(entering ? 1900 : 1570);
+    road.dataset.camera = entering ? 'to-side' : 'to-road';
+    try {
+      await new Promise<void>((resolve) => {
+        let elapsed = 0,
+          previous = performance.now();
+        function frame(now: number) {
+          if (ctx.over || !road.isConnected) return resolve();
+          const dt = Math.max(0, Math.min(now - previous, 96));
+          previous = now;
+          elapsed += dt;
+          const t = Math.min(1, elapsed / duration);
+          const u = entering ? t : 1 - t;
+          const turn = ease((u - 0.09) / 0.81);
+          view.pace(now);
+          view.pivot(dt / 1000 / dur(1), turn, x, y, width, pivot);
+          if (driver) driver.style.opacity = String(ease((turn - 0.29) / 0.075));
+          const scene = ease((u - 0.51) / 0.49);
+          el.style.opacity = String(scene);
+          if (el.classList.contains('vo-bay')) el.style.transform = `translateX(${(1 - scene) * 31}%)`;
+          if (t < 1) requestAnimationFrame(frame);
+          else resolve();
+        }
+        frame(previous);
+      });
+    } finally {
+      if (driver) driver.style.opacity = '';
+      el.insertBefore(car, sibling);
+      pivot.remove();
+      el.style.transform = '';
+      if (entering) this.held = { car, el, pivot };
+      delete road.dataset.camera;
+    }
+  }
+
+  async launch(town: HTMLElement, car: HTMLElement) {
+    this.ctx.sound.tone(70, 0.95, 'triangle', 0.065, 190);
+    await this.orbit(town, car, false);
+    town.remove();
+  }
+  async enter(el: HTMLElement, car: HTMLElement) {
+    if (!el.classList.contains('vo-sea')) el.classList.add('vo-bay');
+    el.dataset.beat = 'approach';
+    el.style.opacity = '0';
+    el.style.pointerEvents = 'none';
+    this.ctx.sound.tone(138, 0.62, 'triangle', 0.05, 64);
+    await this.orbit(el, car, true);
+    el.style.pointerEvents = '';
+    el.dataset.beat = 'waiting';
+  }
+  async leave(el: HTMLElement, car: HTMLElement, carried?: number) {
+    if (this.ctx.over) return;
+    this.held = undefined;
+    el.dataset.beat = 'departure';
+    el.style.pointerEvents = 'none';
+    if (carried !== undefined) await this.view.updateCar(carried);
+    if (this.ctx.over) return;
+    this.ctx.sound.tone(80, 1.2, 'triangle', 0.08, 202);
+    await this.orbit(el, car, false);
+    el.remove();
+  }
+}
+
+export type WalkIn = (scene: HTMLElement, actor: Dragon) => Promise<void>;
+
+/** À l'arrivée, le passager sort réellement à côté du véhicule. Le décor
+ * suivant se met en place derrière lui pendant qu'il rejoint sa marque. */
+export async function disembark(
+  ctx: GameContext,
+  host: HTMLElement,
+  road: HTMLElement,
+  view: RoadView,
+  cleanup: (fn: () => void) => void,
+): Promise<WalkIn> {
+  const child = new Dragon('vo-alight');
+  cleanup(() => child.destroy());
+  child.setMouth('grin');
+  const car = view.car();
+  const box = host.getBoundingClientRect();
+  const size = Math.min(box.height * 0.212, box.width * 0.165);
+  const clearance = car.w * 0.55 + size * 0.5;
+  const x = Math.max(size * 0.62, car.x - clearance),
+    y = box.height * 0.938;
+  const person = child.el;
+  person.style.width = size + 'px';
+  person.style.left = x - size / 2 + 'px';
+  person.style.top = y - size * 1.1 + 'px';
+  host.append(person);
+  view.empty = true;
+  ctx.sound.play('jump');
+  child.look(-1, 0);
+  const dx = car.x - x,
+    dy = car.y - y;
+  await person
+    .animate(
       [
-        { transform: 'translateX(-169%)' },
-        { transform: 'translateX(-20%)', offset: 0.65 },
-        { transform: 'translateX(3%) rotate(2deg)', offset: 0.89 },
+        { transform: `translate(${dx}px,${dy}px) scale(.5)`, opacity: 0 },
+        { transform: `translate(${dx * 0.88}px,${dy - size * 0.1}px) scale(.63)`, opacity: 1, offset: 0.21 },
+        { transform: `translate(${dx * 0.46}px,${dy * 0.74 - size * 0.2}px) rotate(-12deg) scale(.81)`, offset: 0.5 },
+        { transform: 'translateY(3%) scale(1.05,.94)', offset: 0.87 },
         { transform: 'none' },
       ],
-      { duration: dur(1720), easing: 'ease-out' },
-    );
-    ctx.sound.tone(138, 1.15, 'triangle', 0.05, 64);
-  }
-  await wait(1760);
-  car.classList.remove('is-rolling');
-  el.dataset.beat = 'waiting';
-}
-export async function depart(ctx: GameContext, el: HTMLElement, car: HTMLElement, alreadyMoving = false) {
-  if (ctx.over) {
-    el.remove();
-    return;
-  }
-  el.dataset.beat = 'departure';
-  if (!alreadyMoving) {
-    car.classList.add('is-rolling');
-    const start = getComputedStyle(car).transform;
-    move(car, [start, 'translateX(-3%) rotate(-2deg)', 'translateX(89%)', 'translateX(360%)'], 1720);
-    ctx.sound.tone(80, 1.2, 'triangle', 0.08, 202);
-    await wait(900);
-  }
-  el.animate(
-    [
-      { opacity: 1, transform: 'none' },
-      { opacity: 0, transform: 'scale(.94)' },
-    ],
-    { duration: dur(720), easing: 'ease-in-out', fill: 'forwards' },
-  );
-  await wait(730);
-  el.remove();
+      { duration: dur(1120), easing: 'ease-in-out' },
+    )
+    .finished.catch(() => {});
+  child.look(1, -0.3);
+  await wait(340);
+  return async (scene, target) => {
+    if (ctx.over) return;
+    target.el.style.visibility = 'hidden';
+    const a = person.getBoundingClientRect(),
+      b = target.el.getBoundingClientRect();
+    const dx = b.left + b.width / 2 - a.left - a.width / 2,
+      dy = b.bottom - a.bottom;
+    const frames = Array.from({ length: 9 }, (_, i) => {
+      const t = i / 8;
+      return {
+        transform: `translate(${dx * t}px,${dy * t - (i % 2) * size * 0.09}px) scale(${1 + (b.width / a.width - 1) * t}) rotate(${Math.sin((i * Math.PI) / 2) * 4}deg)`,
+      };
+    });
+    road.animate([{ transform: 'none' }, { transform: 'scale(1.24)' }], { duration: dur(1340), fill: 'forwards' });
+    scene.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur(1130), easing: 'ease-in-out' });
+    await person.animate(frames, { duration: dur(1370), easing: 'ease-in-out', fill: 'forwards' }).finished.catch(() => {});
+    target.el.style.visibility = '';
+    child.destroy();
+    road.remove();
+  };
 }
