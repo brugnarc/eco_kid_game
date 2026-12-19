@@ -8,6 +8,8 @@
 type LockableOrientation = ScreenOrientation & { lock?: (o: string) => Promise<void> };
 
 function reenterFullscreen(): void {
+  // Ne pas forcer le plein écran dans la zone parent (clavier virtuel, réglages).
+  if (document.querySelector('.parent')) return;
   const d = document.documentElement;
   if (document.fullscreenElement || !d.requestFullscreen) return;
   void d
@@ -31,15 +33,6 @@ export function installLock(): void {
   for (const t of ['gesturestart', 'gesturechange', 'gestureend']) {
     addEventListener(t, (e) => e.preventDefault(), { passive: false });
   }
-  // Pas de double-toucher-zoom résiduel sur iOS.
-  let lastEnd = 0;
-  addEventListener(
-    'touchend',
-    (e) => {
-      const now = performance.now();
-      if (now - lastEnd < 300 && e.cancelable) e.preventDefault();
-      lastEnd = now;
-    },
-    { passive: false },
-  );
+  // Note : `touch-action: manipulation` dans ui.css désactive déjà le double-tap-zoom iOS
+  // sans avaler un `click` sur deux dans la zone parent.
 }

@@ -19,7 +19,6 @@ export const OBJECTS: Record<string, Thing[]> = {
     { id: 'raisin', emoji: '🍇', name: 'le raisin', plural: 'raisins', color: 'violet' },
     { id: 'poire', emoji: '🍐', name: 'la poire', plural: 'poires', color: 'vert', feminine: true },
     { id: 'cerise', emoji: '🍒', name: 'la cerise', plural: 'cerises', color: 'rouge', feminine: true },
-    { id: 'carotte', emoji: '🥕', name: 'la carotte', plural: 'carottes', color: 'orange', feminine: true },
   ],
   vehicules: [
     { id: 'voiture', emoji: '🚗', name: 'la voiture', plural: 'voitures', color: 'rouge', feminine: true },
@@ -45,7 +44,7 @@ export const OBJECTS: Record<string, Thing[]> = {
     { id: 'toupie', emoji: '🪀', name: 'le yoyo', plural: 'yoyos' },
     { id: 'cube', emoji: '🧩', name: 'le puzzle', plural: 'puzzles' },
     { id: 'tambour', emoji: '🥁', name: 'le tambour', plural: 'tambours' },
-    { id: 'ballon-baudruche', emoji: '🎈', name: 'le ballon', plural: 'ballons', color: 'rouge' },
+    { id: 'ballon-baudruche', emoji: '🎈', name: 'le ballon rouge', plural: 'ballons rouges', color: 'rouge' },
   ],
   maison: [
     { id: 'lit', emoji: '🛏️', name: 'le lit', plural: 'lits' },
@@ -67,11 +66,17 @@ export const OBJECTS: Record<string, Thing[]> = {
   repas: [
     { id: 'gateau', emoji: '🎂', name: 'le gâteau', plural: 'gâteaux' },
     { id: 'poisson', emoji: '🐟', name: 'le poisson', plural: 'poissons', color: 'bleu' },
+    { id: 'carotte', emoji: '🥕', name: 'la carotte', plural: 'carottes', color: 'orange', feminine: true },
     { id: 'pain', emoji: '🥖', name: 'le pain', plural: 'pains' },
     { id: 'fromage', emoji: '🧀', name: 'le fromage', plural: 'fromages', color: 'jaune' },
     { id: 'biscuit', emoji: '🍪', name: 'le biscuit', plural: 'biscuits', color: 'marron' },
   ],
 };
+
+/** « de pommes », « d'oranges », « de yoyos » (suit l'élision réelle de l'article). */
+export function ofPlural(t: Thing): string {
+  return t.name.startsWith("l'") ? `d'${t.plural}` : `de ${t.plural}`;
+}
 
 export const THEMES = Object.keys(OBJECTS);
 

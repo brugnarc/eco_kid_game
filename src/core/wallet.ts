@@ -18,6 +18,7 @@ export function earnedToday(now: Date = new Date()): number {
 
 /** Ajoute `n` pièces (aucune limite par jour, décision de Rudy du 2 déc.). Rend le nombre gagné. */
 export function earn(n: number, now: Date = new Date()): number {
+  if (!Number.isFinite(n)) return 0;
   let got = 0;
   update((d) => {
     const t = today(now);
@@ -25,7 +26,7 @@ export function earn(n: number, now: Date = new Date()): number {
       d.day = t;
       d.earnedToday = 0;
     }
-    got = Math.max(0, n);
+    got = Math.max(0, Math.round(n));
     d.earnedToday += got;
     d.coins += got;
   });
@@ -33,22 +34,24 @@ export function earn(n: number, now: Date = new Date()): number {
 }
 
 export function canPay(n: number): boolean {
-  return load().coins >= n;
+  return Number.isFinite(n) && n >= 0 && load().coins >= n;
 }
 
 /** Retire `n` pièces si le solde suffit. */
 export function pay(n: number): boolean {
   if (!canPay(n)) return false;
+  const cost = Math.round(n);
   update((d) => {
-    d.coins -= n;
+    d.coins -= cost;
   });
   return true;
 }
 
 /** Zone parent : ajouter (ou retirer, n < 0) des pièces. */
 export function adjust(n: number): number {
+  if (!Number.isFinite(n)) return balance();
   return update((d) => {
-    d.coins = Math.max(0, d.coins + n);
+    d.coins = Math.max(0, Math.round(d.coins + n));
   }).coins;
 }
 

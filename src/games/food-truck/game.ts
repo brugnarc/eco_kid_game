@@ -157,19 +157,23 @@ const game: CustomGame = {
       bubble.classList.toggle('is-choice', !!step.choice);
       await new Promise<void>((done) => {
         waiting = { step, errors: 0, done };
+        ctx.signal.addEventListener('abort', () => done(), { once: true });
         kitchen.dataset.answer = step.target;
         armIdle();
       });
       waiting = null;
       delete kitchen.dataset.answer;
       bubble.classList.remove('is-choice');
+      if (ctx.over) return;
       await at.act(step.action);
     }
 
+    let prebuilt: { dish: Dish; station: Station } | null = null;
     // ---------- un plat, du poste au comptoir ----------
     async function cook(order: Order, dish: Dish, i: number): Promise<void> {
-      const at = (station = createStation(dish, ctx));
-      kitchen.replaceChildren(at.el);
+      const at = (station = prebuilt?.dish === dish ? prebuilt.station : createStation(dish, ctx));
+      prebuilt = null;
+      if (at.el.parentElement !== kitchen) kitchen.replaceChildren(at.el);
       const item = bubble.children[i];
       item.classList.add('is-now');
       for (const step of stepsOf(dish, order.customer)) {
@@ -183,6 +187,7 @@ const game: CustomGame = {
       counter.append(slot);
       ctx.sound.play('whoosh');
       await fly(dish, at.takeDish(), slot.getBoundingClientRect());
+      if (ctx.over) return;
       slot.classList.add('is-on');
       item.classList.remove('is-now');
       item.classList.add('is-done');
@@ -216,7 +221,9 @@ const game: CustomGame = {
       for (const [i, slot] of [...counter.children].entries()) {
         slot.classList.remove('is-on');
         await fly(dishes[i], slot.getBoundingClientRect(), customer.getBoundingClientRect(), 0.3);
+        if (ctx.over) return;
         await chomp();
+        if (ctx.over) return;
         await chomp();
         if (ctx.over) return;
       }
@@ -235,8 +242,10 @@ const game: CustomGame = {
     }
 
     void (async () => {
-      // le premier poste est déjà là pendant que le client arrive
-      kitchen.append(createStation(orders[0].dishes[0], ctx).el);
+      // le premier poste est déjà affiché pendant que le client arrive (et réutilisé dans cook)
+      const firstDish = orders[0].dishes[0];
+      prebuilt = { dish: firstDish, station: createStation(firstDish, ctx) };
+      kitchen.append(prebuilt.station.el);
       for (const order of orders) {
         await serve(order);
         if (ctx.over) return;

@@ -15,8 +15,9 @@ import './lettres.css';
 const FAR_FROM_A = ['O', 'S', 'C', 'B', 'D', 'G', 'U'];
 /** Paires qu'un petit confond : jamais ensemble aux niveaux 1 et 2, ni dans un même mot. */
 const LOOKALIKE: Record<string, string> = {
-  M: 'NW', N: 'MZH', W: 'M', P: 'RBF', R: 'PBK', B: 'PRD', E: 'F', F: 'EP', O: 'QCDG', Q: 'O',
-  C: 'GO', G: 'CO', U: 'V', V: 'UY', I: 'LJ', L: 'I', H: 'N', K: 'R', D: 'O', Y: 'V', Z: 'N',
+  A: 'VMN', M: 'NW', N: 'MZH', W: 'M', P: 'RBF', R: 'PBK', B: 'PRD', E: 'F', F: 'EP', O: 'QCDG', Q: 'O',
+  C: 'GO', G: 'CO', U: 'V', V: 'UY', I: 'LJT', L: 'IT', H: 'N', K: 'R', D: 'O', Y: 'V', Z: 'N', T: 'IL',
+  J: 'I', S: 'Z', X: 'K',
 };
 /** Manches par partie (core/session.ts). */
 const ROUNDS = 5;
@@ -84,7 +85,7 @@ const game: ChooseGame = {
         prompt: `Où est le ${say(answer)} ?`,
         choices: rng.shuffle([answer, ...others]).map(choice),
         answer,
-        praise: answer === first[0] ? `C'est le ${say(answer)} ! ${answer} comme ${childName()} !` : `C'est le ${say(answer)} !`,
+        praise: answer === first[0] ? `C'est le ${say(answer)} ! ${say(answer)} comme ${childName()} !` : `C'est le ${say(answer)} !`,
       };
       return r;
     }

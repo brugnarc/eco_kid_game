@@ -52,12 +52,15 @@ const game: CustomGame = {
     const timers: number[] = [];
     const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, dur(ms)));
 
+    const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     /** Petit symbole qui s'envole de la touche (une pièce animée par transform). */
     const fly = (key: HTMLElement, symbol: string) => {
+      if (reducedMotion) return;
       const f = h('span', 'pia-fly', symbol);
       f.style.setProperty('--dx', String(ctx.rng.int(-30, 30)));
       key.append(f);
-      f.addEventListener('animationend', () => f.remove());
+      f.addEventListener('animationend', () => f.remove(), { once: true });
+      later(() => f.remove(), 1200);
     };
 
     const keys = KEYS.map((k, i) => {

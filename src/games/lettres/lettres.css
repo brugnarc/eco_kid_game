@@ -24,9 +24,9 @@
 .lt-slot {
   display: grid;
   place-items: center;
-  width: calc(var(--scene-size) * .5);
+  width: min(calc(var(--scene-size) * .5), calc(68vw / max(var(--n, 6), 1)));
   height: calc(var(--scene-size) * .62);
-  font-size: calc(var(--scene-size) * .5);
+  font-size: min(calc(var(--scene-size) * .5), calc(62vw / max(var(--n, 6), 1)));
   font-weight: var(--fw-bold);
   line-height: 1;
   color: var(--cream-edge);
@@ -84,18 +84,18 @@
 .lt-big-letter {
   display: grid;
   place-items: center;
-  width: min(14vw, 26vh);
-  height: min(17vw, 32vh);
+  width: min(14vw, 26vh, calc(82vw / max(var(--n, 6), 1)));
+  height: min(17vw, 32vh, calc(96vw / max(var(--n, 6), 1)));
   border-radius: var(--r-m);
   background: var(--cream);
   border: var(--edge-w) solid var(--white);
   box-shadow: var(--sh-card);
-  font-size: min(12vw, 24vh);
+  font-size: min(12vw, 24vh, calc(70vw / max(var(--n, 6), 1)));
   font-weight: var(--fw-bold);
   line-height: 1;
   color: var(--ink);
-  animation: lt-jump .55s var(--spring-big) both;
-  animation-delay: calc(var(--i) * 90ms);
+  animation: lt-jump .5s var(--spring-big) both;
+  animation-delay: calc(var(--i) * 65ms);
 }
 
 .lt-big-emoji {

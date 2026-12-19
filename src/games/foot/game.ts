@@ -56,7 +56,7 @@ const game: CustomGame = {
 
   start(ctx: GameContext) {
     const { voice, sound, rng } = ctx;
-    ctx.dragon.el.style.visibility = 'hidden'; // le dragon est sur le terrain
+    ctx.hideDragon(); // le dragon est sur le terrain
     const wrap = h('div', 'fo-wrap');
     // trois calques empilés, même cadre : le terrain (fixe), le public (deux blocs qui
     // bougent sans rien redessiner), puis la scène où tout se passe
@@ -102,7 +102,7 @@ const game: CustomGame = {
     wrap.append(back, ...fans, svg, score, hand);
     ctx.stage.append(wrap);
 
-    const bear = new Bear('fo-bear');
+    const bear = new Bear('fo-bear', () => rng.next());
     sizeNested(bear.el);
     bearAtEl.append(bear.el);
     const dragon = new Dragon('fo-dragon');
@@ -203,7 +203,7 @@ const game: CustomGame = {
       return { x: bearAt(t * SWAY_MS).x, y: BEAR_Y - Math.abs(Math.sin(phase * 4)) * 4, a: Math.cos(phase) * 4, s: BEAR_S };
     };
     const cycle = dur(SWAY_MS);
-    const steps = 240; // multiple de 8 pour conserver chaque appui
+    const steps = 48; // multiple de 8 pour conserver chaque appui, léger pour vieilles tablettes
     const sway = bearAtEl.animate(
       Array.from({ length: steps + 1 }, (_, i) => ({ transform: bearTf(swayPose(i / steps)) })),
       { duration: cycle, iterations: Infinity },
@@ -314,6 +314,7 @@ const game: CustomGame = {
       wrap.dataset.state = 'shot';
       aim.style.transform = `translate(${u(target.x)}, ${u(target.y)})`;
       aim.style.opacity = '1';
+      aim.classList.add('is-on');
       bear.crouch();
       void moveBear(from, 200);
       await runUpAndKick();
@@ -329,6 +330,7 @@ const game: CustomGame = {
         await flight;
         if (!alive()) return;
         aim.style.opacity = '0';
+        aim.classList.remove('is-on');
         await caught(from);
       } else {
         await wait(FLIGHT * 0.78);
@@ -338,6 +340,7 @@ const game: CustomGame = {
         await flight;
         if (!alive()) return;
         aim.style.opacity = '0';
+        aim.classList.remove('is-on');
         await scored(target, from);
       }
     }
@@ -479,6 +482,7 @@ const game: CustomGame = {
         spin = t * 360;
         setBall(BALL_HOME.x, BALL_HOME.y - hgt, BALL_HOME.r, BALL_HOME.x, BALL_HOME.y + BALL_HOME.r, 1 - hgt / 300);
       });
+      if (!alive()) return;
       lift(0);
       sound.tone(260, 0.1, 'sine', 0.2, 120);
       dragon.setMouth('grin');

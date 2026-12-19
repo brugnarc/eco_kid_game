@@ -18,16 +18,7 @@ test('lettres : une partie complète', async ({ page }) => {
 
 // Niveau 3 (ARTHUR) : chaque lettre trouvée s'allume dans le mot, le mot complet s'écrit en grand.
 test('lettres : ARTHUR s\'épelle et s\'écrit en grand', async ({ page }) => {
-  await page.addInitScript(() => {
-    if (sessionStorage.getItem('seeded')) return;
-    sessionStorage.setItem('seeded', '1');
-    localStorage.setItem('arthur-jeux', JSON.stringify({
-      version: 1, coins: 0, day: '', earnedToday: 0,
-      settings: { dailyCap: 10, defaultReward: 2, defaultPrice: 1, games: {} },
-      skills: { lettres: { level: 3, streak: 0, items: {} } },
-    }));
-  });
-  await page.goto('./?test&seed=3&game=lettres');
+  await page.goto('./?test&seed=3&game=lettres&level=3');
   const letters: string[] = [];
   for (let i = 0; i < 5; i++) {
     const board = page.locator('.choices[data-answer]');

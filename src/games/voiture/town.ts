@@ -47,7 +47,7 @@ export interface Choice {
 }
 
 /** Rend le lieu dès qu'il est touché : la route se prépare pendant que le dragon monte en voiture. */
-export async function showTown(wrap: HTMLElement, ctx: GameContext): Promise<Choice> {
+export async function showTown(wrap: HTMLElement, ctx: GameContext): Promise<Choice | null> {
   const log = journal(ctx);
   const forced = testOptions().get('car') as Car;
   if (keys(cars).includes(forced)) log.car = forced;
@@ -55,16 +55,26 @@ export async function showTown(wrap: HTMLElement, ctx: GameContext): Promise<Cho
     wrap.dataset.phase = 'garage';
     await chooseCar(wrap, ctx, log);
   }
+  if (ctx.over) return null;
   wrap.dataset.phase = 'town';
   const town = h('div', 'vo-town');
   wrap.append(town);
   town.innerHTML = streets(town.clientWidth, town.clientHeight);
   const car = h('div', 'vo-ride', preview(log));
   const dragon = new Dragon('vo-town-dragon');
+  let hint = 0;
+  let askTimer = 0;
+  let choose!: (id: PlaceId | null) => void;
+  const chosen = new Promise<PlaceId | null>((r) => (choose = r));
+  const onAbort = () => {
+    clearTimeout(hint);
+    clearTimeout(askTimer);
+    dragon.destroy();
+    choose(null);
+  };
+  ctx.signal.addEventListener('abort', onAbort, { once: true });
 
   const places = {} as Record<PlaceId, HTMLElement>;
-  let choose!: (id: PlaceId) => void;
-  const chosen = new Promise<PlaceId>((r) => (choose = r));
   const ids = keys(PLACES);
   const target = testOptions().get('visit') as PlaceId;
   let page = Math.max(0, Math.floor(ids.indexOf(target) / 3));
@@ -127,11 +137,10 @@ export async function showTown(wrap: HTMLElement, ctx: GameContext): Promise<Cho
   );
   render();
   ctx.setPrompt(ASK);
-  setTimeout(
+  askTimer = window.setTimeout(
     () => !ctx.over && !town.querySelector('.vo-panel') && !town.classList.contains('is-chosen') && void ctx.voice.say(ASK),
     dur(300),
   );
-  let hint = 0;
   const nag = () => {
     hint = window.setTimeout(() => {
       if (ctx.over) return;
@@ -150,6 +159,12 @@ export async function showTown(wrap: HTMLElement, ctx: GameContext): Promise<Cho
 
   const place = await chosen;
   clearTimeout(hint);
+  clearTimeout(askTimer);
+  if (!place || ctx.over) {
+    dragon.destroy();
+    town.remove();
+    return null;
+  }
   controls.remove();
   return {
     place,

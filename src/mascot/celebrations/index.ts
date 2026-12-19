@@ -35,7 +35,7 @@ import type { Dragon } from '../dragon';
 import type { Rng } from '../../core/rng';
 import * as sound from '../../core/sound';
 import * as voice from '../../core/voice';
-import { wait } from '../../core/time';
+import { dur, wait } from '../../core/time';
 import { Dragon as DragonClass } from '../dragon';
 import guitare from './guitare';
 import bisou from './bisou';
@@ -56,8 +56,10 @@ export interface CelebrationStage {
   sound: typeof sound;
   voice: typeof voice;
   rng: Rng;
-  /** Attendre (suit le mode test). */
+  /** Attendre (suit le mode test, résout immédiatement si la fête est interrompue). */
   wait: (ms: number) => Promise<void>;
+  /** Signal déclenché si la fête est interrompue (retour / pause). */
+  signal: AbortSignal;
 }
 
 export interface Celebration {
@@ -90,9 +92,14 @@ export function pickCelebration(rng: Rng, previous: string | null = lastId, list
 
 /**
  * Joue un numéro plein écran au-dessus de tout, puis le retire.
- * `only` force un numéro (captures, tests). Rend une promesse résolue à la fin.
+ * `only` force un numéro (captures, tests). `signal` permet d'interrompre proprement.
  */
-export async function playCelebration(rng: Rng, only?: string): Promise<void> {
+export async function playCelebration(rng: Rng, only?: string, signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) return;
+  const ac = new AbortController();
+  const onParentAbort = () => ac.abort();
+  signal?.addEventListener('abort', onParentAbort, { once: true });
+
   const c = (only && CELEBRATIONS.find((x) => x.id === only)) || pickCelebration(rng);
   lastId = c.id;
   const overlay = document.createElement('div');
@@ -106,15 +113,37 @@ export async function playCelebration(rng: Rng, only?: string): Promise<void> {
   spot.append(dragon.el);
   overlay.append(spot, layer);
   document.body.append(overlay);
-  overlay.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 });
+  overlay.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur(250) });
   dragon.freeze();
+
+  const abortableWait = (ms: number): Promise<void> => {
+    if (ac.signal.aborted) return Promise.resolve();
+    return new Promise((resolve) => {
+      const t = window.setTimeout(() => {
+        ac.signal.removeEventListener('abort', onAbort);
+        resolve();
+      }, dur(ms));
+      const onAbort = () => {
+        clearTimeout(t);
+        resolve();
+      };
+      ac.signal.addEventListener('abort', onAbort, { once: true });
+    });
+  };
+  void wait; // garde l'import propre si besoin
+
   try {
-    await c.run({ dragon, layer, sound, voice, rng, wait });
+    await c.run({ dragon, layer, sound, voice, rng, wait: abortableWait, signal: ac.signal });
   } catch (e) {
     // un numéro qui plante ne bloque jamais la fin de partie, mais se voit (fumée des fêtes)
     console.error(`fête ${c.id} :`, e);
+  } finally {
+    ac.abort();
+    signal?.removeEventListener('abort', onParentAbort);
   }
-  await overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' }).finished.catch(() => undefined);
+  if (!signal?.aborted) {
+    await overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur(250), fill: 'forwards' }).finished.catch(() => undefined);
+  }
   dragon.destroy();
   overlay.remove();
 }

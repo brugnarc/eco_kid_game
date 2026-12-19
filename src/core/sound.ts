@@ -28,7 +28,8 @@ function ctx(create = false): AudioContext | null {
       if (!AC) return null;
       ac = new AC();
     }
-    if (ac.state === 'suspended') void ac.resume();
+    if (ac.state === 'closed') return null;
+    if (ac.state !== 'running') void ac.resume().catch(() => undefined);
     return ac;
   } catch {
     return null;
@@ -131,19 +132,80 @@ export function note(i: number, d = 0.4, type: OscillatorType = 'triangle', vol 
   tone(f, d, type, vol, 0, delay);
 }
 
-const animalCache = new Map<string, HTMLAudioElement>();
+const bufferCache = new Map<string, Promise<AudioBuffer | null>>();
+let activeAnimalSource: AudioBufferSourceNode | null = null;
+let activeHtmlAudio: HTMLAudioElement | null = null;
+let animalToken = 0;
 
-/** Joue le cri `public/sounds/animals/<id>.mp3`. */
+/** Coupe immédiatement tout cri d'animal en cours. */
+export function stopAnimals(): void {
+  animalToken++;
+  if (activeAnimalSource) {
+    try {
+      activeAnimalSource.stop();
+    } catch {
+      /* déjà arrêté */
+    }
+    activeAnimalSource = null;
+  }
+  if (activeHtmlAudio) {
+    try {
+      activeHtmlAudio.pause();
+      activeHtmlAudio.currentTime = 0;
+    } catch {
+      /* rien */
+    }
+    activeHtmlAudio = null;
+  }
+}
+
+function loadAnimalBuffer(id: string, a: AudioContext): Promise<AudioBuffer | null> {
+  let p = bufferCache.get(id);
+  if (!p) {
+    const url = `${import.meta.env.BASE_URL}sounds/animals/${id}.mp3`;
+    p = fetch(url)
+      .then((r) => (r.ok ? r.arrayBuffer() : null))
+      .then((buf) => (buf ? a.decodeAudioData(buf.slice(0)) : null))
+      .catch(() => null);
+    bufferCache.set(id, p);
+  }
+  return p;
+}
+
+/**
+ * Joue le cri `public/sounds/animals/<id>.mp3`.
+ * Décodé via fetch + WebAudio (évite les requêtes HTTP Range qui cassent `<audio>` hors-ligne
+ * sur iOS Safari, coupe proprement le cri précédent et se tait à la sortie de partie).
+ */
 export function animal(id: string): void {
   if (muted) return;
+  stopAnimals();
+  const my = animalToken;
+  const a = ctx(true);
+  if (a && typeof fetch === 'function') {
+    void loadAnimalBuffer(id, a).then((buf) => {
+      if (!buf || muted || my !== animalToken || a.state === 'closed') return;
+      try {
+        if (a.state !== 'running') void a.resume().catch(() => undefined);
+        const src = a.createBufferSource();
+        src.buffer = buf;
+        src.connect(a.destination);
+        src.onended = () => {
+          if (activeAnimalSource === src) activeAnimalSource = null;
+        };
+        activeAnimalSource = src;
+        src.start();
+      } catch {
+        /* rien */
+      }
+    });
+    return;
+  }
   try {
-    let a = animalCache.get(id);
-    if (!a) {
-      a = new Audio(`${import.meta.env.BASE_URL}sounds/animals/${id}.mp3`);
-      animalCache.set(id, a);
-    }
-    a.currentTime = 0;
-    void a.play().catch(() => undefined);
+    const el = new Audio(`${import.meta.env.BASE_URL}sounds/animals/${id}.mp3`);
+    activeHtmlAudio = el;
+    el.currentTime = 0;
+    void el.play().catch(() => undefined);
   } catch {
     /* rien */
   }
@@ -154,11 +216,13 @@ export function unlock(): void {
   ctx(true);
 }
 
-// Le premier toucher, où qu'il soit, débloque le son (les navigateurs l'exigent).
+// Le premier toucher ou appui clavier débloque le son (les navigateurs l'exigent).
 if (typeof document !== 'undefined') {
   document.addEventListener('pointerdown', () => unlock(), { once: true, capture: true });
+  document.addEventListener('keydown', () => unlock(), { once: true, capture: true });
 }
 
 export function setMuted(m: boolean): void {
   muted = m;
+  if (m) stopAnimals();
 }

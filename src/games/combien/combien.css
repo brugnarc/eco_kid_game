@@ -2,10 +2,11 @@
 
 .cb-tray {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: calc(var(--gap) * 1.4);
-  padding: var(--gap-s) calc(var(--gap) * 1.6);
+  gap: calc(var(--gap) * 1.2);
+  padding: var(--gap-s) calc(var(--gap) * 1.4);
   border-radius: var(--r-l);
   background: var(--cream);
   border: var(--edge-w) solid var(--white);

@@ -8,7 +8,6 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       injectRegister: false, // enregistré dans main.ts (mise à jour appliquée à l'accueil)
-      includeAssets: ['icon.svg', 'sounds/animals/*.mp3'],
       manifest: {
         name: 'Les jeux du dragon',
         short_name: 'Dragon',

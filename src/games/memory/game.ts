@@ -83,10 +83,19 @@ const game: CustomGame = {
     let lock = false;
     let found = 0;
     let peeking = false;
+    let tShake = 0;
+    let tClose = 0;
     const timers: number[] = [];
     const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, dur(ms)));
 
+    const clearMismatch = () => {
+      clearTimeout(tShake);
+      clearTimeout(tClose);
+      tShake = tClose = 0;
+    };
+
     const hideOpen = () => {
+      clearMismatch();
       for (const c of open) {
         c.state = 'down';
         c.el.classList.remove('is-up', 'is-no');
@@ -127,26 +136,30 @@ const game: CustomGame = {
         });
         if (found === pairs) later(() => ctx.finish(), 2600);
       } else {
-        // vraie erreur de mémoire : la carte jumelle avait déjà été vue
-        const twinSeen = cards.some((k) => k !== y && k.animal.id === y.animal.id && k.seen);
-        if (twinSeen) ctx.error(y.animal.id);
+        // vraie erreur de mémoire : la carte jumelle de la 1re carte avait déjà été vue
+        const twinSeen = cards.some((k) => k !== x && k.animal.id === x.animal.id && k.seen);
+        if (twinSeen) ctx.error(x.animal.id);
         y.seen = true;
         lock = true;
         void ctx.voice.say(y.animal.name);
-        later(() => {
+        clearMismatch();
+        tShake = window.setTimeout(() => {
+          if (ctx.over || !lock) return;
           x.el.classList.add('is-no');
           y.el.classList.add('is-no');
           void ctx.dragon.hmm();
-        }, 700);
-        later(() => {
-          if (lock) hideOpen();
+        }, dur(700));
+        tClose = window.setTimeout(() => {
+          if (ctx.over || !lock) return;
+          hideOpen();
           ctx.sound.tone(330, 0.12, 'triangle', 0.1);
-        }, 1700);
+        }, dur(1700));
       }
     };
 
     for (const c of cards) onTap(c.el, () => tap(c), { cooldown: 150 });
 
+    ctx.setPrompt('Trouve les paires !');
     // au premier niveau, on montre les cartes au début (« Regarde bien ! »)
     if (ctx.level === 1) {
       peeking = true;
@@ -165,6 +178,7 @@ const game: CustomGame = {
     }
 
     return () => {
+      clearMismatch();
       timers.forEach(clearTimeout);
       ro.disconnect();
     };

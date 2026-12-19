@@ -15,9 +15,10 @@ describe('finesse du canvas', () => {
     expect(p.dpr).toBe(start);
   });
 
-  it('baisse vite sur un appareil lent, sans descendre sous la moitié', () => {
+  it('baisse vite sur un appareil lent, active low et ne descend pas sous la moitié', () => {
     const p = new Pacer(1.5);
     expect(run(p, 300, 3000)).toBeGreaterThan(0);
+    expect(p.low).toBe(true);
     run(p, 300, 20_000);
     expect(p.dpr).toBe(0.5);
   });

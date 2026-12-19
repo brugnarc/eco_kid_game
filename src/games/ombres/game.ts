@@ -61,21 +61,28 @@ const game: ChooseGame = {
   },
 
   makeRound(level, rng, previous): Round {
-    const { shadows, sameGroup } = LEVELS[Math.min(level, LEVELS.length) - 1];
+    const { shadows, sameGroup } = LEVELS[Math.max(1, Math.min(level, LEVELS.length)) - 1];
     const gi = rng.int(0, GROUPS.length - 1);
     const target = rng.pick(GROUPS[gi].filter((t) => t.id !== previous?.answer));
     let others: Thing[];
     if (sameGroup) {
       others = rng.sample(GROUPS[gi].filter((t) => t.id !== target.id && t.emoji !== target.emoji), shadows - 1);
     } else {
-      // une ombre par autre famille : des silhouettes bien différentes
+      // une ombre par autre famille : des silhouettes bien différentes, sans doublon d'id/emoji
       const groups = rng.sample(GROUPS.filter((_, i) => i !== gi), shadows - 1);
-      others = groups.map((g) => rng.pick(g));
+      const usedIds = new Set([target.id]);
+      const usedEmojis = new Set([target.emoji]);
+      others = groups.map((g) => {
+        const pick = rng.pick(g.filter((t) => !usedIds.has(t.id) && !usedEmojis.has(t.emoji)));
+        usedIds.add(pick.id);
+        usedEmojis.add(pick.emoji);
+        return pick;
+      });
     }
     return {
       prompt: `Où est l'ombre ${ofName(target.name)} ?`,
       scene: { emoji: target.emoji },
-      choices: rng.shuffle([target, ...others]).map((t) => ({ id: t.id, name: t.id, visual: shadow(t.emoji) })),
+      choices: rng.shuffle([target, ...others]).map((t) => ({ id: t.id, name: t.name.replace(/^(la |le |l')/, ''), visual: shadow(t.emoji) })),
       answer: target.id,
       praise: `C'est l'ombre ${ofName(target.name)} !`,
     };

@@ -38,14 +38,26 @@ const game: CustomGame = {
     };
     const timers: number[] = [];
     const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, dur(ms)));
+    let currentBoard: { destroy(): void } | null = null;
 
     const playRound = (round: MmRound) =>
       new Promise<void>((resolve) => {
         wrap.textContent = '';
         let errors = 0;
+        let roundDone = false;
+        const finishRound = () => {
+          if (roundDone) return;
+          roundDone = true;
+          ctx.signal.removeEventListener('abort', finishRound);
+          if (currentBoard === board) currentBoard = null;
+          board.destroy();
+          board.el.remove();
+          resolve();
+        };
         const pick = (id: string) => {
-          if (ctx.over) return;
+          if (ctx.over || roundDone) return;
           if (id === round.answer) {
+            roundDone = true;
             board.setEnabled(false);
             board.win(id);
             ctx.sound.play('bravo');
@@ -53,6 +65,8 @@ const game: CustomGame = {
             if (errors === 0) ctx.success(round.answer);
             void ctx.voice.say(`${ctx.rng.pick(PRAISES)} ${round.praise}`);
             later(() => {
+              ctx.signal.removeEventListener('abort', finishRound);
+              if (currentBoard === board) currentBoard = null;
               board.destroy();
               board.el.remove();
               resolve();
@@ -64,7 +78,9 @@ const game: CustomGame = {
             ctx.sound.play('wobble');
             void ponder(ctx.dragon);
             if (errors >= 2) board.glow(round.answer);
-            later(sayPrompt, 700);
+            later(() => {
+              if (!roundDone) sayPrompt();
+            }, 700);
           }
         };
         const board =
@@ -75,14 +91,17 @@ const game: CustomGame = {
                 'card',
                 (id) => pick(id),
               );
+        currentBoard = board;
+        ctx.signal.addEventListener('abort', finishRound, { once: true });
         if (test) board.el.dataset.answer = round.answer;
         wrap.append(board.el);
         prompt = round.prompt;
         ctx.setPrompt(prompt);
         later(() => {
+          if (roundDone) return;
           sayPrompt();
           ctx.dragon.point('right');
-          later(() => !ctx.over && ctx.dragon.idle(), 1400);
+          later(() => !ctx.over && !roundDone && ctx.dragon.idle(), 1400);
         }, 250);
       });
 
@@ -101,6 +120,8 @@ const game: CustomGame = {
 
     return () => {
       timers.forEach(clearTimeout);
+      currentBoard?.destroy();
+      currentBoard = null;
     };
   },
 };

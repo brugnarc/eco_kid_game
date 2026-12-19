@@ -164,3 +164,34 @@
 .vo-player.is-rolling .vo-cab {
   animation-duration: 0.24s;
 }
+
+@media (orientation: portrait) {
+  .vo-workshop {
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 0 0 calc(var(--gap) + var(--sun-bar-icon));
+  }
+
+  .vo-bays {
+    inset: calc(var(--bar-h) + var(--gap)) var(--gap) calc(var(--tap-min) + var(--gap) * 3);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+  }
+
+  .vo-workshop > .vo-btn {
+    position: absolute;
+    bottom: calc(var(--gap) + var(--sun-bar-icon));
+  }
+
+  .vo-workshop > .vo-btn:first-of-type {
+    left: var(--gap);
+  }
+
+  .vo-workshop > .vo-btn:last-of-type {
+    right: var(--gap);
+  }
+
+  .vo-dots {
+    bottom: calc(var(--tap-min) / 2 + var(--gap) + var(--sun-bar-icon));
+  }
+}

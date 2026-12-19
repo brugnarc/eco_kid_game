@@ -23,24 +23,38 @@ export function poolOf(level: number) {
 
 /** Le gros haut-parleur : rejoue le cri, ses ondes bougent pendant le cri. */
 function speaker(soundId: string) {
+  let won = false;
+  let offTimer = 0;
+  let btn: HTMLButtonElement | null = null;
   return {
-    render(el: HTMLElement) {
-      const b = h('button', 'cr-speaker', '<span class="cr-icon">🔊</span><span class="cr-wave"></span><span class="cr-wave"></span>');
-      b.type = 'button';
-      b.setAttribute('aria-label', 'Réécouter le cri');
-      const ring = () => {
-        b.classList.remove('is-on');
-        void b.offsetWidth;
-        b.classList.add('is-on');
-        setTimeout(() => b.classList.remove('is-on'), dur(1600));
-      };
-      onTap(b, () => {
-        sound.animal(soundId);
-        ring();
-      }, { cooldown: 600 });
-      el.append(b);
-      // le socle joue le cri au début de la manche : les ondes l'accompagnent
-      setTimeout(() => b.isConnected && ring(), dur(250));
+    scene: {
+      render(el: HTMLElement) {
+        const b = h('button', 'cr-speaker', '<span class="cr-icon">🔊</span><span class="cr-wave"></span><span class="cr-wave"></span>');
+        b.type = 'button';
+        b.setAttribute('aria-label', 'Réécouter le cri');
+        btn = b;
+        const ring = () => {
+          if (won || !b.isConnected) return;
+          clearTimeout(offTimer);
+          b.classList.remove('is-on');
+          void b.offsetWidth;
+          b.classList.add('is-on');
+          offTimer = window.setTimeout(() => b.classList.remove('is-on'), dur(1600));
+        };
+        onTap(b, () => {
+          if (won) return;
+          sound.animal(soundId);
+          ring();
+        }, { cooldown: 600 });
+        el.append(b);
+        // le socle joue le cri au début de la manche : les ondes l'accompagnent
+        window.setTimeout(() => !won && b.isConnected && ring(), dur(250));
+      },
+    },
+    onWin() {
+      won = true;
+      clearTimeout(offTimer);
+      btn?.classList.remove('is-on');
     },
   };
 }
@@ -59,11 +73,13 @@ const game: ChooseGame = {
     const pool = poolOf(level);
     const answer = rng.pick(pool.filter((a) => a.id !== previous?.answer));
     const others = rng.sample(pool.filter((a) => a.id !== answer.id), n - 1);
+    const sp = speaker(answer.sound!);
     return {
       prompt: 'Qui fait ce bruit ?',
       promptAnimal: answer.sound,
-      scene: speaker(answer.sound!),
-      choices: rng.shuffle([answer, ...others]).map((a) => ({ id: a.id, name: a.id, visual: { emoji: a.emoji } })),
+      scene: sp.scene,
+      onWin: sp.onWin,
+      choices: rng.shuffle([answer, ...others]).map((a) => ({ id: a.id, name: a.name.replace(/^(la |le |l')/, ''), visual: { emoji: a.emoji } })),
       answer: answer.id,
       praise: `C'est ${answer.name} !`,
     };

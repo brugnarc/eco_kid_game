@@ -82,12 +82,16 @@ export interface GameContext {
   /** La zone d'écran du jeu (vide, à remplir). */
   stage: HTMLElement;
   /** Niveau courant de la compétence (1 si pas de compétence). */
-  level: number;
+  readonly level: number;
   rng: Rng;
   voice: typeof Voice;
   sound: typeof Sound;
   /** Le petit dragon dans le coin de l'écran. */
   dragon: Dragon;
+  /** Masque et fige le petit dragon du socle pour toute la partie (restauré automatiquement en fin de partie). */
+  hideDragon(): void;
+  /** Signal déclenché dès que la partie se termine ou est quittée (pour nettoyer listeners/timers). */
+  readonly signal: AbortSignal;
   /** Affiche `total` étoiles vides (les jeux sur mesure choisissent leur nombre). */
   setStars(total: number): void;
   /**

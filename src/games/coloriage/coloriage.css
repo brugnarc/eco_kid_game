@@ -99,7 +99,7 @@
 
 /* ---- la palette ---- */
 .col-palette {
-  --sw: max(var(--tap-min), calc(var(--tile) * .72));
+  --sw: max(var(--tap-min), min(calc(var(--tile) * .72), calc((100dvh - var(--bar-h) - var(--gap) * 3 - var(--sun-bar-icon)) / 4)));
   align-self: center;
   display: grid;
   grid-template-columns: repeat(3, var(--sw));
@@ -186,4 +186,22 @@
 
 @media (prefers-reduced-motion: reduce) {
   .col-paper.is-done, .col-frame.is-new { animation: none; }
+}
+
+@media (orientation: portrait) {
+  .col-wrap {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding: var(--bar-h) var(--gap) calc(var(--gap) + var(--sun-bar-icon)) var(--gap);
+  }
+
+  .col-pick {
+    inset: var(--bar-h) var(--gap) calc(var(--gap) + var(--sun-bar-icon)) var(--gap);
+  }
+
+  .col-palette {
+    --sw: max(var(--tap-min), calc((100vw - var(--gap) * 6) / 4));
+    justify-self: center;
+    grid-template-columns: repeat(4, var(--sw));
+  }
 }

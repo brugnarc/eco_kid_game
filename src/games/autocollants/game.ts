@@ -101,6 +101,7 @@ const game: CustomGame = {
 
       let selected = 0;
       let placed = 0;
+      let touched = false;
       const slots = pouch.map((st, i) => {
         const b = h('button', 'aut-slot', `<span class="aut-slot-face">${st.emoji}</span>`);
         b.type = 'button';
@@ -110,6 +111,7 @@ const game: CustomGame = {
         panel.append(b);
         onTap(b, () => {
           if (ctx.over || b.classList.contains('is-used')) return;
+          touched = true;
           select(i);
           ctx.sound.play('tap');
           void ctx.voice.say(cap(st.name));
@@ -120,11 +122,13 @@ const game: CustomGame = {
         selected = i;
         slots.forEach((s, k) => s.classList.toggle('is-on', k === i));
       };
+      select(0);
+      ctx.setPrompt('Touche le décor pour coller un autocollant !');
       ctx.sound.play('whoosh');
       later(() => {
-        select(0);
-        ctx.setPrompt('Touche le décor pour coller un autocollant !');
-        void ctx.voice.say('Trois autocollants ! Touche le décor pour les coller !');
+        if (ctx.over) return;
+        if (!touched && placed === 0 && !slots[0].classList.contains('is-used')) select(0);
+        if (placed < pouch.length) void ctx.voice.say('Trois autocollants ! Touche le décor pour les coller !');
       }, 900);
 
       onTap(scene, (ev) => {
@@ -149,7 +153,7 @@ const game: CustomGame = {
             { transform: 'translate(-50%, -50%) scale(1.35) rotate(-8deg)', offset: 0.75 },
             { transform: 'translate(-50%, -50%) scale(1)' },
           ],
-          { duration: 600, easing: 'ease-out' },
+          { duration: dur(600), easing: 'ease-out' },
         );
         slot.classList.add('is-used');
         slot.classList.remove('is-on');
@@ -178,7 +182,7 @@ const game: CustomGame = {
         const n = ownedOn(page).size;
         await ctx.voice.say(n >= pool.length ? 'Bravo ! La page est toute remplie !' : 'Bravo ! Ton album est de plus en plus beau !');
         await wait(900);
-        ctx.finish();
+        if (!ctx.over) ctx.finish();
       };
     };
 

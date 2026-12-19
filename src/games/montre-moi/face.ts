@@ -55,9 +55,9 @@ export function createFace(onPick: (id: string) => void): FaceBoard {
   // les oreilles sous la tête, le reste dessus
   wrap.innerHTML = `<svg class="mm-face" viewBox="-20 0 320 240" aria-hidden="false">
     ${groups[0]}
-    <ellipse class="mm-skin mm-head" cx="140" cy="128" rx="82" ry="104"/>
-    <path class="mm-hair" d="M70 78 Q78 14 140 18 Q202 14 210 78 Q186 46 160 52 Q150 34 132 50 Q100 40 70 78 Z"/>
-    <circle class="mm-cheek" cx="92" cy="160" r="13"/><circle class="mm-cheek" cx="188" cy="160" r="13"/>
+    <ellipse class="mm-skin mm-head" cx="140" cy="128" rx="82" ry="104" pointer-events="none"/>
+    <path class="mm-hair" d="M70 78 Q78 14 140 18 Q202 14 210 78 Q186 46 160 52 Q150 34 132 50 Q100 40 70 78 Z" pointer-events="none"/>
+    <circle class="mm-cheek" cx="92" cy="160" r="13" pointer-events="none"/><circle class="mm-cheek" cx="188" cy="160" r="13" pointer-events="none"/>
     ${groups.slice(1).join('')}
   </svg>`;
   const parts = new Map<string, SVGGElement>();

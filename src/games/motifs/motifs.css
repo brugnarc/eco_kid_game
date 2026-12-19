@@ -62,11 +62,13 @@
   animation: none;
 }
 
+[data-game="motifs"] .motif-row.is-won .motif-ans,
 [data-game="motifs"] .choose-stage:has(.choice.is-win) .motif-ans {
   opacity: 1;
   transform: scale(1);
 }
 
+[data-game="motifs"] .motif-row.is-won .motif-mark,
 [data-game="motifs"] .choose-stage:has(.choice.is-win) .motif-mark {
   opacity: 0;
 }

@@ -33,10 +33,11 @@ export const CHEESE = `
   <ellipse class="ftc-hole" cx="-30" cy="1" rx="11" ry="5"/><ellipse class="ftc-hole" cx="20" cy="-6" rx="9" ry="4"/>
   <ellipse class="ftc-hole" cx="8" cy="13" rx="10" ry="4.5"/>`;
 
-/** Une feuille frisée : une ellipse au bord ondulé. */
+/** Une feuille frisée : une ellipse au bord ondulé (36 sommets : 4× plus légère à rastériser). */
 function leaf(rx: number, ry: number, waves: number, amp: number, dy = 0): string {
-  const pts = Array.from({ length: 144 }, (_, i) => {
-    const t = (i / 144) * Math.PI * 2;
+  const n = 36;
+  const pts = Array.from({ length: n }, (_, i) => {
+    const t = (i / n) * Math.PI * 2;
     const k = 1 + amp * Math.sin(t * waves) + (amp / 2) * Math.sin(t * 5 + 1);
     return `${(rx * k * Math.cos(t)).toFixed(1)} ${(ry * k * Math.sin(t) + dy + 4 * Math.sin(t * waves)).toFixed(1)}`;
   });

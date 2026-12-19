@@ -9,7 +9,10 @@ import { dur } from '../../core/time';
 const eternue: Celebration = {
   id: 'eternue',
   title: "Le dragon éternue un feu d'artifice",
-  async run({ dragon, layer, sound, voice, rng, wait }) {
+  async run({ dragon, layer, sound, voice, rng, wait, signal }) {
+    const timers: number[] = [];
+    const clearTimers = () => timers.splice(0).forEach(clearTimeout);
+    signal.addEventListener('abort', clearTimers, { once: true });
     void voice.say('Ah… ah…');
     dragon.look(0, -0.6, 300);
     // 1. trois inspirations de plus en plus grandes
@@ -52,29 +55,36 @@ const eternue: Celebration = {
     const targets = [
       { x: 20, y: 24 }, { x: 80, y: 22 }, { x: 36, y: 14 }, { x: 64, y: 16 }, { x: 50, y: 10 }, { x: 14, y: 40 }, { x: 86, y: 38 }, { x: 28, y: 30 }, { x: 72, y: 30 },
     ];
+    const lr = layer.getBoundingClientRect();
+    const lw = lr.width || window.innerWidth;
+    const lh = lr.height || window.innerHeight;
     const rockets = targets.map((t, i) => new Promise<void>((resolve) => {
-      window.setTimeout(() => {
+      const tid = window.setTimeout(() => {
+        if (signal.aborted) return resolve();
         const el = spawn(layer, 'fx-rocket', nose.x, nose.y);
         const c = SPARK[i % SPARK.length];
         el.style.width = '4.5vmin';
         el.style.height = '4.5vmin';
         el.style.borderRadius = '50%';
-        el.style.background = 'var(--white)';
-        el.style.boxShadow = `0 0 2vmin 0.8vmin var(${c})`;
-        const dx = (t.x - nose.x) * window.innerWidth / 100;
-        const dy = (t.y - nose.y) * window.innerHeight / 100;
+        el.style.background = `var(${c})`;
+        el.style.border = '0.6vmin solid var(--white)';
+        const dx = ((t.x - nose.x) * lw) / 100;
+        const dy = ((t.y - nose.y) * lh) / 100;
         sound.tone(500, 0.35, 'sine', 0.05, 1400);
         el.animate([
           { transform: 'translate(-50%,-50%) scale(.5)' },
           { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1)` },
         ], { duration: dur(450), easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' }).finished.then(() => {
           el.remove();
+          if (signal.aborted) return resolve();
           sound.play('sparkle');
           sound.tone(180, 0.2, 'sine', 0.12, 70);
-          burst(layer, t.x, t.y, rng.next, 20, 20 + rng.next() * 10);
+          burst(layer, t.x, t.y, rng.next, 12, 20 + rng.next() * 10);
           resolve();
         }, () => resolve());
       }, dur(i * 180));
+      timers.push(tid);
+      signal.addEventListener('abort', () => resolve(), { once: true });
     }));
     // 3. étonné : grands yeux vers le ciel… puis il rit
     await wait(350);

@@ -97,11 +97,11 @@ export function burst(layer: HTMLElement, x: number, y: number, rand: () => numb
   const color = SPARK[Math.floor(rand() * SPARK.length)];
   for (let i = 0; i < n; i++) {
     const el = spawn(layer, 'fx-spark', x, y);
-    el.style.width = '4vmin';
-    el.style.height = '4vmin';
+    el.style.width = '3.6vmin';
+    el.style.height = '3.6vmin';
     el.style.borderRadius = '50%';
     el.style.background = `var(${i % 3 === 0 ? '--white' : color})`;
-    el.style.boxShadow = `0 0 2.4vmin var(${color})`;
+    el.style.border = `0.4vmin solid var(${color})`;
     const a = (i / n) * Math.PI * 2 + rand() * 0.2;
     const r = radius * (0.8 + rand() * 0.3);
     el.animate(

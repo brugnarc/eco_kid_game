@@ -1,9 +1,14 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { useBackend, load, resetAll, readGameData, writeGameData, clearGameData } from './storage';
-import { earn, pay, balance, rewardOf, priceOf, setGameSettings, adjust } from './wallet';
-import { BREAK_MIN, GRACE_MIN, addPlay, graceOver, isExpired, playedMs, restartSession, sessionMinutes, setSessionMinutes } from './playtime';
-import { SkillTracker, levelOf, UP_AFTER, DOWN_AFTER } from './progress';
+import { useBackend, load, update, resetAll, readGameData, writeGameData, clearGameData } from './storage';
+import { earn, pay, canPay, balance, rewardOf, priceOf, setGameSettings, adjust } from './wallet';
+import { BREAK_MIN, GRACE_MIN, addPlay, checkBreak, graceOver, isExpired, parentCode, playedMs, restartSession, sessionMinutes, setParentCode, setSessionMinutes } from './playtime';
+import { SkillTracker, levelOf, setLevel, UP_AFTER, DOWN_AFTER } from './progress';
 import { createRng } from './rng';
+import { GAMES, loadGame } from './registry';
+import { ANIMALS } from '../content/animals';
+import { COLORS } from '../content/colors';
+import { OBJECTS, ofPlural } from '../content/objects';
 import { pickCelebration, type Celebration } from '../mascot/celebrations/index';
 
 beforeEach(() => {
@@ -140,5 +145,100 @@ describe('hasard et fête', () => {
       expect(c.id).not.toBe(prev);
       prev = c.id;
     }
+  });
+});
+
+describe('robustesse stockage, code parent et validations', () => {
+  it('refuse NaN et montants négatifs sur la tirelire et les niveaux', () => {
+    expect(earn(Number.NaN)).toBe(0);
+    expect(balance()).toBe(0);
+    expect(canPay(-5)).toBe(false);
+    expect(pay(-5)).toBe(false);
+    expect(adjust(Number.NaN)).toBe(0);
+    setLevel('s', Number.NaN);
+    expect(levelOf('s', 3)).toBe(1);
+  });
+
+  it('migre les sauvegardes corrompues et garde les cadeaux hors gameData', () => {
+    const store = new Map<string, string>();
+    store.set('arthur-jeux', JSON.stringify({
+      version: 1,
+      coins: Number.NaN,
+      play: null,
+      gameData: { _cadeaux: ['2026-12-02-parties-perdues'], coloriage: [1] },
+    }));
+    useBackend({ getItem: (k) => store.get(k) ?? null, setItem: (k, v) => void store.set(k, v), removeItem: (k) => void store.delete(k) });
+    expect(load().coins).toBe(0);
+    expect(load().play).toEqual({ ms: 0, lastAt: 0 });
+    expect(load().gifts).toEqual(['2026-12-02-parties-perdues']);
+    clearGameData();
+    expect(load().gifts).toEqual(['2026-12-02-parties-perdues']);
+    // readGameData renvoie une copie isolée du cache
+    writeGameData('album', { list: [1] });
+    const copy = readGameData<{ list: number[] }>('album', { list: [] });
+    copy.list.push(99);
+    expect(readGameData<{ list: number[] }>('album', { list: [] }).list).toEqual([1]);
+  });
+
+  it('code parent modifiable (4 chiffres) et checkBreak réinitialise après grande pause', () => {
+    expect(parentCode()).toBe('1234');
+    expect(setParentCode('12')).toBe(false);
+    expect(setParentCode('4321')).toBe(true);
+    expect(parentCode()).toBe('4321');
+    const t0 = new Date(2026, 11, 3, 10).getTime();
+    addPlay(15 * 60_000, t0);
+    checkBreak(t0 + (BREAK_MIN + 5) * 60_000);
+    expect(playedMs()).toBe(0);
+    update((d) => { d.play.ms = 10_000; });
+    restartSession(t0);
+    expect(playedMs()).toBe(0);
+    expect(load().play.lastAt).toBe(t0);
+  });
+});
+
+describe('intégrité transverse (registre, contenu, sons, thème)', () => {
+  it('chaque jeu du registre a id/icône uniques et ses métadonnées correspondent au module', async () => {
+    const ids = new Set<string>();
+    const icons = new Set<string>();
+    for (const entry of GAMES) {
+      expect(ids.has(entry.id)).toBe(false);
+      ids.add(entry.id);
+      expect(icons.has(entry.icon)).toBe(false);
+      icons.add(entry.icon);
+      const mod = await loadGame(entry.id);
+      expect(mod).toBeDefined();
+      expect(mod!.id).toBe(entry.id);
+      expect(mod!.title).toBe(entry.title);
+      expect(mod!.icon).toBe(entry.icon);
+      expect(mod!.kind).toBe(entry.kind);
+      expect(mod!.reward).toBe(entry.reward);
+      expect(mod!.price).toBe(entry.price);
+      expect(mod!.skill).toEqual(entry.skill);
+    }
+  });
+
+  it('tous les cris animaux existent sur disque et toutes les couleurs existent dans theme.css', () => {
+    for (const a of ANIMALS) {
+      if (a.sound) expect(existsSync(`public/sounds/animals/${a.sound}.mp3`)).toBe(true);
+    }
+    const theme = readFileSync('src/ui/theme.css', 'utf8');
+    for (const c of COLORS) {
+      const m = c.css.match(/var\((--[^)]+)\)/);
+      expect(m).toBeTruthy();
+      expect(theme).toContain(`${m![1]}:`);
+    }
+  });
+
+  it('aucun doublon de nom dans un thème et ofPlural respecte le français (yoyos, oranges, pommes)', () => {
+    for (const [theme, list] of Object.entries(OBJECTS)) {
+      const names = new Set(list.map((t) => t.name));
+      expect(names.size, `doublon de nom dans ${theme}`).toBe(list.length);
+    }
+    const yoyo = OBJECTS.jouets.find((t) => t.plural === 'yoyos')!;
+    const orange = OBJECTS.fruits.find((t) => t.id === 'orange')!;
+    const pomme = OBJECTS.fruits.find((t) => t.id === 'pomme')!;
+    expect(ofPlural(yoyo)).toBe('de yoyos');
+    expect(ofPlural(orange)).toBe("d'oranges");
+    expect(ofPlural(pomme)).toBe('de pommes');
   });
 });

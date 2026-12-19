@@ -1,9 +1,9 @@
 // L'accueil : deux étagères (« Jeux pour gagner » à gauche, « Jeux pour s'amuser » à droite),
 // la tirelire au milieu avec son solde en pièces dessinées, le dragon au-dessus.
 // Un jeu trop cher est voilé : le dragon dit « Il te manque N pièces ! ».
-// Zone parent : appui de 3 secondes dans le coin en haut à gauche.
+// Zone parent : appui de 3 secondes dans le coin en haut à gauche + code parent.
 
-import type { GameModule } from '../core/types';
+import type { GameBase } from '../core/types';
 import { GAMES } from '../core/registry';
 import { balance, gameSettings, priceOf, rewardOf } from '../core/wallet';
 import * as voice from '../core/voice';
@@ -12,18 +12,21 @@ import { dur } from '../core/time';
 import { Dragon } from '../mascot/dragon';
 import { createPiggy, makeCoin } from '../ui/piggy';
 import { createParentCorner } from '../ui/parent-corner';
+import { openPinPad } from '../ui/pin-pad';
 import { h, onTap } from '../ui/tap';
 
 export interface HomeActions {
-  play(game: GameModule): void;
-  buy(game: GameModule): void;
+  play(game: GameBase): void;
+  buy(game: GameBase): void;
   parent(): void;
 }
 
 function coinRow(n: number, sign = ''): HTMLElement {
   const row = h('span', 'tile-coins');
+  if (n <= 0) return row;
   if (sign) row.append(h('span', 'tile-sign', sign));
   for (let i = 0; i < Math.min(n, 5); i++) row.append(makeCoin('coin-small'));
+  if (n > 5) row.append(h('span', 'tile-more', `×${n}`));
   return row;
 }
 
@@ -67,6 +70,10 @@ export function showHome(host: HTMLElement, actions: HomeActions): () => void {
         tile.append(h('span', 'tile-lock', '🔒'));
       }
       onTap(tile, () => {
+        if (price <= 0) {
+          actions.play(g);
+          return;
+        }
         if (price - balance() > 0) {
           const m = price - balance();
           void dragon.hmm();
@@ -93,15 +100,17 @@ export function showHome(host: HTMLElement, actions: HomeActions): () => void {
     void voice.say(n === 0 ? 'La tirelire est vide !' : n === 1 ? 'Une pièce !' : `${n} pièces !`);
   });
 
-  // zone parent : appui de 3 s dans le coin
-  const corner = createParentCorner(() => actions.parent());
+  // zone parent : appui de 3 s dans le coin + code parent
+  const corner = createParentCorner(() => openPinPad(el, () => actions.parent(), 'Zone parent — Code'));
 
   el.append(earn.s, center, fun.s, corner);
   host.append(el);
-  setTimeout(() => dragon.point('left'), dur(500));
-  setTimeout(() => dragon.idle(), dur(1800));
+  const t1 = window.setTimeout(() => dragon.point('left'), dur(500));
+  const t2 = window.setTimeout(() => dragon.idle(), dur(1800));
 
   return () => {
+    clearTimeout(t1);
+    clearTimeout(t2);
     dragon.destroy();
     el.remove();
   };

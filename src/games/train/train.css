@@ -30,7 +30,7 @@
 }
 
 .tr-loco {
-  font-size: clamp(3.4rem, 22vmin, 10rem);
+  font-size: clamp(2.8rem, min(20vmin, 13vw), 9rem);
   line-height: .9;
   filter: drop-shadow(0 var(--line) 0 var(--shadow));
 }
@@ -39,7 +39,7 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: clamp(3.6rem, 17vmin, 8.5rem);
+  width: clamp(3rem, min(15vmin, 11vw), 7.5rem);
   aspect-ratio: 1 / .9;
   margin-bottom: calc(var(--gap-s) * 1.4);
   border-radius: var(--r-s);
@@ -61,7 +61,7 @@
   height: 72%;
   border-radius: var(--r-s);
   background: var(--cream);
-  font-size: clamp(1.8rem, 10vmin, 4.6rem);
+  font-size: clamp(1.5rem, min(9vmin, 6.5vw), 4.2rem);
   font-weight: var(--fw-bold);
   line-height: 1;
   color: var(--lagoon-ink);

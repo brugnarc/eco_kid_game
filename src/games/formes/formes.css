@@ -6,7 +6,8 @@
   animation: forme-bob 1.8s ease-in-out infinite;
 }
 
-[data-game="formes"] .forme-piece {
+[data-game="formes"] .forme-piece,
+[data-game="formes"] .forme-hole {
   overflow: visible;
   filter: drop-shadow(0 var(--line) 0 var(--shadow));
 }

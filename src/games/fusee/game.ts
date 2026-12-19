@@ -163,10 +163,12 @@ const game: CustomGame = {
       // le bouton s'allume : à lui d'appuyer
       armed = true;
       wrap.classList.add('is-armed');
+      ctx.setPrompt('Appuie sur le bouton rouge !');
       void ctx.voice.say('Appuie sur le bouton rouge !');
       void ctx.dragon.point('right');
       await new Promise<void>((resolve) => {
         pressed = resolve;
+        ctx.signal.addEventListener('abort', () => resolve(), { once: true });
         const nag = () => {
           idle = window.setTimeout(() => {
             if (ctx.over || !armed) return;
@@ -203,7 +205,7 @@ const game: CustomGame = {
         ],
         { duration: dur(2600), easing: 'cubic-bezier(.5, 0, .9, .6)', fill: 'forwards' },
       );
-      window.setTimeout(() => clearInterval(smokeTimer), dur(1500));
+      timers.push(window.setTimeout(() => clearInterval(smokeTimer), dur(1500)));
       await fly.finished.catch(() => undefined);
       if (ctx.over) return;
       ctx.sound.play('sparkle');
@@ -213,6 +215,7 @@ const game: CustomGame = {
       await wait(800);
     }
 
+    ctx.setPrompt('Appuie sur le bouton rouge !');
     void (async () => {
       for (let i = 0; i < LAUNCHES && !ctx.over; i++) await launch(i);
       if (!ctx.over) ctx.finish();

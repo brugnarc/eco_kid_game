@@ -261,11 +261,15 @@ const friteuse: Builder = (dish, ctx, fx) => {
         // trois petits coups, puis les frites sautent dans le panier
         for (let i = 0; i < 3 && !ctx.over; i++) {
           await play(patates.body, [{ transform: 'scale(1)' }, { transform: 'scale(1.12, .7)' }, { transform: 'scale(1)' }], 190);
+          if (ctx.over) return;
           ctx.sound.play('flip');
         }
+        if (ctx.over) return;
         patates.body.innerHTML = `<g class="is-raw" transform="translate(0 -6)">${BASKET_FRIES}</g>`;
         await patates.squash();
+        if (ctx.over) return;
         await patates.go({ ...up, s: 0.9 }, 560, 70);
+        if (ctx.over) return;
         patates.el.remove();
         panier.body.classList.remove('is-empty');
         ctx.sound.play('pop');
@@ -273,15 +277,18 @@ const friteuse: Builder = (dish, ctx, fx) => {
       },
       async plonger() {
         await panier.go(down, 420, 0);
-        fx('is-bubble', 120, 138, 170, 16, 1400);
-        fx('is-steam', 120, 96, 120, 5, 1400);
+        if (ctx.over) return;
+        fx('is-bubble', 120, 138, 170, 10, 1400);
+        fx('is-steam', 120, 96, 120, 4, 1400);
         load.classList.remove('is-raw');
         await sizzle(ctx, 1400, 'bubble');
-        ctx.sound.play('sparkle');
+        if (!ctx.over) ctx.sound.play('sparkle');
       },
       async sortir() {
         await panier.go(up, 380, 10);
+        if (ctx.over) return;
         await panier.go({ x: 262, y: 34, s: 0.9, r: 32 }, 460, 10);
+        if (ctx.over) return;
         panier.body.classList.add('is-empty');
         cornet.body.classList.remove('no-sticks');
         ctx.sound.play('pop');
@@ -291,10 +298,12 @@ const friteuse: Builder = (dish, ctx, fx) => {
       async saucer() {
         const back = squeezed.spot;
         await squeezed.go({ x: at.x - 26, y: 12, s: 0.98, r: 152 }, 480, 10);
+        if (ctx.over) return;
         ctx.sound.play('bubble');
         cornet.body.classList.remove('no-sauce');
         void play(cornet.body.querySelector('.ft-sauce')!, [{ transform: css({ x: 0, y: -50, s: 0.2 }) }, { transform: css({ x: 0, y: 0, s: 1.1 }), offset: 0.8 }, { transform: css({ x: 0, y: 0 }) }], 500);
         await squeezed.squash();
+        if (ctx.over) return;
         await squeezed.go(back, 420, 10);
       },
     },

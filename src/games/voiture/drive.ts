@@ -383,7 +383,12 @@ export class Drive {
         w.s -= w.v * dt;
       }
     }
-    this.vehicles = this.vehicles.filter((w) => w.s > this.s - 24 && w.x < 60);
+    let keep = 0;
+    for (let i = 0; i < this.vehicles.length; i++) {
+      const w = this.vehicles[i];
+      if (w.s > this.s - 24 && w.x < 60) this.vehicles[keep++] = w;
+    }
+    this.vehicles.length = keep;
     for (const d of this.ducks) {
       if (!d.walking) continue;
       const group = d.herd ? herds[d.herd] : undefined;

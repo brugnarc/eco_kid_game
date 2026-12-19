@@ -5,7 +5,7 @@
 
 import { Pacer } from '../../core/pace';
 import type { CustomGame, GameContext } from '../../core/types';
-import { isFast } from '../../core/time';
+import { dur, isFast } from '../../core/time';
 import { Sim, W, R, WORLD_H, FINISH_Y, type Marble, type Seg, type Palette } from './sim';
 import './billes.css';
 
@@ -99,11 +99,12 @@ const game: CustomGame = {
       DARK[c] = shade(c, -0.45);
     });
 
-    const sim = new Sim(P);
+    const sim = new Sim(P, () => ctx.rng.next());
+    ctx.dragon.freeze(); // évite 7 boucles SVG 60 fps derrière le canvas plein écran
     const cv = document.createElement('canvas');
     cv.className = 'billes-canvas';
     ctx.stage.append(cv);
-    const g = cv.getContext('2d')!;
+    const g = cv.getContext('2d', { alpha: false })!;
     const pacer = new Pacer();
     let dpr = 1, cw = 0, ch = 0, sc = 1, offX = 0, viewH = 520, camY = -20;
     const resize = () => {
@@ -143,18 +144,152 @@ const game: CustomGame = {
     ctx.setPrompt(PROMPT);
     let parts: { x: number; y: number; vx: number; vy: number; life: number; c: string; s: number; conf: boolean; rot: number }[] = [];
     let rings: { x: number; y: number; c: string; r: number; life: number }[] = [];
-    const bg: { x: number; y: number; r: number }[] = [];
-    for (let i = 0; i < 260; i++) bg.push({ x: Math.random() * W, y: Math.random() * WORLD_H * 0.6, r: Math.random() * 1.6 + 0.4 });
-    const randColor = () => P.marbles[(Math.random() * 10) | 0];
+    const rand = () => ctx.rng.next();
+    let finishTimer = 0;
+    const randColor = () => P.marbles[(rand() * 10) | 0];
+    const offscreens: HTMLCanvasElement[] = [];
+    const makeOff = (w: number, h: number) => {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      offscreens.push(c);
+      return c;
+    };
+
+    // ---- pré-rendu 1 : atlas des 12 billes (ombre + dégradé radial + reflet) ----
+    const MS = 64;
+    const MR = 24;
+    const marbleAtlas = makeOff(MS * P.marbles.length, MS);
+    const mg = marbleAtlas.getContext('2d')!;
+    const marbleIdx = new Map<string, number>();
+    P.marbles.forEach((col, i) => {
+      marbleIdx.set(col, i);
+      const cx = i * MS + MS / 2;
+      const cy = MS / 2;
+      mg.fillStyle = K.shadeA;
+      mg.beginPath();
+      mg.arc(cx + 3, cy + 4.5, MR, 0, 6.29);
+      mg.fill();
+      const gr = mg.createRadialGradient(cx - 5.5, cy - 7, 1.5, cx, cy, MR);
+      gr.addColorStop(0, LIGHT[col] ?? col);
+      gr.addColorStop(0.55, col);
+      gr.addColorStop(1, DARK[col] ?? col);
+      mg.fillStyle = gr;
+      mg.beginPath();
+      mg.arc(cx, cy, MR, 0, 6.29);
+      mg.fill();
+      mg.fillStyle = K.light;
+      mg.beginPath();
+      mg.arc(cx - 8, cy - 10.5, 2.7, 0, 6.29);
+      mg.fill();
+    });
+
+    // ---- pré-rendu 2 : étoiles légères (dessinées en fillRect sans grand canvas alpha) ----
+    const bgStars: { x: number; y: number; s: number }[] = [];
+    for (let i = 0; i < 160; i++) bgStars.push({ x: rand() * W, y: rand() * WORLD_H * 0.6, s: rand() * 2 + 1 });
+
+    // ---- pré-rendu 3 : anneaux pointillés des portails (évite setLineDash sur arc à 60 fps) ----
+    const portalSprites = new Map<string, HTMLCanvasElement>();
+    for (const p of sim.portals) {
+      if (portalSprites.has(p.color)) continue;
+      const s = Math.ceil((p.r + 12) * 2);
+      const pc = makeOff(s, s);
+      const pg = pc.getContext('2d')!;
+      const half = s / 2;
+      for (let i = 0; i < 3; i++) {
+        pg.strokeStyle = i % 2 ? P.white : p.color;
+        pg.lineWidth = 4;
+        pg.setLineDash([8, 6]);
+        pg.beginPath();
+        pg.arc(half, half, p.r + 4 - i * 6, 0, 6.29);
+        pg.stroke();
+      }
+      portalSprites.set(p.color, pc);
+    }
+
+    // ---- pré-rendu 4 : parcours statique en tuiles verticales 1:1 (léger en Commit Skia) ----
+    const TILE_H = 1024;
+    const TILE_PAD = 16;
+    const TILE_S = 1;
+    const tileCount = Math.ceil((WORLD_H + 120) / TILE_H);
+    const staticTiles: { cv: HTMLCanvasElement; bmp: ImageBitmap | null; y0: number }[] = [];
+    const dynamicStatics = sim.statics.filter((s) => s.kind === 'tramp');
+    for (let ti = 0; ti < tileCount; ti++) {
+      const y0 = ti * TILE_H - 40;
+      const y1 = y0 + TILE_H;
+      const tc = makeOff(Math.ceil((W + TILE_PAD * 2) * TILE_S), Math.ceil(TILE_H * TILE_S));
+      const tg = tc.getContext('2d')!;
+      tg.scale(TILE_S, TILE_S);
+      tg.translate(TILE_PAD, -y0);
+      tg.fillStyle = K.faint;
+      tg.fillRect(0, y0, W, TILE_H);
+      tg.fillStyle = K.wall;
+      tg.fillRect(-6, y0, 6, TILE_H);
+      tg.fillRect(W, y0, 6, TILE_H);
+      tg.lineCap = 'round';
+      const tln = (x1: number, ay: number, x2: number, by: number, w: number, col: string) => {
+        tg.strokeStyle = col;
+        tg.lineWidth = w;
+        tg.beginPath();
+        tg.moveTo(x1, ay);
+        tg.lineTo(x2, by);
+        tg.stroke();
+      };
+      for (const s of sim.statics) {
+        if (s.kind === 'side' || s.kind === 'tramp') continue;
+        if (s.maxY < y0 - 20 || s.minY > y1 + 20) continue;
+        const w = s.rad * 2 + 2;
+        tln(s.ax, s.ay + 3, s.bx, s.by + 3, w, K.shadeA);
+        tln(s.ax, s.ay, s.bx, s.by, w, s.color);
+        tln(s.ax, s.ay - 1.5, s.bx, s.by - 1.5, 2, K.light);
+      }
+      if (FINISH_Y >= y0 - 110 && FINISH_Y <= y1 + 30) {
+        const q = 8;
+        for (let i = 0; i < 10; i++)
+          for (let j = 0; j < 2; j++) {
+            tg.fillStyle = (i + j) % 2 ? K.black : P.white;
+            tg.fillRect(204 + i * q, FINISH_Y - q + j * q, q, q);
+          }
+        for (const x of [120, 360]) {
+          tln(x, FINISH_Y - 40, x, FINISH_Y - 90, 3, P.white);
+          for (let i = 0; i < 4; i++)
+            for (let j = 0; j < 3; j++) {
+              tg.fillStyle = (i + j) % 2 ? K.black : P.white;
+              tg.fillRect(x + i * 7, FINISH_Y - 90 + j * 7, 7, 7);
+            }
+        }
+      }
+      const entry = { cv: tc, bmp: null as ImageBitmap | null, y0 };
+      staticTiles.push(entry);
+      if (typeof createImageBitmap === 'function') {
+        void createImageBitmap(tc).then((bmp) => {
+          if (ctx.over) bmp.close();
+          else entry.bmp = bmp;
+        }).catch(() => undefined);
+      }
+    }
+    let marbleBmp: ImageBitmap | null = null;
+    if (typeof createImageBitmap === 'function') {
+      void createImageBitmap(marbleAtlas).then((bmp) => {
+        if (ctx.over) bmp.close();
+        else marbleBmp = bmp;
+      }).catch(() => undefined);
+    }
 
     const burst = (x: number, y: number, c: string, n = 14, spd = 220, conf = false) => {
-      for (let i = 0; i < n; i++) {
-        const a = Math.random() * 6.28;
-        const v = spd * (0.3 + Math.random());
-        parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (conf ? 200 : 0), life: 1, c: conf || !c ? randColor() : c, s: conf ? 4 : 3, conf, rot: Math.random() * 6 });
+      const count = pacer.low ? Math.ceil(n * 0.55) : n;
+      for (let i = 0; i < count; i++) {
+        const a = rand() * 6.28;
+        const v = spd * (0.3 + rand());
+        parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (conf ? 200 : 0), life: 1, c: conf || !c ? randColor() : c, s: conf ? 4 : 3, conf, rot: rand() * 6 });
       }
+      const cap = pacer.low ? 140 : 280;
+      if (parts.length > cap) parts.splice(0, parts.length - cap);
     };
-    const ring = (x: number, y: number, c: string, r = 40) => rings.push({ x, y, c, r, life: 1 });
+    const ring = (x: number, y: number, c: string, r = 40) => {
+      rings.push({ x, y, c, r, life: 1 });
+      if (rings.length > 32) rings.splice(0, rings.length - 32);
+    };
 
     const handleEvents = () => {
       const top = camY - 60;
@@ -228,22 +363,24 @@ const game: CustomGame = {
       ln(s.ax, s.ay, s.bx, s.by, w, s.color);
       ln(s.ax, s.ay - 1.5, s.bx, s.by - 1.5, 2, K.light);
     };
+    const drawMarbleSprite = (x: number, y: number, radius: number, color: string) => {
+      const idx = marbleIdx.get(color) ?? 0;
+      const drawSize = (radius / MR) * MS;
+      g.drawImage(marbleBmp ?? marbleAtlas, idx * MS, 0, MS, MS, x - drawSize / 2, y - drawSize / 2, drawSize, drawSize);
+    };
     const drawMarble = (m: Marble) => {
-      for (let i = 0; i < m.trail.length; i++) {
-        const p = m.trail[i], a = i / m.trail.length;
-        g.globalAlpha = a * 0.35;
-        circ(p[0], p[1], R * (0.4 + a * 0.5), m.color);
+      const tLen = m.trail.length;
+      if (tLen > 1) {
+        g.fillStyle = m.color;
+        for (let i = 0; i < tLen; i += pacer.low ? 2 : 1) {
+          const p = m.trail[i], a = i / tLen;
+          const r = R * (0.35 + a * 0.45);
+          g.globalAlpha = a * 0.32;
+          g.fillRect(p[0] - r, p[1] - r, r * 2, r * 2);
+        }
+        g.globalAlpha = 1;
       }
-      g.globalAlpha = 1;
-      circ(m.x + 2, m.y + 3, R, K.shadeA);
-      const gr = g.createRadialGradient(m.x - 3, m.y - 4, 1, m.x, m.y, R);
-      gr.addColorStop(0, LIGHT[m.color] ?? m.color);
-      gr.addColorStop(0.55, m.color);
-      gr.addColorStop(1, DARK[m.color] ?? m.color);
-      g.fillStyle = gr;
-      g.beginPath();
-      g.arc(m.x, m.y, R, 0, 6.29);
-      g.fill();
+      drawMarbleSprite(m.x, m.y, R, m.color);
       const v = Math.hypot(m.vx, m.vy) || 1, lx = (m.vx / v) * 1.3, ly = (m.vy / v) * 1.3;
       if (m.joy > 0) {
         g.strokeStyle = K.black;
@@ -253,11 +390,18 @@ const game: CustomGame = {
           g.arc(m.x + ex, m.y - 1, 2.4, Math.PI * 1.1, Math.PI * 1.9);
           g.stroke();
         }
-      } else
-        for (const ex of [-3.6, 3.6]) {
-          circ(m.x + ex, m.y - 2, 3, P.white);
-          circ(m.x + ex + lx, m.y - 2 + ly, 1.5, K.black);
-        }
+      } else {
+        g.fillStyle = P.white;
+        g.beginPath();
+        g.arc(m.x - 3.6, m.y - 2, 3, 0, 6.29);
+        g.arc(m.x + 3.6, m.y - 2, 3, 0, 6.29);
+        g.fill();
+        g.fillStyle = K.black;
+        g.beginPath();
+        g.arc(m.x - 3.6 + lx, m.y - 2 + ly, 1.5, 0, 6.29);
+        g.arc(m.x + 3.6 + lx, m.y - 2 + ly, 1.5, 0, 6.29);
+        g.fill();
+      }
       g.strokeStyle = K.black;
       g.lineWidth = 1.4;
       g.beginPath();
@@ -270,31 +414,31 @@ const game: CustomGame = {
         g.arc(m.x, m.y + 2.5, 2.6, 0.3, Math.PI - 0.3);
         g.stroke();
       }
-      circ(m.x - 4.5, m.y - 6, 1.5, K.light);
     };
     const bgc = (y: number) => mix(K.skyTop, K.skyBottom, Math.max(0, Math.min(1, y / WORLD_H)));
 
     const render = () => {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const gr = g.createLinearGradient(0, 0, 0, ch);
-      gr.addColorStop(0, bgc(camY));
-      gr.addColorStop(1, bgc(camY + viewH));
-      g.fillStyle = gr;
+      g.imageSmoothingEnabled = !pacer.low;
+      g.fillStyle = bgc(camY + viewH * 0.5);
       g.fillRect(0, 0, cw, ch);
       g.setTransform(dpr * sc, 0, 0, dpr * sc, dpr * offX, -dpr * sc * camY);
-      g.fillStyle = K.faint;
-      g.fillRect(0, camY - 10, W, viewH + 20);
-      for (const s of bg) {
-        const y = s.y + camY * 0.4;
-        if (y < camY || y > camY + viewH) continue;
-        g.globalAlpha = 0.25 + 0.25 * Math.sin(clock * 2 + s.x);
-        circ(s.x, y, s.r, P.white);
+      // étoiles parallaxe en fillRect groupés (0 grand canvas alpha)
+      g.fillStyle = P.white;
+      g.globalAlpha = 0.35;
+      const starShift = camY * 0.4;
+      for (let i = 0; i < bgStars.length; i++) {
+        const s = bgStars[i];
+        const y = s.y + starShift;
+        if (y >= camY && y <= camY + viewH) g.fillRect(s.x, y, s.s, s.s);
       }
       g.globalAlpha = 1;
+      // parcours statique pré-cuit (ImageBitmap 1:1)
       const top = camY - 60, bot = camY + viewH + 60;
-      g.fillStyle = K.wall;
-      g.fillRect(-6, camY - 10, 6, viewH + 20);
-      g.fillRect(W, camY - 10, 6, viewH + 20);
+      for (const tile of staticTiles) {
+        if (tile.y0 + TILE_H < top || tile.y0 > bot) continue;
+        g.drawImage(tile.bmp ?? tile.cv, -TILE_PAD, tile.y0, W + TILE_PAD * 2, TILE_H);
+      }
       g.lineCap = 'round';
       for (const b of sim.boosts) {
         const s = b.s;
@@ -304,17 +448,22 @@ const game: CustomGame = {
         const L = Math.hypot(s.bx - s.ax, s.by - s.ay);
         const fwd = (s.bx - s.ax) * b.dx > 0, ox = fwd ? s.ax : s.bx, oy = fwd ? s.ay : s.by;
         g.lineWidth = b.flash > 0 ? 4.5 : 3;
+        g.strokeStyle = K.note;
+        if (b.flash <= 0) g.beginPath();
         for (let d = L * b.t0 + ((clock * (b.flash > 0 ? 260 : 90)) % 34); d < L * b.t1; d += 34) {
           const px = ox + b.dx * d + nx * 13, py = oy + b.dy * d + ny * 13;
-          g.strokeStyle = b.flash > 0 ? P.marbles[Math.floor((d + clock * 400) / 30) % 10] : K.note;
-          g.beginPath();
+          if (b.flash > 0) {
+            g.strokeStyle = P.marbles[Math.floor((d + clock * 400) / 30) % 10];
+            g.beginPath();
+          }
           g.moveTo(px - b.dx * 6 + nx * 6, py - b.dy * 6 + ny * 6);
           g.lineTo(px, py);
           g.lineTo(px - b.dx * 6 - nx * 6, py - b.dy * 6 - ny * 6);
-          g.stroke();
+          if (b.flash > 0) g.stroke();
         }
+        if (b.flash <= 0) g.stroke();
       }
-      for (const s of sim.statics) if (s.maxY > top && s.minY < bot) drawSeg(s);
+      for (const s of dynamicStatics) if (s.maxY > top && s.minY < bot) drawSeg(s);
       for (const s of sim.sliders) {
         if (s.y < top || s.y > bot) continue;
         const c = s.flash > 0 ? K.tealLight : s.color;
@@ -351,28 +500,18 @@ const game: CustomGame = {
         circ(s.x, s.y, 14, P.white);
         circ(s.x, s.y, 7, s.color);
       }
-      for (const p of sim.portals)
+      for (const p of sim.portals) {
+        const sp = portalSprites.get(p.color);
+        if (!sp) continue;
+        const sz = sp.width;
         for (const [x, y, a] of [[p.x, p.y, 1], [p.tx, p.ty, 0.55]]) {
           if (y < top || y > bot) continue;
+          g.save();
           g.globalAlpha = a;
-          for (let i = 0; i < 3; i++) {
-            g.strokeStyle = i % 2 ? P.white : p.color;
-            g.lineWidth = 4;
-            g.setLineDash([8, 6]);
-            g.lineDashOffset = (i % 2 ? -1 : 1) * clock * (40 + p.spin * 200);
-            g.beginPath();
-            g.arc(x, y, p.r + 4 - i * 6, 0, 6.29);
-            g.stroke();
-          }
-          g.setLineDash([]);
-          g.globalAlpha = 1;
-        }
-      if (FINISH_Y > top && FINISH_Y < bot) {
-        const q = 8;
-        for (let i = 0; i < 10; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? K.black : P.white; g.fillRect(204 + i * q, FINISH_Y - q + j * q, q, q); }
-        for (const x of [120, 360]) {
-          ln(x, FINISH_Y - 40, x, FINISH_Y - 90, 3, P.white);
-          for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { g.fillStyle = (i + j) % 2 ? K.black : P.white; g.fillRect(x + i * 7, FINISH_Y - 90 + j * 7, 7, 7); }
+          g.translate(x, y);
+          g.rotate(clock * (1.2 + p.spin * 6));
+          g.drawImage(sp, -sz / 2, -sz / 2, sz, sz);
+          g.restore();
         }
       }
       for (const r of rings) {
@@ -395,13 +534,11 @@ const game: CustomGame = {
           g.fillRect(-4, -2, 8, 4);
           g.restore();
         } else {
-          g.beginPath();
-          g.arc(p.x, p.y, p.s, 0, 6.29);
-          g.fill();
+          g.fillRect(p.x - p.s, p.y - p.s, p.s * 2, p.s * 2);
         }
       }
       g.globalAlpha = 1;
-      // ---- calque écran : la réserve de billes en haut au centre ----
+      // ---- calque écran : la réserve de billes en haut au centre (sprites pré-rendus) ----
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       const left = MAX_DROPS - drops;
       const rr = Math.max(9, Math.min(16, ch * 0.03));
@@ -410,15 +547,7 @@ const game: CustomGame = {
         const x = cw / 2 + (i - (MAX_DROPS - 1) / 2) * rr * 2.5;
         if (i < left) {
           const c = P.marbles[(drops + i) % P.marbles.length];
-          circ(x + 1, y0 + 2, rr, K.shadeA);
-          const gr2 = g.createRadialGradient(x - rr * 0.3, y0 - rr * 0.4, 1, x, y0, rr);
-          gr2.addColorStop(0, LIGHT[c] ?? c);
-          gr2.addColorStop(0.55, c);
-          gr2.addColorStop(1, DARK[c] ?? c);
-          g.fillStyle = gr2;
-          g.beginPath();
-          g.arc(x, y0, rr, 0, 6.29);
-          g.fill();
+          drawMarbleSprite(x, y0, rr, c);
         } else {
           g.globalAlpha = 0.35;
           g.strokeStyle = P.white;
@@ -467,9 +596,10 @@ const game: CustomGame = {
       last = now;
       clock += fdt;
       acc += fdt * speed;
+      const dt = pacer.low ? 1 / 160 : DT;
       let n = 0;
-      while (acc >= DT && n < 30 * speed) { sim.step(DT); acc -= DT; n++; }
-      if (n >= 30 * speed) acc = 0;
+      while (acc >= dt && n < 24 * speed) { sim.step(dt); acc -= dt; n++; }
+      if (n >= 24 * speed) acc = 0;
       for (const m of sim.marbles) { m.trail.push([m.x, m.y]); if (m.trail.length > 9) m.trail.shift(); }
       handleEvents();
       for (const p of sim.pegs) p.hit = Math.max(0, p.hit - fdt * 4);
@@ -477,20 +607,34 @@ const game: CustomGame = {
       for (const s of sim.sliders) s.flash = Math.max(0, s.flash - fdt);
       for (const b of sim.boosts) b.flash = Math.max(0, b.flash - fdt);
       for (const p of sim.portals) p.spin = Math.max(0, p.spin - fdt);
-      for (const p of parts) { p.vy += (p.conf ? 300 : 200) * fdt; p.x += p.vx * fdt; p.y += p.vy * fdt; p.vx *= p.conf ? 0.98 : 1; p.rot += fdt * 8; p.life -= fdt * (p.conf ? 0.5 : 1.6); }
-      parts = parts.filter((p) => p.life > 0);
-      for (const r of rings) r.life -= fdt * 2.2;
-      rings = rings.filter((r) => r.life > 0);
+      let pk = 0;
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i];
+        p.life -= fdt * (p.conf ? 0.5 : 1.6);
+        if (p.life <= 0) continue;
+        p.vy += (p.conf ? 300 : 200) * fdt;
+        p.x += p.vx * fdt;
+        p.y += p.vy * fdt;
+        if (p.conf) { p.vx *= 0.98; p.rot += fdt * 8; }
+        parts[pk++] = p;
+      }
+      parts.length = pk;
+      let rk = 0;
+      for (let i = 0; i < rings.length; i++) {
+        const r = rings[i];
+        r.life -= fdt * 2.2;
+        if (r.life > 0) rings[rk++] = r;
+      }
+      rings.length = rk;
       idle += fdt;
       if (panT > 0) panT -= fdt;
       else {
-        const live = sim.marbles.filter((m) => !m.done);
-        let fy: number;
-        if (live.length) fy = Math.max(...live.map((m) => m.y));
-        else if (clock - lastFinishT < 2.5) fy = FINISH_Y + 60;
-        else fy = 150;
+        let fy = -Infinity;
+        for (const m of sim.marbles) if (!m.done && m.y > fy) fy = m.y;
+        const hasLive = fy > -Infinity;
+        if (!hasLive) fy = clock - lastFinishT < 2.5 ? FINISH_Y + 60 : 150;
         const target = Math.max(-30, Math.min(WORLD_H - viewH + 20, fy - viewH * 0.4));
-        camY += (target - camY) * Math.min(1, fdt * (live.length ? 4 : 1.5) * speed);
+        camY += (target - camY) * Math.min(1, fdt * (hasLive ? 4 : 1.5) * speed);
       }
       camY = Math.max(-60, Math.min(WORLD_H - viewH + 40, camY));
       render();
@@ -500,7 +644,7 @@ const game: CustomGame = {
       if (!ended && drops > 0 && !live && finished >= drops && clock - lastFinishT > 1.5 / speed && (drops >= MAX_DROPS || idle > 6 / speed)) {
         ended = true;
         void ctx.voice.say('Toutes les billes sont arrivées !');
-        setTimeout(() => ctx.finish(), 1500 / speed);
+        finishTimer = window.setTimeout(() => !ctx.over && ctx.finish(), dur(1500));
       }
       raf = requestAnimationFrame(frame);
     };
@@ -519,7 +663,8 @@ const game: CustomGame = {
       return null;
     };
     cv.addEventListener('pointerdown', (e) => {
-      if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (ctx.over || ended || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (e.pointerType === 'touch' && (e.width > 110 || e.height > 110)) return;
       e.preventDefault();
       idle = 0;
       touched = true;
@@ -558,8 +703,14 @@ const game: CustomGame = {
 
     return () => {
       cancelAnimationFrame(raf);
+      clearTimeout(finishTimer);
       starts.forEach(clearTimeout);
       ro.disconnect();
+      marbleBmp?.close();
+      for (const t of staticTiles) t.bmp?.close();
+      for (const c of offscreens) { c.width = 0; c.height = 0; }
+      cv.width = 0;
+      cv.height = 0;
     };
   },
 };

@@ -3,7 +3,7 @@
 // puis « le moins » mêlé au « le plus ».
 
 import type { ChooseGame, Round, Visual } from '../../core/types';
-import { OBJECTS, type Thing } from '../../content/objects';
+import { OBJECTS, ofPlural, type Thing } from '../../content/objects';
 import { h } from '../../ui/tap';
 import './plus-gros-tas.css';
 
@@ -18,9 +18,7 @@ export const LEVELS = [
 
 export const THINGS: Thing[] = [...OBJECTS.fruits, ...OBJECTS.jouets, ...OBJECTS.nature];
 
-function ofPlural(t: Thing): string {
-  return /^[aeiouyéèêàâh]/i.test(t.plural) ? `d'${t.plural}` : `de ${t.plural}`;
-}
+export { ofPlural };
 
 /** Rangées d'un tas, du bas vers le haut : il a l'air d'un tas, pas d'une grille. */
 const ROWS: Record<number, number[]> = { 1: [1], 2: [2], 3: [2, 1], 4: [3, 1], 5: [3, 2], 6: [3, 2, 1] };
@@ -61,7 +59,7 @@ const game: ChooseGame = {
   },
 
   makeRound(level, rng, previous): Round {
-    const L = LEVELS[Math.min(level, LEVELS.length) - 1];
+    const L = LEVELS[Math.max(1, Math.min(level, LEVELS.length)) - 1];
     const gap = rng.int(L.gapMin, L.gapMax);
     const small = rng.int(1, MAX - gap);
     const big = small + gap;

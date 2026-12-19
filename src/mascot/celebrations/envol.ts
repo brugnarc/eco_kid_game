@@ -4,11 +4,12 @@
 
 import type { Celebration } from './index';
 import { screenInVb, spinAt, twinkle, vbToLayer } from './fx';
+import { dur } from '../../core/time';
 
 const envol: Celebration = {
   id: 'envol',
   title: "Le dragon s'envole en tournoyant",
-  async run({ dragon, layer, sound, voice, rng, wait }) {
+  async run({ dragon, layer, sound, voice, rng, wait, signal }) {
     const e = screenInVb(dragon.el);
     const out = e.top - 260; // tout le dragon au-dessus du haut de l'écran
     // 1. accroupi, les ailes s'agitent
@@ -39,14 +40,21 @@ const envol: Celebration = {
     dragon.anim('tail', [{ transform: 'rotate(-25deg)' }, { transform: 'rotate(25deg)' }], { duration: 120, iterations: 14, direction: 'alternate' });
     // la traînée d'étincelles suit son ventre
     const trail = window.setInterval(() => {
+      if (signal.aborted) return;
       const b = dragon.parts.body.getBoundingClientRect();
       const l = layer.getBoundingClientRect();
-      if (b.bottom < 0) return;
+      if (b.bottom < 0 || !l.width || !l.height) return;
       twinkle(layer, ((b.left + b.width / 2 - l.left) / l.width) * 100 + (rng.next() - 0.5) * 6,
         ((b.top + b.height * 0.8 - l.top) / l.height) * 100, rng.next, rng.next() < 0.5 ? '✨' : '⭐');
-    }, 90);
-    await up.finished.catch(() => undefined);
-    window.clearInterval(trail);
+    }, Math.max(16, dur(90)));
+    const stopTrail = () => window.clearInterval(trail);
+    signal.addEventListener('abort', stopTrail, { once: true });
+    try {
+      await up.finished.catch(() => undefined);
+    } finally {
+      stopTrail();
+    }
+    if (signal.aborted) return;
     await wait(350);
 
     // 3. il redescend doucement en se balançant, ailes grandes ouvertes

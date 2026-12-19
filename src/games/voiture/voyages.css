@@ -427,3 +427,22 @@
     height: auto;
   }
 }
+
+@media (orientation: portrait) {
+  .vo-grid {
+    inset: calc(var(--bar-h) + var(--gap)) var(--gap) calc(var(--tap-min) * 2 + var(--gap) * 3);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+  }
+
+  .vo-town-controls,
+  .vo-controls {
+    flex-wrap: wrap;
+    justify-content: center;
+    bottom: calc(var(--gap) + var(--sun-bar-icon));
+  }
+
+  .vo-town-controls button:nth-child(3) {
+    margin-left: 0;
+  }
+}

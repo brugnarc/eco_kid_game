@@ -66,22 +66,36 @@ export async function ask(
         direct.push(onTap(node, () => pick(0)));
       }
     }
+    let resolved = false;
     const hint = () => bar.children[valid ?? 0]?.classList.add('is-hint');
     const timer = setTimeout(hint, dur(5000));
     const auto = setTimeout(() => pick(valid ?? 0), dur(15000));
+    const cleanup = () => {
+      direct.forEach((fn) => fn());
+      clearTimeout(timer);
+      clearTimeout(auto);
+      if (target) removeEventListener('resize', position);
+      ctx.signal.removeEventListener('abort', onAbort);
+      bar.remove();
+      host.classList.remove('vo-choosing');
+    };
+    const onAbort = () => {
+      if (resolved) return;
+      resolved = true;
+      cleanup();
+      resolve(valid ?? 0);
+    };
+    ctx.signal.addEventListener('abort', onAbort, { once: true });
     function pick(i: number) {
+      if (resolved) return;
       if (!ctx.over && valid !== undefined && i !== valid) {
         if (++errors >= 2) hint();
         move(bar.children[i], ['none', 'scale(.92)', 'none'], 300);
         void ctx.voice.say(line);
         return;
       }
-      direct.forEach((fn) => fn());
-      clearTimeout(timer);
-      clearTimeout(auto);
-      if (target) removeEventListener('resize', position);
-      bar.remove();
-      host.classList.remove('vo-choosing');
+      resolved = true;
+      cleanup();
       if (!ctx.over) ctx.sound.play('pop');
       host.dataset.beat = 'action';
       resolve(i);

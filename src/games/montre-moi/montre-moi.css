@@ -2,9 +2,15 @@
 
 .mm-wrap {
   position: absolute;
-  inset: var(--bar-h) var(--gap) var(--gap) var(--dragon-corner);
+  inset: var(--bar-h) var(--gap) calc(var(--gap) + var(--sun-bar-icon)) var(--dragon-corner);
   display: grid;
   place-items: center;
+}
+
+@media (orientation: portrait) {
+  .mm-wrap {
+    inset: var(--bar-h) var(--gap) calc(var(--gap) + var(--sun-bar-icon)) var(--gap);
+  }
 }
 
 .mm-wrap > .choices {

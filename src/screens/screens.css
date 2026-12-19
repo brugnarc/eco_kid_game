@@ -29,7 +29,7 @@
 .home {
   grid-template-columns: 1fr auto 1fr;
   gap: var(--gap);
-  padding: var(--gap);
+  padding: var(--gap) var(--gap) calc(var(--gap) + var(--sun-bar-icon));
 }
 
 .shelf {
@@ -99,6 +99,12 @@
   box-shadow: var(--sh-sun);
 }
 
+.shelf-fun .tile-coins {
+  padding: .12em .35em;
+  border-radius: var(--r-s);
+  background: var(--bar);
+}
+
 .tile-icon {
   font-size: var(--tile-emoji);
   line-height: 1;
@@ -113,6 +119,11 @@
   font-size: var(--fs-m);
   color: var(--coin-ink);
   line-height: 1;
+}
+
+.tile-more {
+  margin-left: .15em;
+  font-size: var(--fs-s);
 }
 
 .tile.is-locked {
@@ -203,6 +214,9 @@
 
 .pay-slots {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 92%;
   gap: .2em;
 }
 
@@ -225,16 +239,18 @@
 .payment > .dragon {
   position: absolute;
   left: var(--gap);
-  bottom: var(--gap);
+  bottom: calc(var(--gap) + var(--sun-bar-icon));
   width: var(--dragon-home);
+  pointer-events: none;
 }
 
 /* ---------- Zone parent ---------- */
 .parent {
+  inset: 0;
   z-index: 50;
   background: var(--veil-dark);
   overflow-y: auto;
-  padding: var(--gap);
+  padding: max(var(--gap), env(safe-area-inset-top, 0)) max(var(--gap), env(safe-area-inset-right, 0)) max(var(--gap), env(safe-area-inset-bottom, 0)) max(var(--gap), env(safe-area-inset-left, 0));
   user-select: text;
   -webkit-user-select: text;
 }
@@ -344,6 +360,22 @@
   font: inherit;
 }
 
+.parent-code {
+  width: 7rem;
+  text-align: center;
+  letter-spacing: .2em;
+  font-variant-numeric: tabular-nums;
+}
+
+.parent-warn {
+  margin: 0;
+  padding: .4em .7em;
+  border-radius: var(--r-s);
+  background: var(--sun);
+  color: var(--sun-ink);
+  font-weight: var(--fw-bold);
+}
+
 .parent-games {
   display: grid;
   gap: .4em;
@@ -397,10 +429,10 @@
 .sun-bar {
   position: fixed;
   z-index: 40;
-  left: var(--gap);
-  right: var(--gap);
-  bottom: 0;
-  height: var(--gap);
+  left: max(var(--gap), env(safe-area-inset-left, 0));
+  right: max(var(--gap), env(safe-area-inset-right, 0));
+  bottom: env(safe-area-inset-bottom, 0);
+  height: var(--sun-bar-h);
   pointer-events: none;
   border-radius: var(--r-s);
   background: linear-gradient(90deg, var(--sun) calc(var(--done) * 100%), var(--veil) 0);
@@ -414,7 +446,7 @@
 .sun-bar-moon {
   position: absolute;
   bottom: 0;
-  font-size: var(--fs-l);
+  font-size: var(--sun-bar-icon);
   line-height: 1;
 }
 
@@ -438,6 +470,8 @@
 
 /* ---------- Fin de session : le dragon dort ---------- */
 .pause {
+  inset: 0;
+  padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
   place-content: center;
   justify-items: center;
   background: linear-gradient(var(--sky-night), var(--sky-dusk));
@@ -513,14 +547,21 @@
 }
 
 .pause-pad {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 2;
+  z-index: 55;
   display: grid;
   place-content: center;
   justify-items: center;
   gap: var(--gap-s);
   background: var(--veil-dark);
+  color: var(--white);
+}
+
+.pause-pad-title {
+  margin: 0;
+  font-size: var(--fs-m);
+  font-weight: var(--fw-bold);
 }
 
 .pause-dots {
@@ -538,4 +579,51 @@
   min-height: 3.4rem;
   color: var(--lagoon-ink);
   font-size: var(--fs-m);
+}
+
+/* ---------- Mode portrait (téléphone / iPad tenu debout) ---------- */
+@media (orientation: portrait) {
+  .home {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr 1fr;
+  }
+
+  .home-center {
+    order: -1;
+    grid-auto-flow: column;
+    align-items: center;
+    gap: var(--gap);
+  }
+
+  .home-center .dragon {
+    width: var(--dragon-corner);
+    margin-bottom: 0;
+  }
+
+  .home-center .piggy {
+    --piggy-w: var(--dragon-home);
+    grid-auto-flow: column;
+    align-items: center;
+  }
+
+  .payment-row {
+    flex-direction: column;
+    gap: var(--gap);
+  }
+
+  .pay-arrow {
+    transform: rotate(90deg);
+  }
+
+  .payment > .dragon {
+    width: var(--dragon-corner);
+  }
+
+  .pause-moon {
+    right: -12%;
+  }
+
+  .pause-zzz {
+    left: -10%;
+  }
 }

@@ -2,7 +2,7 @@
 // L'enfant touche la bonne réponse : une face de dé (points) aux premiers niveaux, puis un chiffre.
 
 import type { ChooseGame, Round, Visual } from '../../core/types';
-import { OBJECTS, type Thing } from '../../content/objects';
+import { OBJECTS, ofPlural, type Thing } from '../../content/objects';
 import { h } from '../../ui/tap';
 import './combien.css';
 
@@ -17,10 +17,7 @@ export const LEVELS = [
 /** Les objets qu'on compte : des choses qu'Arthur connaît, faciles à reconnaître en petit. */
 export const THINGS: Thing[] = [...OBJECTS.fruits, ...OBJECTS.jouets, ...OBJECTS.nature, ...OBJECTS.vehicules];
 
-/** « de pommes », « d'oranges ». */
-export function ofPlural(t: Thing): string {
-  return /^[aeiouyéèêàâh]/i.test(t.plural) ? `d'${t.plural}` : `de ${t.plural}`;
-}
+export { ofPlural };
 
 /** « 1 pomme » se dit « une pomme », « un ballon ». */
 export function countPhrase(n: number, t: Thing): string {
@@ -77,7 +74,7 @@ const game: ChooseGame = {
   },
 
   makeRound(level, rng, previous): Round {
-    const L = LEVELS[Math.min(level, LEVELS.length) - 1];
+    const L = LEVELS[Math.max(1, Math.min(level, LEVELS.length)) - 1];
     const all = Array.from({ length: L.max - L.min + 1 }, (_, i) => L.min + i);
     const targets = previous ? all.filter((n) => String(n) !== previous.answer) : all;
     const n = rng.pick(targets);

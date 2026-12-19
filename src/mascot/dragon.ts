@@ -84,6 +84,7 @@ function svgMarkup(): string {
   const wingR = 'M128 116 Q150 70 184 80 Q176 92 180 104 Q166 102 162 116 Q150 110 140 128 Z';
   const wingL = 'M72 116 Q50 70 16 80 Q24 92 20 104 Q34 102 38 116 Q50 110 60 128 Z';
   return `
+<ellipse cx="100" cy="212" rx="54" ry="8" fill="var(--shadow)"/>
 <g data-part="root">
   <g data-part="tail">
     ${limb('M138 182 Q172 190 176 162 Q178 146 166 140', 12, C.body)}
@@ -150,6 +151,10 @@ export class Dragon {
   private loops: Animation[] = [];
   private held: Animation[] = [];
   private blinkTimer = 0;
+  private detachedTicks = 0;
+  private asleep = false;
+  private gaze = 'translate(0px, 0px)';
+  private lookAnim: Animation | null = null;
   private destroyed = false;
 
   constructor(className = 'dragon') {
@@ -192,7 +197,11 @@ export class Dragon {
 
   /** Les yeux regardent vers (dx, dy), chacun entre -1 et 1. */
   look(dx: number, dy: number, ms = 250): void {
-    this.anim('pupils', [{ transform: `translate(${dx * 4}px, ${dy * 4}px)` }], { duration: ms, fill: 'forwards' });
+    if (this.destroyed) return;
+    const next = `translate(${dx * 4}px, ${dy * 4}px)`;
+    this.lookAnim?.cancel();
+    this.lookAnim = this.anim('pupils', [{ transform: this.gaze }, { transform: next }], { duration: ms, fill: 'forwards' });
+    this.gaze = next;
   }
 
   blink(): void {
@@ -214,7 +223,15 @@ export class Dragon {
     clearTimeout(this.blinkTimer);
     if (this.destroyed) return;
     this.blinkTimer = window.setTimeout(() => {
-      if (!this.el.isConnected) return this.scheduleBlink();
+      if (this.destroyed) return;
+      if (!this.el.isConnected) {
+        if (++this.detachedTicks >= 2) {
+          this.destroy();
+          return;
+        }
+        return this.scheduleBlink();
+      }
+      this.detachedTicks = 0;
       this.blink();
       this.scheduleBlink();
     }, 2200 + Math.random() * 2600);
@@ -232,6 +249,16 @@ export class Dragon {
 
   /** Repos : respire, bat doucement des ailes, remue la queue, cligne des yeux. */
   idle(): void {
+    if (this.destroyed) return;
+    if (this.asleep) {
+      this.asleep = false;
+      for (const [lid, x] of [['lidL', 76], ['lidR', 124]] as const) {
+        const g = this.parts[lid];
+        g.getAnimations().forEach((a) => a.cancel());
+        g.innerHTML = `<ellipse cx="${x}" cy="70" rx="16.5" ry="16.5" fill="${C.body}" stroke="${C.outline}" stroke-width="3"/>`;
+        g.style.transform = 'scaleY(0)';
+      }
+    }
     this.clearHeld();
     this.clearLoops();
     this.setMouth('smile');
@@ -251,7 +278,9 @@ export class Dragon {
 
   /** Dort : respire, yeux fermés pour de bon (une courbe par œil). */
   sleep(): void {
+    if (this.destroyed) return;
     this.idle();
+    this.asleep = true;
     clearTimeout(this.blinkTimer);
     for (const [lid, x] of [['lidL', 76], ['lidR', 124]] as const) {
       const g = this.parts[lid];
@@ -263,6 +292,7 @@ export class Dragon {
 
   /** Écoute : tête penchée, une main à l'oreille, yeux vers le haut. */
   listen(): void {
+    if (this.destroyed) return;
     this.clearHeld();
     this.setMouth('smile');
     const hold = { duration: 400, fill: 'forwards' as const, easing: 'ease-out' };
@@ -275,6 +305,7 @@ export class Dragon {
 
   /** Montre du bras vers la gauche ou la droite (de l'écran). */
   point(side: 'left' | 'right' = 'right'): void {
+    if (this.destroyed) return;
     this.clearHeld();
     this.setMouth('grin');
     const hold = { duration: 350, fill: 'forwards' as const, easing: 'cubic-bezier(.3,1.4,.5,1)' };
@@ -295,6 +326,7 @@ export class Dragon {
 
   /** Réussite : petit saut, bras en l'air, grand sourire. */
   happy(): Promise<void> {
+    if (this.destroyed) return Promise.resolve();
     this.clearHeld();
     this.setMouth('grin');
     const d = 700;
@@ -317,6 +349,7 @@ export class Dragon {
 
   /** Erreur douce : « hmm », penche la tête, regarde en l'air, puis revient. */
   hmm(): Promise<void> {
+    if (this.destroyed) return Promise.resolve();
     this.clearHeld();
     this.setMouth('o');
     this.look(0.6, -0.7);

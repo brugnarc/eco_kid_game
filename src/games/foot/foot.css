@@ -109,7 +109,6 @@
 
 .fo-flag {
   transform-box: fill-box;
-  animation: fo-flag 1.3s ease-in-out infinite alternate;
 }
 
 .fo-flag.is-right { transform-origin: 0% 50%; }
@@ -137,6 +136,9 @@
   stroke-dasharray: 12 8;
   transform-box: fill-box;
   transform-origin: center;
+}
+
+.fo-aim.is-on .fo-aim-ring {
   animation: fo-aim 1s linear infinite;
 }
 

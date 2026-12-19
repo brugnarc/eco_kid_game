@@ -15,4 +15,10 @@ describe('check-style', () => {
     expect(check('src/mascot/dragon.ts', "const C = { a: '#fff' };\n// FIN-PALETTE\nconst x = '3px';")).toHaveLength(0);
     expect(check('src/mascot/dragon.ts', "// FIN-PALETTE\nconst b = '#123456';")).toHaveLength(1);
   });
+
+  it('détecte le sélecteur universel CSS * et interdit Math.random() dans les jeux', () => {
+    expect(check('src/games/x/a.css', '* { color: #ff0000; width: 10px; }')).toHaveLength(2);
+    expect(check('src/games/x/a.css', '/* #ff0000\n 10px */\n.ok { color: var(--coral); }')).toHaveLength(0);
+    expect(check('src/games/x/a.ts', 'const x = Math.random();')).toHaveLength(1);
+  });
 });

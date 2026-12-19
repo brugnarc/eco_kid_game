@@ -35,9 +35,11 @@
   height: calc(var(--line) * var(--z));
   border-radius: var(--r-round);
   background: var(--sky-star);
-  box-shadow: 0 0 var(--gap-s) var(--sky-star);
-  animation: fu-twinkle 1.6s ease-in-out infinite;
   animation-delay: calc(var(--d) * -1.6s);
+}
+
+.fu-wrap.is-night .fu-star {
+  animation: fu-twinkle 1.6s ease-in-out infinite;
 }
 
 @keyframes fu-twinkle {

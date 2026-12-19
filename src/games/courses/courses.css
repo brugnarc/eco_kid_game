@@ -30,7 +30,7 @@
 
 .co-game .co-book, .co-game .co-go, .co-game .co-back {
   position: absolute;
-  bottom: var(--gap);
+  bottom: calc(var(--gap) + var(--sun-bar-icon));
   left: var(--gap);
   width: var(--co-size);
   height: var(--co-size);

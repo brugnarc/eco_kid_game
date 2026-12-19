@@ -18,8 +18,16 @@ else
   commit=$(git commit-tree "$tree" -m "$msg")
 fi
 git branch -f publie "$commit"
+pushed=0
 for i in 1 2 3 4; do
-  git push origin "publie:main" && break
+  if git push origin "publie:main"; then
+    pushed=1
+    break
+  fi
   sleep $((i * 5))
 done
+if [ "$pushed" -ne 1 ]; then
+  echo "Échec du push après 4 essais." >&2
+  exit 1
+fi
 echo "Publié : $commit"

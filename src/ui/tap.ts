@@ -57,30 +57,41 @@ export function onTap(el: HTMLElement | SVGElement, fn: (ev: Event) => void, opt
       return null;
     };
     let start: { id: number; x: number; y: number; top: number } | null = null;
+    const clear = () => {
+      if (!start) return;
+      start = null;
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', cancel);
+    };
     const down = (e: Event) => {
       const ev = e as PointerEvent;
-      start = valid(ev) ? { id: ev.pointerId, x: ev.clientX, y: ev.clientY, top: scroller()?.scrollTop ?? 0 } : null;
+      if (!valid(ev)) return;
+      clear();
+      start = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, top: scroller()?.scrollTop ?? 0 };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', cancel);
     };
     const move = (e: Event) => {
       const ev = e as PointerEvent;
-      if (start && ev.pointerId === start.id && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > SCROLL_SLOP) start = null;
+      if (start && ev.pointerId === start.id && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > SCROLL_SLOP) clear();
     };
     const up = (e: Event) => {
       const ev = e as PointerEvent;
-      const scrolled = start ? Math.abs((scroller()?.scrollTop ?? 0) - start.top) > 3 : true;
-      if (start && ev.pointerId === start.id && !scrolled) fire(ev);
-      start = null;
+      if (!start || ev.pointerId !== start.id) return;
+      const scrolled = Math.abs((scroller()?.scrollTop ?? 0) - start.top) > 3;
+      clear();
+      if (!scrolled) fire(ev);
     };
-    const cancel = () => (start = null); // le navigateur a pris la main pour défiler
+    const cancel = (e: Event) => {
+      const ev = e as PointerEvent;
+      if (start && ev.pointerId === start.id) clear();
+    };
     el.addEventListener('pointerdown', down);
-    el.addEventListener('pointermove', move);
-    el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', cancel);
     return () => {
+      clear();
       el.removeEventListener('pointerdown', down);
-      el.removeEventListener('pointermove', move);
-      el.removeEventListener('pointerup', up);
-      el.removeEventListener('pointercancel', cancel);
       el.removeEventListener('click', click);
     };
   }

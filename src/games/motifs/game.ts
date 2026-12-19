@@ -89,11 +89,13 @@ const game: ChooseGame = {
     }
     // picked contient tous les éléments du motif (distinct ≤ choices) : la réponse y est
     const said = seq.map((s) => s.word).join(', ');
+    let rowEl: HTMLElement | null = null;
     return {
       prompt: `${said}… Qu'est-ce qui vient après ?`,
       scene: {
         render: (el) => {
           const row = h('span', 'motif-row');
+          rowEl = row;
           row.style.setProperty('--n', String(seq.length + 1));
           seq.forEach((s, i) => {
             const t = token(s);
@@ -108,6 +110,9 @@ const game: ChooseGame = {
           row.append(q);
           el.append(row);
         },
+      },
+      onWin() {
+        rowEl?.classList.add('is-won');
       },
       choices: rng.shuffle(picked).map((o) => ({ id: o.id, name: o.word, visual: o.visual })),
       answer: next.id,

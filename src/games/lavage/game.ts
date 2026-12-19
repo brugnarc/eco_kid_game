@@ -150,7 +150,12 @@ const game: CustomGame = {
       };
       const ro = new ResizeObserver(redraw);
       ro.observe(box);
-      cleanups.push(() => ro.disconnect());
+      ctx.dragon.freeze(); // évite 7 boucles SVG derrière le canvas pendant le frottage
+      cleanups.push(() => {
+        ro.disconnect();
+        cv.width = 0;
+        cv.height = 0;
+      });
       redraw();
 
       // ---- le doigt ----
@@ -163,19 +168,22 @@ const game: CustomGame = {
         const r = cv.getBoundingClientRect();
         return [((e.clientX - r.left) / r.width) * LW, ((e.clientY - r.top) / r.height) * LH];
       };
+      const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
       const foam = (x: number, y: number) => {
+        if (reducedMotion) return;
         const b = h('span', 'lav-foam');
         b.style.left = `${(x / LW) * 100}%`;
         b.style.top = `${(y / LH) * 100}%`;
         b.style.setProperty('--s', String(0.6 + ctx.rng.next() * 0.8));
         b.style.setProperty('--dx', String(ctx.rng.int(-60, 60)));
         fx.append(b);
-        b.addEventListener('animationend', () => b.remove());
+        b.addEventListener('animationend', () => b.remove(), { once: true });
+        later(() => b.remove(), 1200);
       };
       const rubTo = (x: number, y: number) => {
         const [ax, ay] = last ?? [x, y];
         const got = mud.rubLine(ax, ay, x, y);
-        strokes.push([ax, ay, x, y]);
+        if (got > 0 || strokes.length < 4) strokes.push([ax, ay, x, y]);
         erase(ax, ay, x, y);
         last = [x, y];
         const now = performance.now();
@@ -193,6 +201,7 @@ const game: CustomGame = {
       // le doigt est suivi sur tout l'écran de jeu : il peut partir d'un bord ou d'un coin arrondi
       wrap.addEventListener('pointerdown', (e) => {
         if (done || ctx.over || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        if (e.pointerType === 'touch' && (e.width > 110 || e.height > 110)) return;
         e.preventDefault();
         pid = e.pointerId;
         try { wrap.setPointerCapture(e.pointerId); } catch { /* rien */ }
@@ -201,7 +210,7 @@ const game: CustomGame = {
         rubTo(...toLogic(e));
       });
       wrap.addEventListener('pointermove', (e) => {
-        if (done || e.pointerId !== pid) return;
+        if (done || ctx.over || e.pointerId !== pid) return;
         e.preventDefault();
         rubTo(...toLogic(e));
       });
@@ -251,7 +260,7 @@ const game: CustomGame = {
         if (ctx.over) return;
         await ctx.voice.say(LOOK[variant].done);
         await wait(800);
-        ctx.finish();
+        if (!ctx.over) ctx.finish();
       };
     };
 

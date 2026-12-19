@@ -1,6 +1,6 @@
 // Démarrage et navigation entre écrans : démarrage → accueil → (paiement) → jeu → accueil.
 //
-// Paramètres d'URL (tests et captures) :
+// Paramètres d'URL (dev et localhost uniquement — ignorés en production) :
 //   ?test            temps ×5, la bonne réponse est exposée (data-answer), pas d'écran « Jouer »
 //   &seed=42         hasard reproductible
 //   &game=<id>       lance directement ce jeu
@@ -15,8 +15,8 @@ import './ui/theme.css';
 import './ui/ui.css';
 import './screens/screens.css';
 
-import type { GameModule } from './core/types';
-import { gameById } from './core/registry';
+import type { GameBase } from './core/types';
+import { gameById, loadGame } from './core/registry';
 import { runGame } from './core/session';
 import { dur, setTimeScale } from './core/time';
 import { createRng } from './core/rng';
@@ -30,62 +30,82 @@ import { playCelebration } from './mascot/celebrations/index';
 import * as voice from './core/voice';
 import { setLevel } from './core/progress';
 import { installLock } from './core/lock';
-import { addPlay, graceOver, isExpired, playedMs, restartSession, sessionMinutes } from './core/playtime';
+import { addPlay, checkBreak, graceOver, isExpired, playedMs, restartSession, sessionMinutes } from './core/playtime';
 import { createSunBar } from './ui/sun-bar';
 import { registerSW } from 'virtual:pwa-register';
-import { readGameData, update, writeGameData } from './core/storage';
+import { load, update } from './core/storage';
 
 installLock();
 
 const app = document.getElementById('app')!;
-const params = new URLSearchParams(location.search);
+// Les paramètres de debug/test sont actifs uniquement en dev ou sur localhost (tests, perf, captures).
+const allowDebugParams =
+  import.meta.env.DEV ||
+  location.hostname === 'localhost' ||
+  location.hostname === '127.0.0.1' ||
+  location.hostname === '[::1]';
+const params = allowDebugParams ? new URLSearchParams(location.search) : new URLSearchParams();
+const numParam = (name: string): number | undefined => {
+  if (!params.has(name)) return undefined;
+  const n = Number(params.get(name));
+  return Number.isFinite(n) ? n : undefined;
+};
 const test = params.has('test');
-const seed = params.has('seed') ? Number(params.get('seed')) : undefined;
+const seed = numParam('seed');
 if (test) {
-  setTimeScale(Number(params.get('speed') ?? 0.2));
+  setTimeScale(numParam('speed') ?? 0.2);
   document.documentElement.classList.add('is-test');
 }
-if (params.has('coins')) adjust(Number(params.get('coins')) - balance());
+const initCoins = numParam('coins');
+if (initCoins !== undefined) adjust(initCoins - balance());
 
-if (test && params.has('played')) {
+const initPlayed = test ? numParam('played') : undefined;
+if (initPlayed !== undefined) {
   update((d) => {
-    d.play = { ms: Number(params.get('played')) * 60_000, lastAt: Date.now() };
+    d.play = { ms: Math.max(0, initPlayed) * 60_000, lastAt: Date.now() };
   });
 }
 
-// Cadeaux ponctuels de la part des parents, donnés une seule fois par appareil.
-// 2026-12-02 : 30 pièces pour les parties jouées pendant que l'ancienne version (limite
-// du jour) ne comptait plus rien.
+// Cadeaux ponctuels de la part des parents, donnés une seule fois par appareil (hors gameData).
+// 2026-12-02 : 30 pièces pour les parties jouées pendant que l'ancienne version ne comptait plus rien.
 const GIFTS: { id: string; coins: number }[] = [{ id: '2026-12-02-parties-perdues', coins: 30 }];
 if (!test) {
-  const given = readGameData<string[]>('_cadeaux', []);
+  const given = load().gifts;
   const fresh = GIFTS.filter((g) => !given.includes(g.id));
   if (fresh.length) {
     adjust(fresh.reduce((s, g) => s + g.coins, 0));
-    writeGameData('_cadeaux', [...given, ...fresh.map((g) => g.id)]);
+    update((d) => {
+      d.gifts = [...d.gifts, ...fresh.map((g) => g.id)];
+    });
   }
 }
 
 // Les tests de fumée lisent ce qui a été dit.
 (window as unknown as { __spoken: string[] }).__spoken = voice.spoken;
 
-let closeHome: (() => void) | null = null;
+let closeScreen: (() => void) | null = null;
+let inPayment = false;
 
 // Mises à jour du site : la nouvelle version se télécharge en fond et s'applique à l'accueil
-// (jamais en pleine partie). Sans ça, le téléphone gardait l'ancienne version en cache.
+// (jamais en pleine partie, ni dans la zone parent, ni sur l'écran de pause).
 let applyUpdate: (() => void) | null = null;
 let onHome = false;
 const updateSW = registerSW({
   immediate: true,
   onNeedRefresh() {
-    applyUpdate = () => void updateSW(true);
+    applyUpdate = () => {
+      const fn = applyUpdate;
+      applyUpdate = null;
+      if (fn) void updateSW(true).catch(() => undefined);
+    };
     if (onHome) applyUpdate();
   },
   onRegisteredSW(_url, reg) {
     if (!reg) return;
-    setInterval(() => void reg.update(), 30 * 60 * 1000);
+    const check = () => void reg.update().catch(() => undefined);
+    setInterval(check, 30 * 60 * 1000);
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') void reg.update();
+      if (document.visibilityState === 'visible') check();
     });
   },
 });
@@ -127,7 +147,7 @@ function showTime(): void {
 function tick(): void {
   if (document.visibilityState !== 'visible') return;
   flushPlay();
-  if (counting && onHome && isExpired()) return home();
+  if (counting && (onHome || inPayment) && isExpired()) return home();
   if (running && graceOver(running.startedAt)) return running.exit();
   showTime();
 }
@@ -140,54 +160,75 @@ addEventListener('pagehide', () => {
   if (document.visibilityState === 'visible') flushPlay();
 });
 
-function home(): void {
-  if (applyUpdate) return applyUpdate();
-  const wasPlaying = counting;
-  closeHome?.();
-  closeHome = null;
-  running = null;
-  onHome = true;
-  app.textContent = '';
-  counting = !isExpired();
+function openParent(): void {
+  onHome = false;
+  inPayment = false;
+  closeScreen?.();
+  closeScreen = null;
+  flushPlay();
+  counting = false;
   showTime();
+  app.textContent = '';
+  showParent(app, home);
+}
+
+function home(): void {
+  if (applyUpdate) {
+    applyUpdate();
+    return;
+  }
+  const wasPlaying = counting;
+  closeScreen?.();
+  closeScreen = null;
+  inPayment = false;
+  running = null;
+  app.textContent = '';
+  checkBreak();
+  counting = !isExpired();
   if (!counting) {
+    onHome = false;
+    showTime();
     // il vient de jouer : il couche le dragon ; sinon (appli rouverte) le dragon dort déjà
-    showPause(app, wasPlaying, () => {
+    closeScreen = showPause(app, wasPlaying, () => {
       restartSession();
       home();
     });
     return;
   }
-  closeHome = showHome(app, {
-    play: (g) => startGame(g),
+  onHome = true;
+  showTime();
+  closeScreen = showHome(app, {
+    play: (g) => void startGame(g),
     buy: (g) => {
-      closeHome?.();
+      closeScreen?.();
+      closeScreen = null;
       onHome = false;
-      showPayment(app, g, () => startGame(g), home);
+      inPayment = true;
+      closeScreen = showPayment(app, g, () => void startGame(g), home);
     },
-    parent: () => {
-      onHome = false;
-      flushPlay();
-      counting = false;
-      showTime();
-      showParent(app, home);
-    },
+    parent: openParent,
   });
 }
 
-function startGame(g: GameModule): void {
-  // `?level=N` : force le niveau du jeu lancé (captures, tests).
-  if (params.has('level') && g.skill) setLevel(g.skill.id, Number(params.get('level')));
+let launchSeq = 0;
+async function startGame(meta: GameBase): Promise<void> {
+  const seq = ++launchSeq;
   onHome = false;
-  closeHome?.();
-  closeHome = null;
+  inPayment = false;
+  closeScreen?.();
+  closeScreen = null;
   app.textContent = '';
+  const g = await loadGame(meta.id);
+  if (!g || seq !== launchSeq) return;
+  // `?level=N` : force le niveau du jeu lancé (captures, tests).
+  const forcedLevel = numParam('level');
+  if (forcedLevel !== undefined && g.skill) setLevel(g.skill.id, forcedLevel);
   counting = true;
   showTime();
   const startedAt = playedMs();
   const exit = runGame(g, app, {
     onExit: home,
-    onReplay: () => (isExpired() ? home() : startGame(g)),
+    onReplay: () => (isExpired() ? home() : void startGame(g)),
     seed,
     test,
     celebrate: params.get('celebrate') ?? undefined,
@@ -204,14 +245,15 @@ function boot(): void {
   setInterval(tick, dur(5000));
   const direct = params.get('game');
   const g = direct ? gameById(direct) : undefined;
-  if (g) startGame(g);
+  if (g) void startGame(g);
   else if (params.has('celebrate')) {
     app.textContent = '';
     const loop = () => void playCelebration(createRng(seed), params.get('celebrate')!).then(() => params.has('loop') && loop());
     loop();
+  } else if (params.has('parent')) {
+    openParent();
   } else {
     home();
-    if (params.has('parent')) showParent(app, home);
   }
 }
 

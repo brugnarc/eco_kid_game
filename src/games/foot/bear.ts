@@ -87,8 +87,10 @@ export class Bear {
   private mouthEl: SVGGElement;
   private blinkTimer = 0;
   private alive = true;
+  private rand: () => number;
 
-  constructor(cls: string) {
+  constructor(cls: string, rand: () => number = () => 0.5) {
+    this.rand = rand;
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 200 220');
     svg.setAttribute('class', cls);
@@ -128,7 +130,7 @@ export class Bear {
         this.anim('lids', [{ opacity: 0 }, { opacity: 1, offset: 0.05 }, { opacity: 1, offset: 0.95 }, { opacity: 0 }], 180, { easing: 'linear' });
       }
       this.blinkLater();
-    }, 2000 + Math.random() * 2500);
+    }, 2000 + this.rand() * 2500);
   }
 
   mouth(shape: BearMouth): void {

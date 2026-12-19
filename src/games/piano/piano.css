@@ -3,7 +3,7 @@
 .pia-wrap {
   position: absolute;
   inset: 0;
-  padding: calc(var(--bar-h) + var(--gap-s)) var(--gap) calc(var(--gap) * 1.6) calc(var(--dragon-corner) + var(--gap));
+  padding: calc(var(--bar-h) + var(--gap)) var(--gap) calc(var(--gap) * 1.6 + var(--sun-bar-icon)) calc(var(--dragon-corner) + var(--gap));
   display: grid;
   background:
     radial-gradient(circle at 50% 0, var(--lagoon-light), transparent 70%),
@@ -49,7 +49,7 @@
 
 @keyframes pia-press {
   0% { transform: translateY(0); }
-  20% { transform: translateY(var(--lift)) scaleY(.97); box-shadow: 0 0 0 var(--shadow-strong), inset 0 calc(var(--lift) * -1) 0 var(--shadow); }
+  20% { transform: translateY(var(--lift)) scaleY(.97); }
   100% { transform: translateY(0); }
 }
 
@@ -153,4 +153,20 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pia-fly, .pia-key.is-down .pia-face, .pia-key.is-down .pia-animal { animation: none; }
+}
+
+@media (orientation: portrait), (max-width: 46rem) {
+  .pia-wrap {
+    padding: calc(var(--bar-h) + var(--gap)) var(--gap) calc(var(--gap) * 1.6 + var(--sun-bar-icon)) var(--gap);
+  }
+
+  .pia-keys {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+
+  .pia-timer {
+    left: calc(var(--gap) * 2);
+  }
 }

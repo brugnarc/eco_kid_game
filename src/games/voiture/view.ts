@@ -17,7 +17,7 @@ import { Pacer } from '../../core/pace';
 import { createRng, type Rng } from '../../core/rng';
 import { CAR_M, CAR_W, THINGS, VEHICLES, PLACES, headBack, headFront, sign, type Art } from './art';
 import { DUCK_GAP, DUCKLINGS, laneX, type Drive } from './drive';
-import { raster, resolver, sized, type Sprite } from './sprites';
+import { drawSprite, raster, resolver, SpriteAtlas, type Sprite } from './sprites';
 import { cabin, tall } from './fleet';
 import type { Surprise } from '../../content/voiture';
 import { roadside, toy, nut, animal, paw } from './wildlife';
@@ -53,9 +53,27 @@ type Pt = [number, number];
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const HALF_PI = Math.PI / 2;
 
+interface DrawItem {
+  z: number;
+  kind: 0 | 1; // 0 = sprite, 1 = puff
+  sp: Sprite | null;
+  px: number;
+  py: number;
+  w: number;
+  h: number;
+  alpha: number;
+  flip: boolean;
+  tilt: number;
+  after?: (px: number, py: number, w: number, h: number) => void;
+  color: string;
+}
+
 export class RoadView {
   private g: CanvasRenderingContext2D;
+  private atlas = new SpriteAtlas();
   private sprites = new Map<string, Sprite>();
+  private pool: DrawItem[] = [];
+  private poolUsed = 0;
   private props: Prop[][];
   private branchWorld: Voyage['route'][number];
   private decorRng: Rng;
@@ -157,7 +175,8 @@ export class RoadView {
     g.restore();
   };
   async updateCar(carried = 0) {
-    this.sprites.set('carFront', await raster(body(this.voyage.log, carried), this.k * this.dpr, this.resolve));
+    this.sprites.set('carFront', await raster(body(this.voyage.log, carried), this.k * this.dpr, this.resolve, this.atlas));
+    await this.atlas.freeze();
   }
   empty = false;
   near?: Traffic;
@@ -178,9 +197,10 @@ export class RoadView {
     await Promise.all(
       missing.map(async (id) => {
         const [a, q] = decorArt(id);
-        this.sprites.set(id, await raster(a, this.k * this.dpr * q, this.resolve));
+        this.sprites.set(id, await raster(a, this.k * this.dpr * q, this.resolve, this.atlas));
       }),
     );
+    await this.atlas.freeze();
     this.props[2] = props;
     this.clearWalk(2);
     this.branchWorld = world;
@@ -308,10 +328,11 @@ export class RoadView {
       if (i) await wait(120);
       await Promise.all(
         entries.slice(i, i + 7).map(async ([id, [a, q]]) => {
-          this.sprites.set(id, await raster(a, this.k * this.dpr * q, this.resolve));
+          this.sprites.set(id, await raster(a, this.k * this.dpr * q, this.resolve, this.atlas));
         }),
       );
     }
+    await this.atlas.freeze();
     this.props.forEach((_, i) => this.clearWalk(i));
   }
 
@@ -432,10 +453,11 @@ export class RoadView {
   private strip(x0: number, x1: number, s0: number, s1: number, frame: (x: number, s: number) => Pt, step = 7): void {
     const g = this.g;
     const far = this.ridgeZ;
-    const n = Math.max(1, Math.ceil((s1 - s0) / step));
-    // Dans l'axe, les deux côtés partagent les mêmes profondeurs. Tracer le
-    // contour une seule fois, en conservant chaque sommet de la courbe.
-    if (frame === this.here && this.cam.yaw === 0 && s1 >= s0) {
+    const effStep = step === 7 && this.pacer.low ? 15 : step === 7 ? 10 : step;
+    const flat = frame === this.here && Math.abs(this.bend) < 0.0002;
+    const n = flat ? 1 : Math.max(1, Math.ceil((s1 - s0) / effStep));
+    // Dans l'axe (y compris résidu de yaw après virage/changement de voie), pas de découpage polygonal.
+    if (frame === this.here && Math.abs(this.cam.yaw) < 0.002 && s1 >= s0) {
       const left = x0 - this.cam.x;
       const right = x1 - this.cam.x;
       const start = s0 - this.cam.s;
@@ -445,16 +467,21 @@ export class RoadView {
         b = Math.min(far, end);
       g.moveTo(this.sx(left, a), this.sy(a));
       g.lineTo(this.sx(right, a), this.sy(a));
-      const stepZ = (s1 - s0) / n;
-      for (let i = 1; i < n; i++) {
-        const z = start + i * stepZ;
-        if (z > a && z < b) g.lineTo(this.sx(right, z), this.sy(z));
+      if (n > 1) {
+        const stepZ = (s1 - s0) / n;
+        for (let i = 1; i < n; i++) {
+          const z = start + i * stepZ;
+          if (z > a && z < b) g.lineTo(this.sx(right, z), this.sy(z));
+        }
       }
       g.lineTo(this.sx(right, b), this.sy(b));
       g.lineTo(this.sx(left, b), this.sy(b));
-      for (let i = n - 1; i > 0; i--) {
-        const z = start + i * stepZ;
-        if (z > a && z < b) g.lineTo(this.sx(left, z), this.sy(z));
+      if (n > 1) {
+        const stepZ = (s1 - s0) / n;
+        for (let i = n - 1; i > 0; i--) {
+          const z = start + i * stepZ;
+          if (z > a && z < b) g.lineTo(this.sx(left, z), this.sy(z));
+        }
       }
       g.closePath();
       return;
@@ -500,50 +527,53 @@ export class RoadView {
     this.sinYaw = Math.sin(this.cam.yaw);
     const g = this.g;
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    g.imageSmoothingEnabled = !this.pacer.low;
     this.drawSky();
 
-    type Thing = { z: number; draw: () => void };
-    const things: Thing[] = [];
+    this.poolUsed = 0;
+    const alloc = (): DrawItem => {
+      let item = this.pool[this.poolUsed];
+      if (!item) {
+        item = { z: 0, kind: 0, sp: null, px: 0, py: 0, w: 0, h: 0, alpha: 1, flip: false, tilt: 0, after: undefined, color: '' };
+        this.pool.push(item);
+      }
+      this.poolUsed++;
+      return item;
+    };
     const put = (
       id: string,
       x: number,
       s: number,
-      o: {
+      o?: {
         scale?: number;
         lift?: number;
         flip?: boolean;
         alpha?: number;
         tilt?: number;
         after?: (px: number, py: number, w: number, h: number) => void;
-      } = {},
+      },
     ) => {
-      if (o.alpha === 0) return;
+      if (o && o.alpha === 0) return;
       const sp = this.sprites.get(id);
       const [X, Z] = this.view(x, s);
       if (!sp || Z < 5 || Z > this.ridgeZ * 1.55) return;
-      const k = ((this.f * this.lens) / Z) * (o.scale ?? 1);
+      const k = ((this.f * this.lens) / Z) * (o?.scale ?? 1);
       const w = sp.w * k;
       const h = sp.h * k;
       const px = this.sx(X, Z);
       if (px + w / 2 < 0 || px - w / 2 > this.w) return;
-      const py = this.sy(Z, o.lift ?? 0);
-      const alpha = (o.alpha ?? 1) * clamp((Z - 5) / 3);
-      things.push({
-        z: Z,
-        draw: () => {
-          if (alpha !== 1) g.globalAlpha = alpha;
-          if (o.flip || o.tilt) {
-            g.save();
-            g.translate(px, py);
-            if (o.tilt) g.rotate(o.tilt);
-            if (o.flip) g.scale(-1, 1);
-            g.drawImage(sized(sp, w * this.dpr), -w / 2, -h, w, h);
-            g.restore();
-          } else g.drawImage(sized(sp, w * this.dpr), px - w / 2, py - h, w, h);
-          o.after?.(px, py, w, h);
-          if (alpha !== 1 || o.after) g.globalAlpha = 1;
-        },
-      });
+      const item = alloc();
+      item.z = Z;
+      item.kind = 0;
+      item.sp = sp;
+      item.px = px;
+      item.py = this.sy(Z, o?.lift ?? 0);
+      item.w = w;
+      item.h = h;
+      item.alpha = (o?.alpha ?? 1) * clamp((Z - 5) / 3);
+      item.flip = !!o?.flip;
+      item.tilt = o?.tilt ?? 0;
+      item.after = o?.after;
     };
 
     const leg = d.leg;
@@ -657,7 +687,7 @@ export class RoadView {
               g.fill();
               for (const sign of [-1, 1]) {
                 const fx = px + w * (sign * (0.21 + step * 0.055) - 0.04);
-                g.drawImage(foot.cv, fx, py - h * (0.21 + Math.max(0, sign * step) * 0.08), w * 0.12, h * 0.23);
+                drawSprite(g, this.atlas, foot, w * 0.12 * this.dpr, fx, py - h * (0.21 + Math.max(0, sign * step) * 0.08), w * 0.12, h * 0.23);
               }
             },
           });
@@ -710,26 +740,59 @@ export class RoadView {
     for (const p of this.puffs) {
       const [X, Z] = this.view(p.x, p.s);
       if (Z < 5 || Z > this.ridgeZ) continue;
-      things.push({
-        z: Z,
-        draw: () => {
-          const t = p.age / p.life;
-          g.globalAlpha = (1 - t) * 0.85;
-          g.fillStyle = p.color;
-          g.beginPath();
-          g.arc(this.sx(X, Z), this.sy(Z, p.h), (p.r * (1 + t * 1.6) * this.f) / Z, 0, 7);
-          g.fill();
-          g.globalAlpha = 1;
-        },
-      });
+      const t = p.age / p.life;
+      const item = alloc();
+      item.z = Z;
+      item.kind = 1;
+      item.sp = null;
+      item.px = this.sx(X, Z);
+      item.py = this.sy(Z, p.h);
+      item.w = (p.r * (1 + t * 1.6) * this.f) / Z;
+      item.alpha = (1 - t) * 0.85;
+      item.color = p.color;
+      item.after = undefined;
     }
-    // Une silhouette projetée de côté peut passer devant la caméra dans un
-    // virage. Garder la voiture au premier plan, même pendant le dépassement.
-    things.sort((a, b) => b.z - a.z);
+    // Tri par insertion sur les 20–50 éléments visibles (zéro allocation).
+    const pool = this.pool;
+    const count = this.poolUsed;
+    for (let j = 1; j < count; j++) {
+      const cur = pool[j];
+      let k = j - 1;
+      while (k >= 0 && pool[k].z < cur.z) {
+        pool[k + 1] = pool[k];
+        k--;
+      }
+      pool[k + 1] = cur;
+    }
+    const drawItem = (it: DrawItem) => {
+      if (it.kind === 1) {
+        g.globalAlpha = it.alpha;
+        g.fillStyle = it.color;
+        g.beginPath();
+        g.arc(it.px, it.py, it.w, 0, 7);
+        g.fill();
+        g.globalAlpha = 1;
+        return;
+      }
+      if (it.alpha !== 1) g.globalAlpha = it.alpha;
+      const sp = it.sp!;
+      if (it.flip || it.tilt) {
+        const c = it.tilt ? Math.cos(it.tilt) : 1;
+        const s = it.tilt ? Math.sin(it.tilt) : 0;
+        const sx = it.flip ? -1 : 1;
+        g.setTransform(this.dpr * c * sx, this.dpr * s * sx, -this.dpr * s, this.dpr * c, this.dpr * it.px, this.dpr * it.py);
+        drawSprite(g, this.atlas, sp, it.w * this.dpr, -it.w / 2, -it.h, it.w, it.h);
+        g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      } else {
+        drawSprite(g, this.atlas, sp, it.w * this.dpr, it.px - it.w / 2, it.py - it.h, it.w, it.h);
+      }
+      it.after?.(it.px, it.py, it.w, it.h);
+      if (it.alpha !== 1 || it.after) g.globalAlpha = 1;
+    };
     let i = 0;
-    for (; i < things.length && things[i].z > this.ridgeZ; i++) things[i].draw();
+    for (; i < count && pool[i].z > this.ridgeZ; i++) drawItem(pool[i]);
     this.ground();
-    for (; i < things.length; i++) things[i].draw();
+    for (; i < count; i++) drawItem(pool[i]);
     if (d.turbo > 0) this.streaks();
     this.drawCar();
   }
@@ -800,7 +863,10 @@ export class RoadView {
     }
 
     const open = d.blocked ? d.open() : [];
-    this.glow = this.glow.map((v, n) => v + ((open.includes(n) ? 1 : 0) - v) * Math.min(1, dt * 6));
+    const kGlow = Math.min(1, dt * 6);
+    for (let n = 0; n < this.glow.length; n++) {
+      this.glow[n] += ((open.includes(n) ? 1 : 0) - this.glow[n]) * kGlow;
+    }
 
     this.wob += dt;
     this.hop += dt;
@@ -830,13 +896,18 @@ export class RoadView {
       else if (d.v > 2) puff(d.x - 0.47, d.s - 0.6, 0.15, 0.12, 'white');
       for (const v of d.vehicles) if (v.kind === 'tracteur') puff(v.x + 0.65, v.s + 0.1, 3.1, 0.24, 'road-metal');
     }
-    for (const p of this.puffs) {
+    let keep = 0;
+    for (let i = 0; i < this.puffs.length; i++) {
+      const p = this.puffs[i];
       p.age += dt;
+      if (p.age >= p.life) continue;
       p.x += p.vx * dt;
       p.h += p.vh * dt;
       if (p.r >= 0.2 && p.life < 0.9) p.s += d.v * dt; // les étincelles suivent la voiture
+      this.puffs[keep++] = p;
     }
-    this.puffs = this.puffs.filter((p) => p.age < p.life).slice(-70);
+    this.puffs.length = keep;
+    if (keep > 70) this.puffs.splice(0, keep - 70);
   }
 
   private ground(): void {
@@ -876,8 +947,9 @@ export class RoadView {
     const bands = clamp(1 - Math.abs(this.cam.yaw) * 5);
     if (bands > 0 && ground === 'grass') {
       g.globalAlpha = bands;
+      const pitch = this.pacer.low ? 28 : 14;
       this.fill('road-grass-2', () => {
-        for (let s = Math.floor(near / 14) * 14; s < near + 110; s += 14) this.strip(-120, 120, s, s + 7, this.here);
+        for (let s = Math.floor(near / pitch) * pitch; s < near + 110; s += pitch) this.strip(-120, 120, s, s + pitch * 0.5, this.here);
       });
       g.globalAlpha = 1;
     }
@@ -1077,10 +1149,14 @@ export class RoadView {
     const shake = d.v > 0.5 ? Math.sin(this.time * 17) * 0.018 : Math.sin(this.time * 30) * 0.006;
     const lean = this.orbit ? 0 : (d.yaw - this.cam.yaw) * 0.32;
     const put = (sp: Sprite, dy: number, sx = 1) => {
-      g.save();
-      g.scale(sx, 1);
-      g.drawImage(sp.cv, (-sp.w / 2) * u, (-sp.h - dy) * u, sp.w * u, sp.h * u);
-      g.restore();
+      if (sx === 1) {
+        drawSprite(g, this.atlas, sp, sp.w * u * this.dpr, (-sp.w / 2) * u, (-sp.h - dy) * u, sp.w * u, sp.h * u);
+      } else {
+        g.save();
+        g.scale(sx, 1);
+        drawSprite(g, this.atlas, sp, sp.w * u * this.dpr, (-sp.w / 2) * u, (-sp.h - dy) * u, sp.w * u, sp.h * u);
+        g.restore();
+      }
     };
     g.save();
     g.translate(p.x + wob * u * 0.5, p.y);
@@ -1308,6 +1384,24 @@ export class RoadView {
       g.fill();
     }
     return cv;
+  }
+
+  /** Libère immédiatement la mémoire GPU des canvas (atlas, ciel et route). */
+  destroy(): void {
+    this.atlas.destroy();
+    this.sprites.clear();
+    if (this.sky) {
+      this.sky.width = 0;
+      this.sky.height = 0;
+      this.sky = null;
+    }
+    if (this.before) {
+      this.before.sky.width = 0;
+      this.before.sky.height = 0;
+      this.before = undefined;
+    }
+    this.canvas.width = 0;
+    this.canvas.height = 0;
   }
 
   private drawSky(): void {

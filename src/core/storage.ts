@@ -31,11 +31,15 @@ export interface SaveData {
     sessionMinutes: number;
     /** Prénom de l'enfant. Voir core/child.ts. */
     childName: string;
+    /** Code à 4 chiffres de la zone parent / déverrouillage pause. */
+    parentCode: string;
     games: Record<string, GameSettings>;
   };
   /** Session en cours : temps joué et dernier moment joué. */
   play: { ms: number; lastAt: number };
   skills: Record<string, SkillState>;
+  /** Cadeaux ponctuels déjà crédités (hors `gameData` pour survivre à l'effacement des galeries). */
+  gifts: string[];
   /**
    * Ce qu'un jeu garde d'une partie à l'autre (galerie, album), par id de jeu. Lu et écrit
    * par `ctx.store` ; la remise à zéro de la zone parent le garde (effacement à part).
@@ -49,9 +53,10 @@ export function defaultData(): SaveData {
     coins: 0,
     day: '',
     earnedToday: 0,
-    settings: { dailyCap: 10, defaultReward: 2, defaultPrice: 1, sessionMinutes: 30, childName: 'Arthur', games: {} },
+    settings: { dailyCap: 10, defaultReward: 2, defaultPrice: 1, sessionMinutes: 30, childName: 'Arthur', parentCode: '1234', games: {} },
     play: { ms: 0, lastAt: 0 },
     skills: {},
+    gifts: [],
     gameData: {},
   };
 }
@@ -97,18 +102,50 @@ function kv(): KeyValue {
   return backend;
 }
 
-/** Fusionne une sauvegarde lue avec les valeurs par défaut (champs manquants). */
+function finite(n: unknown, fallback: number, min = -Infinity): number {
+  return typeof n === 'number' && Number.isFinite(n) ? Math.max(min, n) : fallback;
+}
+
+/** Fusionne une sauvegarde lue avec les valeurs par défaut (champs manquants ou corrompus). */
 function migrate(raw: unknown): SaveData {
   const d = defaultData();
   if (!raw || typeof raw !== 'object') return d;
   const r = raw as Partial<SaveData>;
-  if (r.version !== STORAGE_VERSION) return d; // phase de dev : pas de rétro-compatibilité
+  if (r.version !== STORAGE_VERSION) return d;
+  const rs = r.settings && typeof r.settings === 'object' ? r.settings : undefined;
+  const rp = r.play && typeof r.play === 'object' ? r.play : undefined;
+  const rawGameData = r.gameData && typeof r.gameData === 'object' ? { ...r.gameData } : {};
+  // Migration douce : sortir `_cadeaux` de `gameData` vers `gifts` pour survivre à clearGameData().
+  const legacyGifts = Array.isArray(rawGameData._cadeaux)
+    ? rawGameData._cadeaux.filter((x): x is string => typeof x === 'string')
+    : [];
+  delete rawGameData._cadeaux;
+  const savedGifts = Array.isArray(r.gifts) ? r.gifts.filter((x): x is string => typeof x === 'string') : [];
+  const gifts = Array.from(new Set([...savedGifts, ...legacyGifts]));
+  const rawCode = typeof rs?.parentCode === 'string' && /^\d{4}$/.test(rs.parentCode) ? rs.parentCode : d.settings.parentCode;
   return {
     ...d,
-    ...r,
-    settings: { ...d.settings, ...(r.settings ?? {}), games: { ...(r.settings?.games ?? {}) } },
-    skills: { ...(r.skills ?? {}) },
-    gameData: { ...(r.gameData ?? {}) },
+    coins: finite(r.coins, d.coins, 0),
+    day: typeof r.day === 'string' ? r.day : d.day,
+    earnedToday: finite(r.earnedToday, d.earnedToday, 0),
+    settings: {
+      ...d.settings,
+      ...(rs ?? {}),
+      dailyCap: finite(rs?.dailyCap, d.settings.dailyCap, 0),
+      defaultReward: finite(rs?.defaultReward, d.settings.defaultReward, 0),
+      defaultPrice: finite(rs?.defaultPrice, d.settings.defaultPrice, 0),
+      sessionMinutes: finite(rs?.sessionMinutes, d.settings.sessionMinutes, 0),
+      childName: typeof rs?.childName === 'string' && rs.childName.trim() ? rs.childName : d.settings.childName,
+      parentCode: rawCode,
+      games: rs?.games && typeof rs.games === 'object' ? { ...rs.games } : {},
+    },
+    play: {
+      ms: finite(rp?.ms, d.play.ms, 0),
+      lastAt: finite(rp?.lastAt, d.play.lastAt, 0),
+    },
+    skills: r.skills && typeof r.skills === 'object' ? { ...r.skills } : {},
+    gifts,
+    gameData: rawGameData,
   };
 }
 
@@ -142,16 +179,24 @@ export function update(fn: (d: SaveData) => void): SaveData {
   return d;
 }
 
-/** Les données gardées par un jeu (`fallback` si rien encore). */
+function cloneJson<T>(v: T): T {
+  try {
+    return typeof structuredClone === 'function' ? structuredClone(v) : (JSON.parse(JSON.stringify(v)) as T);
+  } catch {
+    return v;
+  }
+}
+
+/** Les données gardées par un jeu (`fallback` si rien encore). Renvoie une copie isolée du cache. */
 export function readGameData<T>(gameId: string, fallback: T): T {
   const v = load().gameData[gameId];
-  return v === undefined || v === null ? fallback : (v as T);
+  return v === undefined || v === null ? cloneJson(fallback) : cloneJson(v as T);
 }
 
 /** Remplace les données gardées par un jeu (une valeur JSON). */
 export function writeGameData<T>(gameId: string, value: T): void {
   update((d) => {
-    d.gameData[gameId] = value;
+    d.gameData[gameId] = cloneJson(value);
   });
 }
 
@@ -162,11 +207,14 @@ export function clearGameData(): void {
   });
 }
 
-/** Remise à zéro (zone parent) : pièces, réglages, progrès. Les galeries des jeux restent. */
+/** Remise à zéro (zone parent) : pièces, réglages, progrès. Les galeries et cadeaux reçus restent. */
 export function resetAll(): SaveData {
-  const kept = load().gameData;
+  const prev = load();
+  const kept = prev.gameData;
+  const keptGifts = prev.gifts;
   cache = defaultData();
   cache.gameData = kept;
+  cache.gifts = keptGifts;
   save();
   return cache;
 }

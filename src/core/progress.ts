@@ -15,9 +15,10 @@ export function levelOf(skill: string, maxLevel: number): number {
 }
 
 export function setLevel(skill: string, level: number): void {
+  if (!Number.isFinite(level)) return;
   update((d) => {
     const s = (d.skills[skill] ??= { level: 1, streak: 0, items: {} });
-    s.level = Math.max(1, level);
+    s.level = Math.max(1, Math.round(level));
     s.streak = 0;
   });
 }
@@ -56,6 +57,7 @@ export class SkillTracker {
     if (drop) this.errors = 0;
     update((d) => {
       const s = (d.skills[this.skill] ??= { level: 1, streak: 0, items: {} });
+      s.level = Math.min(this.maxLevel, Math.max(1, s.level));
       s.streak = 0;
       if (item) (s.items[item] ??= { ok: 0, err: 0 }).err += 1;
       if (drop && s.level > 1) s.level -= 1;

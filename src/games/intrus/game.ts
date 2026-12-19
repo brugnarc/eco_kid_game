@@ -56,7 +56,7 @@ const game: ChooseGame = {
   },
 
   makeRound(level, rng, previous): Round {
-    const mode = LEVELS[Math.min(level, LEVELS.length) - 1];
+    const mode = LEVELS[Math.max(1, Math.min(level, LEVELS.length)) - 1];
     const prevName = previous?.choices.find((c) => c.id !== previous.answer)?.name;
     const same: Omit<ChoiceItem, 'id'>[] = [];
     let odd: Omit<ChoiceItem, 'id'>;
@@ -65,16 +65,18 @@ const game: ChooseGame = {
     if (mode === 'categorie' || mode === 'voisin') {
       const gi = rng.int(0, GROUPS.length - 1);
       const base = rng.pick(GROUPS[gi].filter((t) => t.id !== prevName));
-      const pool = mode === 'categorie'
-        ? GROUPS.filter((_, i) => i !== gi).flat()
-        : GROUPS[gi].filter((t) => t.id !== base.id && t.emoji !== base.emoji);
+      const pool = (mode === 'categorie' ? GROUPS.filter((_, i) => i !== gi).flat() : GROUPS[gi]).filter(
+        (t) => t.id !== base.id && t.emoji !== base.emoji,
+      );
       const other = rng.pick(pool);
       for (let i = 0; i < 3; i++) same.push({ name: base.id, visual: { emoji: base.emoji } });
       odd = { name: other.id, visual: { emoji: other.emoji } };
       praise = `C'est ${other.name} !`;
     } else if (mode === 'couleur') {
       const shape = rng.pick(PLAIN_SHAPES);
-      const [a, b] = rng.sample(BRIGHT, 2);
+      const firstPool = BRIGHT.filter((c) => c.id !== prevName);
+      const a = rng.pick(firstPool.length ? firstPool : BRIGHT);
+      const b = rng.pick(BRIGHT.filter((c) => c.id !== a.id));
       for (let i = 0; i < 3; i++) same.push({ name: a.id, visual: shapeVisual(shape.path, a.css) });
       odd = { name: b.id, visual: shapeVisual(shape.path, b.css) };
       praise = `Celui-là est ${b.name} !`;

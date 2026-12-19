@@ -60,13 +60,13 @@ const game: CustomGame = {
   start(ctx: GameContext) {
     const wrap = h('div', 'vo-wrap');
     ctx.stage.append(wrap);
-    ctx.dragon.el.style.visibility = 'hidden'; // il est dans la voiture
+    ctx.hideDragon(); // il est dans la voiture
     const stops: (() => void)[] = [];
 
     void (async () => {
       wrap.dataset.phase = 'town';
       const town = await showTown(wrap, ctx);
-      if (ctx.over) return;
+      if (!town || ctx.over) return;
       const trip = makeTrip(ctx.rng);
       const voyage = configure(ctx, town.place, town.log);
       populate(trip, voyage);
@@ -79,7 +79,7 @@ const game: CustomGame = {
         for (let i = 0; i < 3; i++)
           addBay(
             trip.legs[i],
-            i === 2 && (service || trip.legs[i].junction || trip.legs[i].works !== undefined) ? SECOND_DOCK : DOCK,
+            i === 2 && (service || voyage.stop === 'essuie' || trip.legs[i].junction || trip.legs[i].works !== undefined) ? SECOND_DOCK : DOCK,
           );
       }
       const walkIn = await ride(town, wrap, ctx, stops, voyage, trip);
@@ -433,7 +433,11 @@ async function ride(
     resizeProgress();
   };
   addEventListener('resize', resize);
-  stops.push(() => removeEventListener('resize', resize), over);
+  stops.push(
+    () => removeEventListener('resize', resize),
+    () => view.destroy(),
+    over,
+  );
 
   last = performance.now();
   let shown = '';

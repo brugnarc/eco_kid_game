@@ -28,7 +28,7 @@ test('foot : cinq tirs dans les coins', async ({ page }) => {
 test("foot : sans toucher, la main d'aide", async ({ page }) => {
   await page.goto('./?test&seed=3&game=foot');
   await expect(page.locator('.fo-wrap')).toHaveAttribute('data-state', 'aim');
-  await expect(page.locator('.fo-hand.is-on')).toBeVisible({ timeout: 2000 });
+  await expect(page.locator('.fo-hand.is-on')).toBeVisible({ timeout: 4000 });
   const hand = (await page.locator('.fo-hand').boundingBox())!;
   const goal = (await page.locator('.fo-goal-zone').boundingBox())!;
   expect(hand.x > goal.x && hand.x < goal.x + goal.width).toBe(true);

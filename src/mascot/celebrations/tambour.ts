@@ -32,7 +32,10 @@ const POSE = {
 const tambour: Celebration = {
   id: 'tambour',
   title: 'Le dragon tape du tambour',
-  async run({ dragon, layer, sound, voice, rng, wait }) {
+  async run({ dragon, layer, sound, voice, rng, wait, signal }) {
+    const timers: number[] = [];
+    const clearTimers = () => timers.splice(0).forEach(clearTimeout);
+    signal.addEventListener('abort', clearTimers, { once: true });
     const drum = dragon.setProp(DRUM);
     const skin = drum.querySelector('g') as SVGGElement;
     skin.style.transformBox = 'fill-box';
@@ -57,9 +60,11 @@ const tambour: Celebration = {
     await wait(300);
 
     const hit = (side: 'L' | 'R' | 'both', beat: number, big = false) => {
+      if (signal.aborted) return;
       const sides = side === 'both' ? (['L', 'R'] as const) : [side];
       for (const s of sides) swing(s, ['up', 'down', 'up'], Math.max(beat, 90), [0, 0.35, 1]);
-      window.setTimeout(() => {
+      timers.push(window.setTimeout(() => {
+        if (signal.aborted) return;
         sound.play('drum');
         if (big) sound.play('sparkle');
         skin.animate([{ transform: 'scale(1, 1)' }, { transform: 'scale(1.04, .93)' }, { transform: 'scale(1, 1)' }], { duration: dur(160) });
@@ -73,7 +78,7 @@ const tambour: Celebration = {
           { transform: 'translate(-50%,-50%) scale(.3)', opacity: 1 },
           { transform: 'translate(-50%,-50%) scale(1.6)', opacity: 0 },
         ], { duration: dur(big ? 700 : 400), easing: 'ease-out', fill: 'forwards' }).finished.then(() => ring.remove(), () => ring.remove());
-      }, dur(Math.max(beat, 90) * 0.35));
+      }, dur(Math.max(beat, 90) * 0.35)));
     };
 
     // 1. boum… boum… en rythme, la tête suit

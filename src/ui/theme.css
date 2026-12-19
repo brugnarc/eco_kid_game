@@ -9,9 +9,12 @@
   color-scheme: light;
 
   /* ---- Fond : le tapis de jeu ---- */
-  --lagoon: #2fb5a8;
-  --lagoon-light: #38c4b6;
-  --lagoon-deep: #1f8f85;
+  --lagoon-day: #2fb5a8;
+  --lagoon-day-light: #38c4b6;
+  --lagoon-day-deep: #1f8f85;
+  --lagoon: var(--lagoon-day);
+  --lagoon-light: var(--lagoon-day-light);
+  --lagoon-deep: var(--lagoon-day-deep);
   --lagoon-ink: #0f3a36;
   --bar: #ffffffcc;
 
@@ -238,8 +241,8 @@
   /* ---- Tailles ---- */
   --tap-min: 76px;          /* ≈ 2 cm : la plus petite cible qu'un enfant touche */
   --tile: clamp(76px, 18vmin, 190px);
-  --bar-h: clamp(56px, 14vmin, 84px);
-  --round-btn: clamp(64px, 15vmin, 96px);
+  --bar-h: clamp(68px, 15vmin, 96px);
+  --round-btn: clamp(76px, 15vmin, 96px);
   --go-btn: clamp(140px, 40vmin, 220px);
   --gap: clamp(10px, 2.4vmin, 20px);
   --gap-s: clamp(6px, 1.4vmin, 12px);
@@ -250,7 +253,7 @@
   --coin-fly: clamp(40px, 10vmin, 70px);
   --dragon-s: clamp(90px, 28vmin, 190px);
   --dragon-l: min(70vmin, 520px);
-  --hit-corner: 90px;
+  --hit-corner: 54px;
   --star: clamp(30px, 8vmin, 54px);
   --coin-small: clamp(16px, 4vmin, 26px);
   --piggy-w: clamp(120px, 34vmin, 240px);
@@ -261,9 +264,11 @@
   --heart-big: min(70vmin, 520px);
   --heart-small: clamp(30px, 9vmin, 64px);
   --tile-emoji: calc(var(--tile) * .5);
-  --dragon-home: clamp(70px, 22vmin, 150px);
+  --dragon-home: clamp(76px, 22vmin, 150px);
   --tile-big: clamp(120px, 34vmin, 220px);
   --dragon-corner: clamp(60px, 18vmin, 120px);
+  --sun-bar-h: clamp(6px, 1.2vmin, 10px);
+  --sun-bar-icon: clamp(16px, 3.6vmin, 24px);
 
   /* ---- Rayons ---- */
   --r-s: 12px;
@@ -288,8 +293,8 @@
 /* Le lagon devient violet avec la nuit. Navigateur trop vieux : il reste turquoise. */
 @supports (color: color-mix(in oklab, red, blue)) {
   :root {
-    --lagoon: color-mix(in oklab, var(--lagoon-night) calc(var(--night) * 100%), #2fb5a8);
-    --lagoon-light: color-mix(in oklab, var(--lagoon-night-light) calc(var(--night) * 100%), #38c4b6);
-    --lagoon-deep: color-mix(in oklab, var(--lagoon-night-deep) calc(var(--night) * 100%), #1f8f85);
+    --lagoon: color-mix(in oklab, var(--lagoon-night) calc(var(--night) * 100%), var(--lagoon-day));
+    --lagoon-light: color-mix(in oklab, var(--lagoon-night-light) calc(var(--night) * 100%), var(--lagoon-day-light));
+    --lagoon-deep: color-mix(in oklab, var(--lagoon-night-deep) calc(var(--night) * 100%), var(--lagoon-day-deep));
   }
 }

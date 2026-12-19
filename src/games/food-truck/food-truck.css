@@ -322,3 +322,24 @@
   line-height: 1;
   pointer-events: none;
 }
+
+/* ---------- Mode portrait : client au-dessus, cuisine pleine largeur en dessous ---------- */
+@media (orientation: portrait) {
+  .ft-truck {
+    inset: 0 0 60% 0;
+    border-left: 0;
+    border-bottom: var(--edge-w) solid var(--coral);
+  }
+
+  .ft-kitchen {
+    inset: 40% 0 0 0;
+  }
+
+  .ft-station {
+    inset: var(--gap-s) var(--gap-s) calc(var(--gap) + var(--sun-bar-icon)) var(--gap-s);
+  }
+
+  .ft-want {
+    width: min(16vw, 10vh);
+  }
+}

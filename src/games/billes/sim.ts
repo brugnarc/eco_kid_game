@@ -56,7 +56,10 @@ export class Sim {
   private nextId = 0;
   private LN = { x: 0, y: 0 };
 
-  constructor(private P: Palette) {
+  constructor(
+    private P: Palette,
+    private rand: () => number = () => 0.5,
+  ) {
     this.buildCourse();
   }
 
@@ -83,7 +86,7 @@ export class Sim {
       this.boosts.push({ s, t0, t1, acc: 1500, dx, dy, flash: 0 });
     };
     const sp = (x: number, y: number, L: number, arms: number, om: number, color: string) =>
-      this.spinners.push({ x, y, L, arms, om, a: Math.random() * 6.28, color, bt: 0, oe: om });
+      this.spinners.push({ x, y, L, arms, om, a: this.rand() * 6.28, color, bt: 0, oe: om });
     S(0, -300, 0, WORLD_H + 50, { kind: 'side', rest: 0.4 });
     S(W, -300, W, WORLD_H + 50, { kind: 'side', rest: 0.4 });
     S(0, 185, 205, 300, { color: P.gold });
@@ -129,7 +132,7 @@ export class Sim {
     S(W, 2930, 210, 3000, { kind: 'tramp' });
     S(0, 3080, 270, 3150, { kind: 'tramp' });
     S(W, 3230, 210, 3300, { kind: 'tramp' });
-    [3440, 3600, 3760].forEach((y) => this.sliders.push({ y, hw: 36, gx: 120 + Math.random() * 240, tx: 240, v: 0, wait: 0, color: P.teal, flash: 0 }));
+    [3440, 3600, 3760].forEach((y) => this.sliders.push({ y, hw: 36, gx: 120 + this.rand() * 240, tx: 240, v: 0, wait: 0, color: P.teal, flash: 0 }));
     S(0, 3880, 170, 3990, { color: P.sand });
     S(W, 3880, 310, 3990, { color: P.sand });
     sp(240, 4170, 135, 6, 1.5, P.sand);
@@ -184,7 +187,7 @@ export class Sim {
     for (let k = 0; k < 12 && this.blocked(x, y); k++) y -= 8;
     if (this.blocked(x, y)) return null;
     const P = this.P;
-    const m: Marble = { id: this.nextId++, color: P.marbles[this.nextColor++ % P.marbles.length], x, y, vx: (Math.random() - 0.5) * 40, vy: 0, done: false, doneT: 0, stuck: 0, pcd: 0, trail: [], joy: 0 };
+    const m: Marble = { id: this.nextId++, color: P.marbles[this.nextColor++ % P.marbles.length], x, y, vx: (this.rand() - 0.5) * 40, vy: 0, done: false, doneT: 0, stuck: 0, pcd: 0, trail: [], joy: 0 };
     this.marbles.push(m);
     if (this.marbles.length > MAXM) {
       const old = this.marbles.find((o) => o.done) || this.marbles[0];
@@ -254,7 +257,7 @@ export class Sim {
     let nx: number;
     let ny: number;
     if (d < 1e-6) {
-      nx = Math.random() - 0.5;
+      nx = this.rand() - 0.5;
       ny = -1;
       d = Math.hypot(nx, ny);
       nx /= d;
@@ -295,8 +298,8 @@ export class Sim {
     for (const s of this.sliders) {
       s.wait -= dt;
       if (s.wait <= 0) {
-        s.tx = 60 + Math.random() * 360;
-        s.wait = 2 + Math.random() * 2.5;
+        s.tx = 60 + this.rand() * 360;
+        s.wait = 2 + this.rand() * 2.5;
       }
       const sp = s.flash > 0 ? 520 : 200;
       const d = s.tx - s.gx;
@@ -407,7 +410,7 @@ export class Sim {
         if (Math.hypot(m.vx, m.vy) < 25) m.stuck += dt;
         else m.stuck = 0;
         if (m.stuck > 2.5) {
-          m.vx += (Math.random() - 0.5) * 320;
+          m.vx += (this.rand() - 0.5) * 320;
           m.vy -= 220;
           m.stuck = 0;
         }
@@ -467,8 +470,8 @@ export class Sim {
       }
     }
     if (best && bd < R + tol) {
-      best.vy = -520 - Math.random() * 120;
-      best.vx += (Math.random() - 0.5) * 200;
+      best.vy = -520 - this.rand() * 120;
+      best.vx += (this.rand() - 0.5) * 200;
       best.joy = 1.2;
       best.stuck = 0;
       ev.push({ t: 'jump', x: best.x, y: best.y, c: best.color });

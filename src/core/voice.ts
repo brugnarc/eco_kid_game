@@ -21,9 +21,12 @@ export function numberWord(n: number): string {
 const TTS = typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 let frVoice: SpeechSynthesisVoice | null = null;
 let muted = false;
-let token = 0; // change à chaque say() : annule la file en cours
+let token = 0; // change à chaque say() / stop() : annule la file en cours
 const queueList: string[] = [];
 let busy = false;
+/** Référence forte pour éviter le bug Chrome/Android où l'utterance est collectée avant onend. */
+let activeUtterance: SpeechSynthesisUtterance | null = null;
+let countTimer = 0;
 
 /** Historique des phrases (les tests de fumée le lisent). */
 export const spoken: string[] = [];
@@ -48,18 +51,23 @@ if (TTS) {
 
 /** Durée estimée d'une phrase, au cas où `onend` ne vient jamais (ça arrive). */
 function estimate(text: string): number {
-  return 700 + text.length * 75;
+  return 1000 + text.length * 105;
 }
 
-function speakNow(text: string): Promise<void> {
+function speakNow(text: string, my: number): Promise<void> {
   spoken.push(text);
   if (spoken.length > 50) spoken.shift();
   if (muted || !TTS) return new Promise((r) => setTimeout(r, dur(Math.min(estimate(text), 1200))));
   return new Promise((resolve) => {
     let done = false;
+    let fallbackTimer = 0;
+    let speakTimer = 0;
     const finish = () => {
       if (!done) {
         done = true;
+        clearTimeout(fallbackTimer);
+        clearTimeout(speakTimer);
+        if (activeUtterance && my === token) activeUtterance = null;
         resolve();
       }
     };
@@ -75,11 +83,19 @@ function speakNow(text: string): Promise<void> {
       if (frVoice) u.voice = frVoice;
       u.onend = finish;
       u.onerror = finish;
-      setTimeout(() => s.speak(u), wasSpeaking ? 60 : 0);
+      activeUtterance = u;
+      speakTimer = window.setTimeout(() => {
+        if (my !== token || done) return finish();
+        try {
+          s.speak(u);
+        } catch {
+          finish();
+        }
+      }, wasSpeaking ? 60 : 0);
     } catch {
       finish();
     }
-    setTimeout(finish, Math.max(dur(estimate(text)), 200));
+    fallbackTimer = window.setTimeout(finish, Math.max(dur(estimate(text)), 200));
   });
 }
 
@@ -87,17 +103,22 @@ async function drain(my: number): Promise<void> {
   if (busy) return;
   busy = true;
   while (queueList.length && my === token) {
-    await speakNow(queueList.shift()!);
+    await speakNow(queueList.shift()!, my);
   }
-  busy = false;
+  if (my === token) busy = false;
 }
 
 /** Dit une phrase tout de suite (coupe ce qui se disait et vide la file). */
 export function say(text: string): Promise<void> {
-  token++;
+  const my = ++token;
+  clearTimeout(countTimer);
   queueList.length = 0;
-  busy = false;
-  return speakNow(text);
+  busy = true;
+  return speakNow(text, my).then(() => {
+    if (my !== token) return;
+    busy = false;
+    if (queueList.length) void drain(my);
+  });
 }
 
 /**
@@ -113,8 +134,10 @@ export function sayNext(text: string): void {
 /** Se tait (et vide la file). */
 export function stop(): void {
   token++;
+  clearTimeout(countTimer);
   queueList.length = 0;
   busy = false;
+  activeUtterance = null;
   try {
     if (TTS) speechSynthesis.cancel();
   } catch {
@@ -128,13 +151,18 @@ export function stop(): void {
  */
 export async function count(n: number, onEach?: (i: number) => void, gapMs = 950): Promise<void> {
   const my = ++token;
+  clearTimeout(countTimer);
   queueList.length = 0;
+  busy = true;
   for (let i = 1; i <= n; i++) {
     if (my !== token) return;
     onEach?.(i);
-    void speakNow(numberWord(i));
-    await new Promise((r) => setTimeout(r, dur(gapMs)));
+    void speakNow(numberWord(i), my);
+    await new Promise<void>((r) => {
+      countTimer = window.setTimeout(r, dur(gapMs));
+    });
   }
+  if (my === token) busy = false;
 }
 
 /** À appeler dans le premier geste de l'utilisateur (iOS n'autorise la voix qu'après). */
@@ -152,7 +180,11 @@ export function unlock(): void {
 
 /** Une phrase est-elle en train d’être dite ? */
 export function isSpeaking(): boolean {
-  return TTS && speechSynthesis.speaking;
+  try {
+    return TTS && (speechSynthesis.speaking || speechSynthesis.pending);
+  } catch {
+    return false;
+  }
 }
 
 export function setMuted(m: boolean): void {

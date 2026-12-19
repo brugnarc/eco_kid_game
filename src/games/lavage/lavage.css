@@ -5,8 +5,18 @@
   inset: 0;
   display: grid;
   place-items: center;
-  padding: var(--bar-h) var(--gap) var(--gap) calc(var(--dragon-corner) + var(--gap));
+  padding: var(--bar-h) var(--gap) calc(var(--gap) + var(--sun-bar-icon)) calc(var(--dragon-corner) + var(--gap));
   background: radial-gradient(circle at 30% 20%, var(--lagoon-light), var(--lagoon) 70%);
+}
+
+@media (orientation: portrait) {
+  .lav-wrap {
+    padding: var(--bar-h) var(--gap) calc(var(--gap) + var(--sun-bar-icon)) var(--gap);
+  }
+
+  .lav-pick {
+    inset: var(--bar-h) var(--gap) calc(var(--gap) + var(--sun-bar-icon)) var(--gap);
+  }
 }
 
 .lav-wrap[data-variant] {

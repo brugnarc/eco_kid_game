@@ -5,6 +5,7 @@
 import type { CustomGame, GameContext } from '../../core/types';
 import { onTap } from '../../ui/tap';
 import { dur } from '../../core/time';
+import { Pacer } from '../../core/pace';
 import './feu-artifice.css';
 
 export const DURATION_MS = 60000;
@@ -31,7 +32,7 @@ interface Spark {
   vy: number;
   life: number;
   max: number;
-  color: string;
+  ci: number;
   size: number;
   /** Les « saules » tombent lentement et durent. */
   slow: boolean;
@@ -56,14 +57,36 @@ const game: CustomGame = {
     const skyBottom = css('--sky-dusk');
     const hill = css('--sky-hill');
     const gold = css('--spark-gold');
+    const colors = [...palette, white];
+    const colorIdx = new Map(colors.map((c, i) => [c, i]));
+    const goldIdx = colorIdx.get(gold) ?? 0;
+    const whiteIdx = colors.length - 1;
 
+    ctx.dragon.freeze(); // évite 7 boucles SVG derrière le canvas plein écran
     const cv = document.createElement('canvas');
     cv.className = 'fa-canvas';
     cv.dataset.bursts = '0';
     ctx.stage.append(cv);
-    const g = cv.getContext('2d')!;
+    const g = cv.getContext('2d', { alpha: false })!;
     const bg = document.createElement('canvas');
-    const bgc = bg.getContext('2d')!;
+    const bgc = bg.getContext('2d', { alpha: false })!;
+
+    // Atlas de disques lumineux pré-rendus (1 drawImage au lieu de beginPath+arc+fill par étincelle)
+    const SS = 16;
+    const sparkAtlas = document.createElement('canvas');
+    sparkAtlas.width = SS * colors.length;
+    sparkAtlas.height = SS;
+    const ag = sparkAtlas.getContext('2d')!;
+    colors.forEach((col, i) => {
+      const cx = i * SS + SS / 2;
+      const cy = SS / 2;
+      const gr = ag.createRadialGradient(cx, cy, 1, cx, cy, SS / 2);
+      gr.addColorStop(0, white);
+      gr.addColorStop(0.4, col);
+      gr.addColorStop(1, 'transparent');
+      ag.fillStyle = gr;
+      ag.fillRect(i * SS, 0, SS, SS);
+    });
 
     let dpr = 1, cw = 0, ch = 0;
     const paintBg = () => {
@@ -100,12 +123,13 @@ const game: CustomGame = {
         bgc.fillRect(x, ch * 0.91 - hh, w, hh + ch * 0.1);
       }
     };
+    const pacer = new Pacer(1.5);
     const resize = () => {
-      dpr = Math.min(devicePixelRatio || 1, 2);
+      dpr = pacer.dpr;
       cw = ctx.stage.clientWidth;
       ch = ctx.stage.clientHeight;
-      cv.width = Math.max(1, cw * dpr);
-      cv.height = Math.max(1, ch * dpr);
+      cv.width = Math.max(1, Math.round(cw * dpr));
+      cv.height = Math.max(1, Math.round(ch * dpr));
       paintBg();
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.drawImage(bg, 0, 0);
@@ -121,6 +145,7 @@ const game: CustomGame = {
     const rand = () => ctx.rng.next();
     const pick = <T,>(l: T[]) => l[Math.floor(rand() * l.length)];
     const scale = () => Math.min(cw, ch);
+    const timers: number[] = [];
 
     // ---- sons (limités pour ne pas saturer pendant le bouquet) ----
     let lastBoom = 0;
@@ -131,7 +156,7 @@ const game: CustomGame = {
       lastBoom = now;
       ctx.sound.tone(big ? 90 : 130, 0.5, 'sine', big ? 0.32 : 0.24, 38);
       ctx.sound.play('whoosh');
-      if (rand() < 0.5) window.setTimeout(() => ctx.sound.play('sparkle'), dur(250));
+      if (rand() < 0.5) timers.push(window.setTimeout(() => !ctx.over && ctx.sound.play('sparkle'), dur(250)));
     };
 
     const launch = (tx: number, ty: number, big = false) => {
@@ -150,7 +175,10 @@ const game: CustomGame = {
       const shape = pick(SHAPES);
       const S = scale() * (r.big ? 1.25 : 1);
       const c2 = pick(palette);
-      const n = shape === 'anneau' ? 60 : shape === 'coeur' ? 70 : 95;
+      const rCi = colorIdx.get(r.color) ?? 0;
+      const c2Ci = colorIdx.get(c2) ?? 0;
+      const baseN = shape === 'anneau' ? 60 : shape === 'coeur' ? 70 : 95;
+      const n = pacer.low ? Math.round(baseN * 0.6) : baseN;
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2 + rand() * 0.05;
         let sp: number;
@@ -170,17 +198,19 @@ const game: CustomGame = {
         }
         const slow = shape === 'saule';
         const max = slow ? 2.4 + rand() * 0.8 : 1.3 + rand() * 0.7;
-        const color = slow ? gold : shape === 'double' && i % 2 ? c2 : r.color;
-        sparks.push({ x: r.x, y: r.y, vx, vy, life: max, max, color, size: (r.big ? 2.6 : 2.1) * (0.8 + rand() * 0.5), slow, twinkle: rand() < 0.3 });
+        const ci = slow ? goldIdx : shape === 'double' && i % 2 ? c2Ci : rCi;
+        sparks.push({ x: r.x, y: r.y, vx, vy, life: max, max, ci, size: (r.big ? 2.6 : 2.1) * (0.8 + rand() * 0.5), slow, twinkle: rand() < 0.3 });
       }
       if (shape === 'double') {
-        for (let i = 0; i < 40; i++) {
+        const extra = pacer.low ? 20 : 40;
+        for (let i = 0; i < extra; i++) {
           const a = rand() * Math.PI * 2;
           const sp = S * 0.3 * rand();
-          sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, max: 1, color: white, size: 1.6, slow: false, twinkle: true });
+          sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, max: 1, ci: whiteIdx, size: 1.6, slow: false, twinkle: true });
         }
       }
-      if (sparks.length > 2600) sparks = sparks.slice(sparks.length - 2600);
+      const cap = pacer.low ? 420 : Math.round(500 + 300 * pacer.dpr);
+      if (sparks.length > cap) sparks.splice(0, sparks.length - cap);
     };
 
     // ---- le temps ----
@@ -194,10 +224,10 @@ const game: CustomGame = {
     let nudged = false;
     let raf = 0;
     let last = performance.now();
-    const timers: number[] = [];
 
     const frame = (now: number) => {
       if (ctx.over) return;
+      if (pacer.tick(now)) resize();
       const dt = Math.min(0.05, (now - last) / 1000) * speed;
       last = now;
       t += dt;
@@ -236,20 +266,25 @@ const game: CustomGame = {
           explode(r);
         } else {
           // traînée d'étincelles
-          sparks.push({ x: r.x, y: r.y + 4, vx: (rand() - 0.5) * 20, vy: 30 + rand() * 30, life: 0.35, max: 0.35, color: gold, size: 1.6, slow: false, twinkle: false });
+          sparks.push({ x: r.x, y: r.y + 4, vx: (rand() - 0.5) * 20, vy: 30 + rand() * 30, life: 0.35, max: 0.35, ci: goldIdx, size: 1.6, slow: false, twinkle: false });
         }
       }
       const drag = Math.exp(-1.6 * dt);
+      const slowDrag = Math.exp(-2.4 * dt);
       const grav = scale() * 0.35;
-      sparks = sparks.filter((p) => {
+      let keep = 0;
+      for (let i = 0; i < sparks.length; i++) {
+        const p = sparks[i];
         p.life -= dt;
-        if (p.life <= 0) return false;
-        p.vx *= p.slow ? Math.exp(-2.4 * dt) : drag;
-        p.vy = p.vy * (p.slow ? Math.exp(-2.4 * dt) : drag) + grav * (p.slow ? 0.45 : 1) * dt;
+        if (p.life <= 0) continue;
+        const dr = p.slow ? slowDrag : drag;
+        p.vx *= dr;
+        p.vy = p.vy * dr + grav * (p.slow ? 0.45 : 1) * dt;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
-        return true;
-      });
+        sparks[keep++] = p;
+      }
+      sparks.length = keep;
       flash = Math.max(0, flash - dt * 1.8);
 
       // dessin : le fond repeint à demi laisse des traînées
@@ -267,20 +302,17 @@ const game: CustomGame = {
       }
       g.globalCompositeOperation = 'lighter';
       for (const r of rockets) {
-        g.fillStyle = white;
-        g.beginPath();
-        g.arc(r.x, r.y, r.big ? 3.4 : 2.8, 0, Math.PI * 2);
-        g.fill();
+        const d = (r.big ? 3.4 : 2.8) * 3.2;
+        g.drawImage(sparkAtlas, whiteIdx * SS, 0, SS, SS, r.x - d / 2, r.y - d / 2, d, d);
       }
-      for (const p of sparks) {
+      for (let i = 0; i < sparks.length; i++) {
+        const p = sparks[i];
         const k = p.life / p.max;
         let a = Math.min(1, k * 1.6);
         if (p.twinkle) a *= 0.5 + 0.5 * Math.sin(t * 40 + p.x);
+        const d = p.size * (0.6 + 0.4 * k) * 3.4;
         g.globalAlpha = a;
-        g.fillStyle = p.color;
-        g.beginPath();
-        g.arc(p.x, p.y, p.size * (0.6 + 0.4 * k), 0, Math.PI * 2);
-        g.fill();
+        g.drawImage(sparkAtlas, p.ci * SS, 0, SS, SS, p.x - d / 2, p.y - d / 2, d, d);
       }
       g.globalAlpha = 1;
       g.globalCompositeOperation = 'source-over';
@@ -288,14 +320,16 @@ const game: CustomGame = {
     };
     raf = requestAnimationFrame(frame);
 
+    ctx.setPrompt("Touche le ciel ! Fais un feu d'artifice !");
     onTap(
       cv,
       (ev) => {
         if (ctx.over || finale) return;
         const e = ev as PointerEvent;
         const r = cv.getBoundingClientRect();
-        const x = (e.clientX ?? r.left + r.width / 2) - r.left;
-        const y = (e.clientY ?? r.top + r.height / 3) - r.top;
+        const hasPoint = typeof e.clientX === 'number' && (e.clientX || e.clientY);
+        const x = hasPoint ? e.clientX - r.left : r.width / 2;
+        const y = hasPoint ? e.clientY - r.top : r.height / 3;
         lastTap = t;
         cv.dataset.lastTap = `${Math.round(x)},${Math.round(y)}`;
         launch(x, y);
@@ -314,6 +348,9 @@ const game: CustomGame = {
       cancelAnimationFrame(raf);
       ro.disconnect();
       timers.forEach(clearTimeout);
+      bg.width = bg.height = 0;
+      sparkAtlas.width = sparkAtlas.height = 0;
+      cv.width = cv.height = 0;
     };
   },
 };

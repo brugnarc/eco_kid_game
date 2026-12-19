@@ -36,6 +36,7 @@ export function wordScene(
   const scene: Visual = {
     render(el) {
       const row = h('div', 'lt-word');
+      row.style.setProperty('--n', String(word.text.length));
       row.setAttribute('aria-label', word.text);
       const slots = word.text.split('').map((l) => {
         const s = letterEl(l, 'lt-slot');
@@ -65,6 +66,7 @@ function showBig(el: HTMLElement, word: Word): void {
   if (!stage) return;
   const big = h('div', 'lt-big');
   const row = h('div', 'lt-big-word');
+  row.style.setProperty('--n', String(word.text.length));
   word.text.split('').forEach((l, i) => {
     const s = letterEl(l, 'lt-big-letter');
     s.style.setProperty('--i', String(i));
@@ -72,6 +74,6 @@ function showBig(el: HTMLElement, word: Word): void {
   });
   big.append(row, h('span', 'lt-big-emoji', word.emoji));
   stage.append(big);
-  setTimeout(() => big.classList.add('is-out'), dur(1500));
-  setTimeout(() => big.remove(), dur(1900));
+  setTimeout(() => big.classList.add('is-out'), dur(1250));
+  setTimeout(() => big.remove(), dur(1550));
 }

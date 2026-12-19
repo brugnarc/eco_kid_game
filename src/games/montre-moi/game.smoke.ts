@@ -28,15 +28,6 @@ test('montre-moi : une partie complète (images)', async ({ page }) => {
 
 // Niveau 3 : des manches « visage » (on touche la partie demandée) se mêlent aux images.
 test('montre-moi : le visage au niveau 3', async ({ page }) => {
-  await page.addInitScript(() => {
-    if (sessionStorage.getItem('seeded')) return;
-    sessionStorage.setItem('seeded', '1');
-    localStorage.setItem('arthur-jeux', JSON.stringify({
-      version: 1, coins: 0, day: '', earnedToday: 0,
-      settings: { dailyCap: 10, defaultReward: 2, defaultPrice: 1, games: {} },
-      skills: { vocabulaire: { level: 3, streak: 0, items: {} } },
-    }));
-  });
-  await page.goto('./?test&seed=1&game=montre-moi');
+  await page.goto('./?test&seed=1&game=montre-moi&level=3');
   expect(await playFive(page)).toContain('visage');
 });

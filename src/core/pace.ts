@@ -12,13 +12,20 @@ const FLOOR = 0.5;
 export class Pacer {
   /** Pixels du canvas par pixel CSS. */
   dpr: number;
-  private last = 0;
+  private finest: number;
+  private last = -Infinity;
   private start = 0;
   private frames = 0;
   private slow = 0;
 
   constructor(finest = 1.5) {
+    this.finest = finest;
     this.dpr = Math.min(finest, (globalThis as { devicePixelRatio?: number }).devicePixelRatio || 1);
+  }
+
+  /** Vrai quand l'appareil a dû baisser la finesse : les jeux allègent leurs effets cosmétiques. */
+  get low(): boolean {
+    return this.dpr < this.finest * 0.8 || this.dpr <= 0.75;
   }
 
   /** À appeler à chaque image ; vrai quand la finesse vient de baisser (refaire la taille). */

@@ -31,7 +31,7 @@ const farewell = {
 const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);
 
 const game: CustomGame = {
-  id: 'courses', title: 'Les courses de Petit Dragon', icon: '🧺', type: 'custom', kind: 'fun', price: 1,
+  id: 'courses', title: 'Les courses de Petit Dragon', icon: '🛒', type: 'custom', kind: 'fun', price: 1,
   skill: {
     id: 'courses', label: 'Faire les courses avec une liste',
     levels: ['Trois ingrédients', 'Quatre ingrédients', 'La recette entière', 'Deux exemplaires à compter', 'La liste de mémoire'],
@@ -46,8 +46,7 @@ const game: CustomGame = {
     const collected = (f: Food) => spokenList(recipe, list.filter((v, i) => v === f && found.has(i)));
     const root = h('div', 'co-game');
     ctx.stage.append(root);
-    ctx.dragon.el.style.visibility = 'hidden';
-    ctx.dragon.freeze();
+    ctx.hideDragon();
     const papa = new Dragon('co-papa');
     papa.parts.head.insertAdjacentHTML('beforeend', `<g class="co-hat">${group('translate(50 -37) rotate(-6 50 70)', chefHat)}</g>`);
     papa.setProp(path('M100 141 L76 130 V153 L100 145 L124 153 V130Z', 'lagoon') + oval(100, 142, 6, 6, 'sun'));
@@ -62,6 +61,7 @@ const game: CustomGame = {
       clearTimeout(hint);
       clearTimeout(reminder);
       clearTimeout(cover);
+      mistakes = 0;
       root.dataset.phase = phase;
       delete root.dataset.place;
       root.innerHTML = landscape(background, phase === 'checkout');
@@ -205,6 +205,7 @@ const game: CustomGame = {
       if (p === 'ruche') mascot.append(h('span', 'co-bee', svg(bee)));
       if (p !== 'verger' && p !== 'epicerie') root.append(mascot);
       if (p === 'ferme') onTap(mascot, () => {
+        if (ctx.over || busy) return;
         sound.animal('vache');
         mascot.animate([{ transform: 'rotate(-3deg)' }, { transform: 'none' }], { duration: dur(450) });
       });
