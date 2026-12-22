@@ -76,7 +76,7 @@ function memoryBackend(): KeyValue {
   };
 }
 
-function browserBackend(): KeyValue {
+export function browserBackend(): KeyValue {
   try {
     const ls = globalThis.localStorage;
     const probe = '__probe__';

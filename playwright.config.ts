@@ -18,6 +18,7 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${port}/`,
     headless: true,
+    channel: process.env.PLAYWRIGHT_CHANNEL,
     viewport: { width: 844, height: 390 },
     hasTouch: true,
   },

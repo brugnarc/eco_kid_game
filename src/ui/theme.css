@@ -276,6 +276,47 @@
   --r-l: 32px;
   --r-round: 50%;
 
+  /* ---- Routine du soir (soir.html) ---- */
+  --soir-bg-top: #201955;
+  --soir-bg-mid: #514094;
+  --soir-horizon: #ba80bd;
+  --soir-hill: #7956a3;
+  --soir-hill-mid: #493782;
+  --soir-bg-deep: #271f5b;
+  --soir-surface: #ffffff19;
+  --soir-surface-strong: #ffffff38;
+  --soir-card: #e4dff7;
+  --soir-card-edge: #a397d9;
+  --soir-ink: #2c1a5e;
+  --soir-text-light: #fff9eb;
+  --soir-text-soft: #d7cbff;
+  --soir-moon: #ffe082;
+  --soir-moon-edge: #e3a534;
+  --soir-ok-light: #95ef9c;
+  --soir-ok: #3ece84;
+  --soir-ok-deep: #13aa77;
+  --soir-ok-edge: #097354;
+  --soir-timer-track: #423574;
+  --soir-timer-fill: #ffd05c;
+  --soir-timer-soon: #ff9771;
+  --soir-track: #110f4077;
+  --soir-hit: 76px;
+  --soir-control: clamp(42px, 8vmin, 62px);
+  --soir-bar-h: clamp(17px, 3.2vmin, 27px);
+  --soir-btn: clamp(86px, min(39vmin, 24vh, 27vw), 230px);
+  --soir-btn-portrait: clamp(90px, min(42vw, 23vh), 240px);
+  --soir-btn-lift: clamp(5px, 1.4vmin, 10px);
+  --soir-step: min(16vh, 13.5vw, 126px);
+  --soir-strip: min(100%, 1120px, 145vh);
+  --soir-radius: clamp(11px, 3.5vmin, 28px);
+  --soir-stage: min(100%, 130vh, 1240px);
+  --soir-badge-fs: clamp(.7rem, min(3.55vw, 3.7vh), 1.35rem);
+  --soir-parent-width: 560px;
+  --soir-parent-fs: clamp(.82rem, 3.8vw, 1.05rem);
+  --soir-sh-ok: inset 0 5px 0 var(--shine), 0 var(--soir-btn-lift) 0 var(--soir-ok-edge), 0 15px 28px var(--shadow);
+  --soir-sh-active: 0 var(--lift) 0 var(--soir-moon-edge), 0 0 22px #ffe08277;
+  --soir-sh-card: 0 4px 0 var(--soir-card-edge), 0 8px 14px var(--shadow);
+
   /* ---- Ombres composées ---- */
   --sh-card: 0 var(--lift) 0 var(--cream-edge), 0 10px 18px var(--shadow);
   --sh-sun: 0 var(--lift) 0 var(--sun-edge), 0 10px 18px var(--shadow);

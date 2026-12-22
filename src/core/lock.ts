@@ -7,20 +7,22 @@
 
 type LockableOrientation = ScreenOrientation & { lock?: (o: string) => Promise<void> };
 
-function reenterFullscreen(): void {
+function reenterFullscreen(landscape: boolean): void {
   // Ne pas forcer le plein écran dans la zone parent (clavier virtuel, réglages).
-  if (document.querySelector('.parent')) return;
+  if (document.querySelector('.parent, dialog[open]')) return;
   const d = document.documentElement;
   if (document.fullscreenElement || !d.requestFullscreen) return;
   void d
     .requestFullscreen({ navigationUI: 'hide' })
-    .then(() => (screen.orientation as LockableOrientation).lock?.('landscape').catch(() => undefined))
+    .then(() => {
+      if (landscape) return (screen.orientation as LockableOrientation).lock?.('landscape');
+    })
     .catch(() => undefined);
 }
 
-export function installLock(): void {
+export function installLock({ landscape = true } = {}): void {
   // Plein écran perdu (geste retour, bord d'écran…) : on le reprend au prochain toucher.
-  addEventListener('pointerup', reenterFullscreen, { capture: true, passive: true });
+  addEventListener('pointerup', () => reenterFullscreen(landscape), { capture: true, passive: true });
 
   // Pas de zoom à plusieurs doigts.
   addEventListener(

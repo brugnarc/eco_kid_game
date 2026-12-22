@@ -1,0 +1,17 @@
+{
+  "name": "Le soir d'Arthur",
+  "short_name": "Le soir",
+  "lang": "fr",
+  "display": "fullscreen",
+  "id": "./soir.html",
+  "start_url": "./soir.html",
+  "scope": "./soir.html",
+  "background_color": "#2c1a5e",
+  "theme_color": "#2c1a5e",
+  "icons": [
+    { "src": "soir-icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "soir-icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "soir-icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "soir-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
