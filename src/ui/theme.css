@@ -306,11 +306,12 @@
   --soir-btn: clamp(86px, min(39vmin, 24vh, 27vw), 230px);
   --soir-btn-portrait: clamp(90px, min(42vw, 23vh), 240px);
   --soir-btn-lift: clamp(5px, 1.4vmin, 10px);
-  --soir-step: min(16vh, 13.5vw, 126px);
-  --soir-strip: min(100%, 1120px, 145vh);
-  --soir-radius: clamp(11px, 3.5vmin, 28px);
+  --soir-step: min(14.5vh, 10.4vw, 110px);
+  --soir-step-portrait: min(9.2vh, 16.5vw, 88px);
+  --soir-strip: min(100%, 1140px, 155vh);
+  --soir-radius: clamp(11px, 3vmin, 26px);
   --soir-stage: min(100%, 130vh, 1240px);
-  --soir-badge-fs: clamp(.7rem, min(3.55vw, 3.7vh), 1.35rem);
+  --soir-badge-fs: clamp(.64rem, min(2.4vw, 3.1vh), 1.15rem);
   --soir-parent-width: 560px;
   --soir-parent-fs: clamp(.82rem, 3.8vw, 1.05rem);
   --soir-sh-ok: inset 0 5px 0 var(--shine), 0 var(--soir-btn-lift) 0 var(--soir-ok-edge), 0 15px 28px var(--shadow);

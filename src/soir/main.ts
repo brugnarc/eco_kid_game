@@ -284,7 +284,17 @@ function react() {
     notes([-3, -1], 0.3);
     return;
   }
-  sound.play(step.id === 'dents' ? 'bubble' : step.id === 'histoire' ? 'flip' : step.id === 'dodo' ? 'kiss' : 'tap');
+  sound.play(
+    step.id === 'dents' || step.id === 'visage'
+      ? 'bubble'
+      : step.id === 'creme'
+        ? 'sparkle'
+        : step.id === 'histoire'
+          ? 'flip'
+          : step.id === 'dodo'
+            ? 'kiss'
+            : 'tap',
+  );
   if (playing() && !state.timerDone && !reduced.matches) {
     timer.animate([{ transform: 'scale(1)' }, { transform: 'scale(.91)' }, { transform: 'scale(1)' }],
       { duration: dur(440), easing: 'ease-out' });

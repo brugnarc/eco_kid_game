@@ -18,16 +18,28 @@ export const STEPS: readonly EveningStep[] = [
     praise: 'Bravo Arthur !',
   },
   {
+    id: 'pyjama',
+    label: 'Pyjama',
+    prompt: 'On met son joli pyjama !',
+    praise: 'Super pyjama !',
+  },
+  {
     id: 'dents',
     label: 'Dents',
     prompt: 'On se brosse les dents ! Frotte bien partout !',
     praise: 'Ça brille !',
   },
   {
-    id: 'pyjama',
-    label: 'Pyjama',
-    prompt: 'Maintenant, on met son joli pyjama !',
-    praise: 'Super pyjama !',
+    id: 'visage',
+    label: 'Visage',
+    prompt: 'On se lave bien le visage !',
+    praise: 'Tout propre !',
+  },
+  {
+    id: 'creme',
+    label: 'Crème',
+    prompt: 'On met un peu de crème douce sur le visage !',
+    praise: 'Tout doux !',
   },
   {
     id: 'jouer',

@@ -36,42 +36,46 @@ function memStorage(): StorageLike {
 }
 
 describe('routine du soir — état, chrono et persistance', () => {
-  it('enchaîne les 6 étapes et démarre le chrono sur Jouer', () => {
+  it('enchaîne les 8 étapes et démarre le chrono sur Jouer', () => {
     const t0 = new Date(2026, 11, 22, 19, 15).getTime();
     let st = defaultState(localDayKey(new Date(t0)));
-    expect(STEPS.map((s) => s.id)).toEqual(['pot', 'dents', 'pyjama', 'jouer', 'histoire', 'dodo']);
+    expect(STEPS.map((s) => s.id)).toEqual(['pot', 'pyjama', 'dents', 'visage', 'creme', 'jouer', 'histoire', 'dodo']);
     expect(st.step).toBe(0);
 
-    st = completeCurrentStep(st, t0); // pot -> dents
+    st = completeCurrentStep(st, t0); // pot -> pyjama
     expect(st.step).toBe(1);
-    st = completeCurrentStep(st, t0); // dents -> pyjama
+    st = completeCurrentStep(st, t0); // pyjama -> dents
     expect(st.step).toBe(2);
-    st = completeCurrentStep(st, t0); // pyjama -> jouer
+    st = completeCurrentStep(st, t0); // dents -> visage
+    expect(st.step).toBe(3);
+    st = completeCurrentStep(st, t0); // visage -> creme
+    expect(st.step).toBe(4);
+    st = completeCurrentStep(st, t0); // creme -> jouer
     expect(st.step).toBe(PLAY_STEP_INDEX);
     expect(st.timerEndAt).toBe(t0 + 10 * 60_000);
     expect(timerRemainingMs(st, t0)).toBe(10 * 60_000);
     expect(isTimerFinished(st, t0)).toBe(false);
 
     // À mi-chemin du chrono, la barre du haut progresse dans la tranche Jouer.
-    expect(progressFraction(st, t0 + 5 * 60_000)).toBeCloseTo(3.5 / 6, 4);
+    expect(progressFraction(st, t0 + 5 * 60_000)).toBeCloseTo(5.5 / 8, 4);
 
     // Fin du chrono
     expect(isTimerFinished(st, t0 + 10 * 60_000)).toBe(true);
     st = completeCurrentStep(st, t0 + 10 * 60_000); // jouer -> histoire
-    expect(st.step).toBe(4);
+    expect(st.step).toBe(6);
     expect(st.timerEndAt).toBeNull();
 
     st = completeCurrentStep(st, t0 + 15 * 60_000); // histoire -> dodo
-    expect(st.step).toBe(5);
+    expect(st.step).toBe(7);
     st = completeCurrentStep(st, t0 + 20 * 60_000); // dodo -> terminé
-    expect(st.step).toBe(6);
+    expect(st.step).toBe(8);
     expect(progressFraction(st, t0 + 20 * 60_000)).toBe(1);
   });
 
   it('gère pause, reprise, ajustement +/-1 min et fin anticipée du chrono', () => {
     const t0 = new Date(2026, 11, 22, 19, 30).getTime();
     let st = defaultState(localDayKey(new Date(t0)), { playMinutes: 10 });
-    st = completeCurrentStep(completeCurrentStep(completeCurrentStep(st, t0), t0), t0);
+    for (let i = 0; i < PLAY_STEP_INDEX; i++) st = completeCurrentStep(st, t0);
 
     // Pause après 2 minutes
     st = pausePlayTimer(st, t0 + 2 * 60_000);
@@ -146,7 +150,7 @@ describe('reprise et limites du chrono', () => {
     const longer = adjustPlayTimer(playing, minute, now + 2 * minute);
     saveState(store, longer);
     expect(longer.timerTotalMs).toBe(11 * minute);
-    expect(progressFraction(longer, now + 2 * minute)).toBeCloseTo((3 + 2 / 11) / 6);
+    expect(progressFraction(longer, now + 2 * minute)).toBeCloseTo((PLAY_STEP_INDEX + 2 / 11) / STEPS.length);
     const resumed = loadState(store, now + 3 * minute);
     expect(timerRemainingMs(resumed, now + 3 * minute)).toBe(8 * minute);
     const finished = loadState(store, now + 11 * minute);

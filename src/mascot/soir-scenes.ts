@@ -20,6 +20,14 @@ const S = {
   paste: '#6ef0c8',
   foam: '#ffffff',
   foamEdge: '#cfe8ff',
+  water: '#68c8ff',
+  waterDark: '#3697dc',
+  cloth: '#ff9ec4',
+  clothBand: '#fff1f7',
+  clothEdge: '#c95c8a',
+  tube: '#fffdf8',
+  tubeCap: '#5da9ff',
+  creamDot: '#ffffff',
   pj: '#5da9ff',
   pjDark: '#3674cc',
   pjTrim: '#fff5d6',
@@ -43,10 +51,10 @@ const S = {
 
 const NS = 'http://www.w3.org/2000/svg';
 
-export const STEP_IDS = ['pot', 'dents', 'pyjama', 'jouer', 'histoire', 'dodo'] as const;
+export const STEP_IDS = ['pot', 'pyjama', 'dents', 'visage', 'creme', 'jouer', 'histoire', 'dodo'] as const;
 export type StepId = (typeof STEP_IDS)[number];
 
-/** Icône SVG claire et lisible sans texte pour la frise des 6 étapes en bas d'écran. */
+/** Icône SVG claire et lisible sans texte pour la frise des 8 étapes en bas d'écran. */
 export function stepIconSvg(id: StepId): string {
   switch (id) {
     case 'pot':
@@ -67,6 +75,28 @@ export function stepIconSvg(id: StepId): string {
         <circle cx="32" cy="16" r="4" fill="${S.foam}" stroke="${S.foamEdge}" stroke-width="2"/>
         <circle cx="60" cy="56" r="5" fill="${S.foam}" stroke="${S.foamEdge}" stroke-width="2"/>
         <path d="M58 18 L60 12 L62 18 L68 20 L62 22 L60 28 L58 22 L52 20 Z" fill="${S.star}"/>
+      </svg>`;
+    case 'visage':
+      return `<svg viewBox="0 0 80 80" aria-hidden="true">
+        <path d="M18 30Q18 18 32 18H46Q58 18 58 30V58Q58 64 52 64H24Q18 64 18 58Z" fill="${S.cloth}" stroke="${S.ink}" stroke-width="3.5" stroke-linejoin="round"/>
+        <rect x="19" y="48" width="38" height="9" fill="${S.clothBand}" stroke="${S.clothEdge}" stroke-width="2"/>
+        <path d="M58 38Q67 36 66 47Q65 55 58 54" fill="${S.cloth}" stroke="${S.ink}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M62 14Q69 24 69 28A7 7 0 0 1 55 28Q55 24 62 14Z" fill="${S.water}" stroke="${S.waterDark}" stroke-width="2.5"/>
+        <path d="M16 14Q21 21 21 24A5 5 0 0 1 11 24Q11 21 16 14Z" fill="${S.water}" stroke="${S.waterDark}" stroke-width="2"/>
+        <circle cx="34" cy="34" r="4.5" fill="${S.foam}" stroke="${S.foamEdge}" stroke-width="1.8"/>
+        <circle cx="44" cy="30" r="3" fill="${S.foam}" stroke="${S.foamEdge}" stroke-width="1.6"/>
+      </svg>`;
+    case 'creme':
+      return `<svg viewBox="0 0 80 80" aria-hidden="true">
+        <g transform="rotate(-24 40 44)">
+          <path d="M24 22H52L47 58H29Z" fill="${S.tube}" stroke="${S.ink}" stroke-width="3.5" stroke-linejoin="round"/>
+          <rect x="23" y="18" width="30" height="7" rx="3" fill="${S.tubeCap}" stroke="${S.ink}" stroke-width="3"/>
+          <rect x="31" y="57" width="14" height="8" rx="3" fill="${S.tubeCap}" stroke="${S.ink}" stroke-width="3"/>
+          <path d="M31 36H45" stroke="${S.tubeCap}" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="38" cy="45" r="4" fill="${S.cloth}"/>
+        </g>
+        <path d="M56 54C50 54 47 61 52 65C56 68 67 68 69 62C71 57 65 54 62 55C63 51 60 47 56 49C55 51 57 53 56 54Z" fill="${S.creamDot}" stroke="${S.ink}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M62 20L64 14L66 20L72 22L66 24L64 30L62 24L56 22Z" fill="${S.star}"/>
       </svg>`;
     case 'pyjama':
       return `<svg viewBox="0 0 80 80" aria-hidden="true">
@@ -238,7 +268,7 @@ export function mountEveningScene(container: HTMLElement, step: StepId | 'done',
       duration: dur(ms), iterations: Infinity, direction: 'alternate', easing: 'ease-in-out',
     }));
   }
-  if (step !== 'pot' && step !== 'dents') pajamas(dragon);
+  if (step !== 'pot') pajamas(dragon);
   if (step === 'pyjama' || step === 'dodo' || sleeping) cap(dragon);
   if (step === 'pot') {
     // Pieds de chaque côté du siège, dossier et large rebord bien visibles.
@@ -277,8 +307,8 @@ export function mountEveningScene(container: HTMLElement, step: StepId | 'done',
       <path d="M15 182H185L170 209Q100 221 30 209Z" fill="${S.sink}" stroke="${S.sinkEdge}" stroke-width="4"/>
       <rect x="9" y="175" width="182" height="13" rx="6" fill="${S.white}" stroke="${S.sinkEdge}" stroke-width="3"/>
       <path d="M23 171V150Q23 136 40 140L47 143V152H33V171Z" fill="${S.sink}" stroke="${S.ink}" stroke-width="3"/>
-      <path d="M139 135Q159 146 154 126" fill="none" stroke="${C.outline}" stroke-width="17" stroke-linecap="round"/>
-      <path d="M139 135Q159 146 154 126" fill="none" stroke="${C.body}" stroke-width="12" stroke-linecap="round"/>
+      <path d="M139 135Q159 146 154 126" fill="none" stroke="${S.ink}" stroke-width="21" stroke-linecap="round"/>
+      <path d="M139 135Q159 146 154 126" fill="none" stroke="${S.pj}" stroke-width="15" stroke-linecap="round"/>
       <g class="sc-brush">
         <path d="M87 116V106H113V116Z" fill="${S.white}" stroke="${S.ink}" stroke-width="2.5"/>
         <path d="M92 106V113M99 106V113M106 106V113" stroke="${S.sinkEdge}" stroke-width="2"/>
@@ -292,6 +322,65 @@ export function mountEveningScene(container: HTMLElement, step: StepId | 'done',
       </g>`;
     sway(front.querySelector<SVGGElement>('.sc-brush')!, 'translateX(-4%)', 'translateX(4%)', 360);
     sway(front.lastElementChild as SVGGElement, 'translateY(0)', 'translateY(-2%)', 950);
+  } else if (step === 'visage') {
+    // Miroir + lavabo : Petit Dragon se débarbouille doucement les joues avec un gant de toilette humide.
+    back.innerHTML = `
+      <rect x="12" y="7" width="176" height="142" rx="38" fill="${S.mirror}" stroke="${S.sinkEdge}" stroke-width="6"/>
+      <path d="M21 43L48 16H67L20 66Z M166 23L182 42L177 53L149 23Z" fill="${S.mirrorShine}"/>`;
+    dragon.setMouth('grin');
+    armR.style.display = 'none';
+    front.innerHTML = `
+      <path d="M15 182H185L170 209Q100 221 30 209Z" fill="${S.sink}" stroke="${S.sinkEdge}" stroke-width="4"/>
+      <rect x="9" y="175" width="182" height="13" rx="6" fill="${S.white}" stroke="${S.sinkEdge}" stroke-width="3"/>
+      <path d="M23 171V150Q23 136 40 140L47 143V152H33V171Z" fill="${S.sink}" stroke="${S.ink}" stroke-width="3"/>
+      <path d="M139 135Q164 138 154 110" fill="none" stroke="${S.ink}" stroke-width="21" stroke-linecap="round"/>
+      <path d="M139 135Q164 138 154 110" fill="none" stroke="${S.pj}" stroke-width="15" stroke-linecap="round"/>
+      <g class="sc-cloth">
+        <path d="M119 82Q120 71 135 71H151Q162 71 161 84L159 112Q159 118 151 118H125Q118 118 119 110Z" fill="${S.cloth}" stroke="${S.ink}" stroke-width="3.5" stroke-linejoin="round"/>
+        <rect x="120" y="102" width="38" height="8" fill="${S.clothBand}" stroke="${S.clothEdge}" stroke-width="2"/>
+        ${paw(154, 114)}
+      </g>
+      <g class="sc-drops">
+        <path d="M46 68Q52 78 52 82A6 6 0 0 1 40 82Q40 78 46 68Z" fill="${S.water}" stroke="${S.waterDark}" stroke-width="2"/>
+        <path d="M168 62Q173 70 173 73A5 5 0 0 1 163 73Q163 70 168 62Z" fill="${S.water}" stroke="${S.waterDark}" stroke-width="2"/>
+        <circle cx="62" cy="100" r="6" fill="${S.foam}" stroke="${S.foamEdge}" stroke-width="1.6"/>
+        <circle cx="52" cy="112" r="4" fill="${S.foam}" stroke="${S.foamEdge}" stroke-width="1.6"/>
+        <circle cx="116" cy="96" r="5" fill="${S.foam}" stroke="${S.foamEdge}" stroke-width="1.6"/>
+      </g>`;
+    sway(front.querySelector<SVGGElement>('.sc-cloth')!, 'translate(-6%, -2%) rotate(-7deg)', 'translate(2%, 3%) rotate(5deg)', 540);
+    sway(front.querySelector<SVGGElement>('.sc-drops')!, 'translateY(0)', 'translateY(-3%)', 900);
+    sway(head, 'rotate(-3deg)', 'rotate(3deg)', 1100);
+  } else if (step === 'creme') {
+    // Miroir + lavabo avec pot/tube de crème : noisettes blanches sur les joues et patte qui étale doucement.
+    back.innerHTML = `
+      <rect x="12" y="7" width="176" height="142" rx="38" fill="${S.mirror}" stroke="${S.sinkEdge}" stroke-width="6"/>
+      <path d="M21 43L48 16H67L20 66Z M166 23L182 42L177 53L149 23Z" fill="${S.mirrorShine}"/>`;
+    dragon.setMouth('smile');
+    armR.style.display = 'none';
+    head.append(makeGroup(`
+      <ellipse cx="62" cy="93" rx="10" ry="6.5" fill="${S.creamDot}" stroke="${S.foamEdge}" stroke-width="2"/>
+      <ellipse cx="138" cy="93" rx="9" ry="6" fill="${S.creamDot}" stroke="${S.foamEdge}" stroke-width="2"/>
+      <circle cx="100" cy="87" r="4.5" fill="${S.creamDot}" stroke="${S.foamEdge}" stroke-width="1.6"/>
+    `));
+    front.innerHTML = `
+      <path d="M15 182H185L170 209Q100 221 30 209Z" fill="${S.sink}" stroke="${S.sinkEdge}" stroke-width="4"/>
+      <rect x="9" y="175" width="182" height="13" rx="6" fill="${S.white}" stroke="${S.sinkEdge}" stroke-width="3"/>
+      <g transform="translate(22 132) rotate(-14)">
+        <path d="M8 10H34L30 42H12Z" fill="${S.tube}" stroke="${S.ink}" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="7" y="6" width="28" height="6" rx="2.5" fill="${S.tubeCap}" stroke="${S.ink}" stroke-width="2.5"/>
+        <rect x="14" y="41" width="14" height="6" rx="2" fill="${S.tubeCap}" stroke="${S.ink}" stroke-width="2.5"/>
+        <path d="M14 23H28" stroke="${S.tubeCap}" stroke-width="3.5" stroke-linecap="round"/>
+      </g>
+      <path d="M139 135Q164 136 150 103" fill="none" stroke="${S.ink}" stroke-width="21" stroke-linecap="round"/>
+      <path d="M139 135Q164 136 150 103" fill="none" stroke="${S.pj}" stroke-width="15" stroke-linecap="round"/>
+      <g class="sc-cream-hand">
+        ${paw(144, 99)}
+        <circle cx="136" cy="94" r="5" fill="${S.creamDot}" stroke="${S.foamEdge}" stroke-width="1.6"/>
+      </g>
+      <g class="sc-cream-glow">${star(38, 62, .75)}${star(168, 56, .65)}</g>`;
+    sway(front.querySelector<SVGGElement>('.sc-cream-hand')!, 'translate(-3%, -3%)', 'translate(3%, 2%)', 700);
+    sway(front.querySelector<SVGGElement>('.sc-cream-glow')!, 'translateY(0)', 'translateY(-3%)', 1400);
+    sway(head, 'rotate(-3deg)', 'rotate(4deg)', 1600);
   } else if (step === 'pyjama') {
     dragon.setMouth('grin');
     // Il ferme son pyjama, puis écarte les bras pour le montrer.

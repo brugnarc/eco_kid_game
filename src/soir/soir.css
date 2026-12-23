@@ -305,10 +305,10 @@ body.is-soir::before, .is-soir [hidden] { display: none; }
   min-height: 0;
 }
 
-/* Frise purement informative. Les six étapes suivent le même sens en portrait. */
+/* Frise purement informative : 8 étapes en ligne en paysage, 2×4 bien lisibles en portrait. */
 .soir-steps {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   width: var(--soir-strip);
   list-style: none;
   padding: calc(var(--soir-step) * .23) 0 0;
@@ -409,8 +409,14 @@ body.is-soir::before, .is-soir [hidden] { display: none; }
     --soir-btn: var(--soir-btn-portrait);
     grid-template-columns: 1fr;
     grid-template-rows: minmax(0, 1fr) auto;
-    gap: min(4vh, 6vw);
-    padding-bottom: min(6vh, 10vw);
+    gap: min(3vh, 5vw);
+    padding-bottom: min(2.5vh, 4vw);
+  }
+  .soir-steps {
+    --soir-step: var(--soir-step-portrait);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: calc(var(--gap-s) + var(--line));
+    padding-top: calc(var(--soir-step) * .26);
   }
   .soir-valley { height: 32%; }
   .soir-top { gap: 0; width: calc(100% + var(--gap)); }

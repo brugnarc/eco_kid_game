@@ -11,7 +11,7 @@ async function freezeAt(page: Page, time = new Date(2026, 11, 22, 19, 30)) {
   await page.clock.pauseAt(time);
 }
 
-test('six étapes, chrono protégé, réponse au toucher et Bonne nuit', async ({ page }) => {
+test('huit étapes, chrono protégé, réponse au toucher et Bonne nuit', async ({ page }) => {
   await freezeAt(page);
   await page.goto('/soir.html?test');
   const step = async (id: string, count: number) => {
@@ -19,24 +19,24 @@ test('six étapes, chrono protégé, réponse au toucher et Bonne nuit', async (
     await expect(page.locator('.soir-step.is-done')).toHaveCount(count);
     await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', String(count));
     await expect(page.locator('.soir-dragon')).toHaveCount(1);
-    if (count < 6) await expect(page.locator('[aria-current="step"]')).toHaveAttribute('data-step', id);
+    if (count < 8) await expect(page.locator('[aria-current="step"]')).toHaveAttribute('data-step', id);
   };
 
   await step('pot', 0);
-  for (const [i, id] of ['dents', 'pyjama', 'jouer'].entries()) {
+  for (const [i, id] of ['pyjama', 'dents', 'visage', 'creme', 'jouer'].entries()) {
     await validate(page).tap();
     await page.clock.fastForward(350);
     await step(id, i + 1);
   }
   await expect(page.locator('.soir-timer-core')).toHaveText('10:00');
-  // Les 350 premières millisecondes ont passé pendant la transition du pyjama.
+  // Les 350 premières millisecondes ont passé pendant la transition de la crème.
   await page.clock.fastForward(300_000 - 350);
   await expect(page.locator('.soir-timer-core')).toHaveText('05:00');
   await expect(page.locator('.soir-timer-pie')).toHaveCSS('--p', '0.5');
   await validate(page).tap();
   await page.locator('.soir-hero').tap();
   await page.locator('.soir-speak').tap();
-  await step('jouer', 3);
+  await step('jouer', 5);
   await expect(validate(page)).toHaveAttribute('data-ready', '0');
   await page.clock.fastForward(200_000);
   await expect(page.locator('.soir-timer')).toHaveClass(/is-soon/);
@@ -44,16 +44,16 @@ test('six étapes, chrono protégé, réponse au toucher et Bonne nuit', async (
   await expect(validate(page)).toHaveAttribute('data-ready', '1');
   await expect(page.locator('.soir-timer')).toHaveCount(0);
   expect((await saved(page)).timerDone).toBe(true);
-  await step('jouer', 3);
+  await step('jouer', 5);
   for (const [i, id] of ['histoire', 'dodo', 'done'].entries()) {
     await validate(page).tap();
     await page.clock.fastForward(350);
-    await step(id, i + 4);
+    await step(id, i + 6);
   }
   await expect(page.locator('.soir-goodnight')).toBeVisible();
   await expect(validate(page)).toHaveCount(0);
   await page.reload();
-  await step('done', 6);
+  await step('done', 8);
 });
 
 test('accueil réel, double tap et rechargement pendant les étoiles', async ({ page }) => {
@@ -73,15 +73,15 @@ test('accueil réel, double tap et rechargement pendant les étoiles', async ({ 
   expect((await saved(page)).step).toBe(1);
   await page.reload();
   await page.locator('.soir-splash-go').tap();
-  await expect(screen(page)).toHaveAttribute('data-step', 'dents');
+  await expect(screen(page)).toHaveAttribute('data-step', 'pyjama');
   await expect(page.locator('.soir-step.is-done')).toHaveCount(1);
-  await expect(page.locator('.soir-step')).toHaveCount(6);
+  await expect(page.locator('.soir-step')).toHaveCount(8);
 });
 
 test('parents, pause persistante, durée, son, heure et correction', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await freezeAt(page);
-  await page.goto('/soir.html?test&step=3&parent');
+  await page.goto('/soir.html?test&step=5&parent');
   const panel = page.getByRole('dialog');
   await expect(panel).toBeVisible();
   expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
@@ -125,7 +125,7 @@ test('appui long réservé aux parents, fermeture au clavier', async ({ page }) 
   await action(page, 'prev').tap();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).not.toBeVisible();
-  await expect(screen(page)).toHaveAttribute('data-step', 'dents');
+  await expect(screen(page)).toHaveAttribute('data-step', 'pyjama');
 });
 
 test('minuit en pleine transition remet la frise au Pot sans perdre les réglages', async ({ page }) => {
@@ -152,7 +152,7 @@ test('Wake Lock tardif, pause, reprise et expiration au retour du cache de navig
       },
     } });
   });
-  await page.goto('/soir.html?test&step=3&parent');
+  await page.goto('/soir.html?test&step=5&parent');
   await action(page, 'pause').tap();
   await page.clock.fastForward(2000);
   await expect(page.locator('html')).toHaveAttribute('data-releases', '1');
@@ -169,7 +169,7 @@ test('Wake Lock tardif, pause, reprise et expiration au retour du cache de navig
 
 test('tailles tactiles, frise sans chevauchement et mouvement réduit', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/soir.html?test&step=3');
+  await page.goto('/soir.html?test&step=5');
   await expect(page.locator('.soir-timer')).toBeVisible();
   for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1180, 820], [568, 320], [844, 390]]) {
     await page.setViewportSize({ width, height });
@@ -179,8 +179,11 @@ test('tailles tactiles, frise sans chevauchement et mouvement réduit', async ({
       const boxes = [...document.querySelectorAll('.soir-step-box')].map(e => e.getBoundingClientRect());
       const btn = rect('.soir-validate');
       const dragon = rect('.soir-dragon');
+      const noOverlap = boxes.every((a, i) =>
+        boxes.slice(i + 1).every(b => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top),
+      );
       return bounds.every(r => r.height >= 76 && r.width >= 76 && r.x >= 0 && r.right <= innerWidth) &&
-        boxes.every((r, i) => (!i || boxes[i-1].right <= r.left) && r.bottom <= innerHeight && r.top > btn.bottom) &&
+        noOverlap && boxes.every(r => r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.top > btn.bottom) &&
         (dragon.bottom <= btn.top || dragon.right <= btn.left) && !document.getAnimations().some(a =>
           a.effect?.getTiming().iterations === Infinity);
     });
@@ -196,7 +199,7 @@ test('consignes adaptées au temps restant, une seule annonce à zéro, même sa
     } });
   });
   const spoken = () => page.evaluate(() => (window as Window & { __spoken?: string[] }).__spoken ?? []);
-  await page.goto('/soir.html?test&step=3');
+  await page.goto('/soir.html?test&step=5');
   await page.clock.fastForward(480_000);
   await page.locator('.soir-hero').tap();
   expect((await spoken()).at(-1)).toContain('deux minutes');
