@@ -32,11 +32,28 @@ if (testMode) {
 }
 
 document.body.classList.add('is-soir');
-installLock({ landscape: false });
+installLock({ landscape: false, fullscreen: false });
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  void navigator.serviceWorker.register('./soir-sw.js', { scope: './soir.html' }).catch(() => {
-    // Stockage ou service worker indisponible : la routine fonctionne en ligne.
+  const sw = navigator.serviceWorker;
+  const hadController = Boolean(sw.controller);
+  let reloaded = false;
+  sw.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded) return;
+    reloaded = true;
+    location.reload();
   });
+  void sw
+    .register('./soir-sw.js', { scope: './soir.html', updateViaCache: 'none' })
+    .then((reg) => {
+      const check = () => void reg.update().catch(() => undefined);
+      check();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') check();
+      });
+    })
+    .catch(() => {
+      // Stockage ou service worker indisponible : la routine fonctionne en ligne.
+    });
 }
 
 const storage = browserBackend();

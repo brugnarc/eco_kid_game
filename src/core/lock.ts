@@ -20,9 +20,11 @@ function reenterFullscreen(landscape: boolean): void {
     .catch(() => undefined);
 }
 
-export function installLock({ landscape = true } = {}): void {
+export function installLock({ landscape = true, fullscreen = true } = {}): void {
   // Plein écran perdu (geste retour, bord d'écran…) : on le reprend au prochain toucher.
-  addEventListener('pointerup', () => reenterFullscreen(landscape), { capture: true, passive: true });
+  if (fullscreen) {
+    addEventListener('pointerup', () => reenterFullscreen(landscape), { capture: true, passive: true });
+  }
 
   // Pas de zoom à plusieurs doigts.
   addEventListener(

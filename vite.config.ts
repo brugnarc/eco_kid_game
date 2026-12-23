@@ -67,6 +67,7 @@ export default defineConfig({
           navigateFallback: 'soir.html',
           inlineWorkboxRuntime: true,
           sourcemap: false,
+          skipWaiting: true,
           clientsClaim: true,
         });
       },

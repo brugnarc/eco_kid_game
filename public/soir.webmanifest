@@ -2,7 +2,7 @@
   "name": "Le soir d'Arthur",
   "short_name": "Le soir",
   "lang": "fr",
-  "display": "fullscreen",
+  "display": "standalone",
   "id": "./soir.html",
   "start_url": "./soir.html",
   "scope": "./soir.html",

@@ -64,6 +64,8 @@ test('accueil réel, double tap et rechargement pendant les étoiles', async ({ 
   await expect(screen(page)).toHaveAttribute('data-step', 'pot');
   await page.locator('.soir-hero').tap();
   await expect(page.locator('.sc-heart')).toHaveCount(1);
+  // Ne force pas le plein écran navigateur au toucher.
+  expect(await page.evaluate(() => document.fullscreenElement)).toBeNull();
   await validate(page).tap();
   expect(await saved(page)).toBeNull();
   await page.clock.fastForward(700);
