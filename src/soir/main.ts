@@ -32,7 +32,7 @@ if (testMode) {
 }
 
 document.body.classList.add('is-soir');
-installLock({ landscape: false, fullscreen: false });
+installLock();
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   const sw = navigator.serviceWorker;
   const hadController = Boolean(sw.controller);

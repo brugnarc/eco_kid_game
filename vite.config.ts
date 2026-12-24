@@ -22,7 +22,7 @@ export default defineConfig({
         name: 'Les jeux du dragon',
         short_name: 'Dragon',
         lang: 'fr',
-        display: 'fullscreen',
+        display: 'standalone',
         orientation: 'landscape',
         start_url: './',
         scope: './',
