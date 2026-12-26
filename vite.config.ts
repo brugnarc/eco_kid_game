@@ -11,6 +11,7 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         soir: resolve(import.meta.dirname, 'soir.html'),
+        matin: resolve(import.meta.dirname, 'matin.html'),
       },
     },
   },
@@ -36,40 +37,44 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,mp3,webmanifest}'],
-        globIgnores: ['soir*', 'assets/soir-*', 'workbox-*.js'],
-        navigateFallbackDenylist: [/\/soir\.html(?:\?|$)/],
-        // Le nettoyage des anciennes versions de Workbox engloberait aussi le
-        // sous-scope du soir. Chaque worker continue de purger ses propres fichiers.
+        globIgnores: ['soir*', 'matin*', 'assets/soir-*', 'assets/matin-*', 'workbox-*.js'],
+        navigateFallbackDenylist: [/\/(?:soir|matin)\.html(?:\?|$)/],
+        // Le nettoyage des anciennes versions de Workbox engloberait aussi les
+        // sous-scopes du soir et du matin. Chaque worker purge ses propres fichiers.
         cleanupOutdatedCaches: false,
       },
     }),
-    // soir.html possède son propre manifest (soir.webmanifest) : retirer celui du hub injecté par VitePWA.
+    // soir.html et matin.html ont chacun leur manifest et service worker indépendants.
     {
-      name: 'soir-standalone-manifest',
+      name: 'routines-standalone-pwa',
       enforce: 'post',
       transformIndexHtml: {
         order: 'post',
         handler(html, ctx) {
-          if (!ctx.filename.endsWith('soir.html')) return html;
+          if (!ctx.filename.endsWith('soir.html') && !ctx.filename.endsWith('matin.html')) return html;
           return html.replace(/<link rel="manifest" href="[^"]*manifest\.webmanifest">\s*/g, '');
         },
       },
       async writeBundle({ dir }, bundle) {
-        const html = bundle['soir.html'];
-        if (!dir || html?.type !== 'asset') return;
-        // Entrée, CSS et modules partagés référencés par Vite, sans les jeux ni leurs sons.
-        const assets = Array.from(String(html.source).matchAll(/(?:src|href)="\.\/(assets\/[^"]+)"/g), m => m[1]);
-        await generateSW({
-          swDest: resolve(dir, 'soir-sw.js'),
-          globDirectory: dir,
-          globPatterns: ['soir.html', 'soir.webmanifest', 'soir-icon.*', 'soir-icon-*.png', 'assets/*.woff2', ...assets],
-          cacheId: 'arthur-soir',
-          navigateFallback: 'soir.html',
-          inlineWorkboxRuntime: true,
-          sourcemap: false,
-          skipWaiting: true,
-          clientsClaim: true,
-        });
+        if (!dir) return;
+        for (const id of ['soir', 'matin'] as const) {
+          const entry = `${id}.html`;
+          const html = bundle[entry];
+          if (html?.type !== 'asset') continue;
+          // Entrée, CSS et modules partagés référencés par Vite, sans les jeux ni leurs sons.
+          const assets = Array.from(String(html.source).matchAll(/(?:src|href)="\.\/(assets\/[^"]+)"/g), m => m[1]);
+          await generateSW({
+            swDest: resolve(dir, `${id}-sw.js`),
+            globDirectory: dir,
+            globPatterns: [entry, `${id}.webmanifest`, `${id}-icon.*`, `${id}-icon-*.png`, 'assets/*.woff2', ...assets],
+            cacheId: `arthur-${id}`,
+            navigateFallback: entry,
+            inlineWorkboxRuntime: true,
+            sourcemap: false,
+            skipWaiting: true,
+            clientsClaim: true,
+          });
+        }
       },
     },
   ],

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38aef0"/>
+      <stop offset="65%" stop-color="#86d8ff"/>
+      <stop offset="100%" stop-color="#ffe7a8"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" fill="url(#bg)"/>
+  <g fill="#ffffff" opacity=".88">
+    <ellipse cx="44" cy="46" rx="22" ry="12"/>
+    <ellipse cx="62" cy="42" rx="16" ry="10"/>
+    <ellipse cx="160" cy="52" rx="20" ry="10"/>
+    <ellipse cx="144" cy="55" rx="15" ry="9"/>
+  </g>
+  <g transform="translate(0 28)">
+    <path d="M62 44 Q48 18 64 12 Q66 30 78 38 Z" fill="#fff3d6" stroke="#7a3412" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M138 44 Q152 18 136 12 Q134 30 122 38 Z" fill="#fff3d6" stroke="#7a3412" stroke-width="3" stroke-linejoin="round"/>
+    <ellipse cx="100" cy="78" rx="60" ry="50" fill="#ff8a3d" stroke="#7a3412" stroke-width="3.5"/>
+    <ellipse cx="100" cy="99" rx="31" ry="20" fill="#ffb070"/>
+    <ellipse cx="91" cy="92" rx="3" ry="2.2" fill="#7a3412"/>
+    <ellipse cx="109" cy="92" rx="3" ry="2.2" fill="#7a3412"/>
+    <ellipse cx="58" cy="94" rx="9" ry="6" fill="#ff8fa3" opacity=".75"/>
+    <ellipse cx="142" cy="94" rx="9" ry="6" fill="#ff8fa3" opacity=".75"/>
+    <circle cx="76" cy="72" r="10" fill="#ffffff" stroke="#7a3412" stroke-width="2.5"/>
+    <circle cx="124" cy="72" r="10" fill="#ffffff" stroke="#7a3412" stroke-width="2.5"/>
+    <circle cx="78" cy="72" r="5.5" fill="#2c1a12"/>
+    <circle cx="122" cy="72" r="5.5" fill="#2c1a12"/>
+    <circle cx="80" cy="69" r="2.2" fill="#ffffff"/>
+    <circle cx="124" cy="69" r="2.2" fill="#ffffff"/>
+    <path d="M84 105 Q100 120 116 105" fill="none" stroke="#7a1f12" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(152 150)">
+    <circle r="30" fill="#fff8e0" stroke="#ffb300" stroke-width="4"/>
+    <g stroke="#ff9f1c" stroke-width="3.5" stroke-linecap="round">
+      <line x1="0" y1="-21" x2="0" y2="-15"/>
+      <line x1="0" y1="15" x2="0" y2="21"/>
+      <line x1="-21" y1="0" x2="-15" y2="0"/>
+      <line x1="15" y1="0" x2="21" y2="0"/>
+      <line x1="-15" y1="-15" x2="-10.5" y2="-10.5"/>
+      <line x1="10.5" y1="10.5" x2="15" y2="15"/>
+      <line x1="15" y1="-15" x2="10.5" y2="-10.5"/>
+      <line x1="-10.5" y1="10.5" x2="-15" y2="15"/>
+    </g>
+    <circle r="11" fill="#ffd23c" stroke="#e08900" stroke-width="2.5"/>
+  </g>
+</svg>

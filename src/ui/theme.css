@@ -318,6 +318,30 @@
   --soir-sh-active: 0 var(--lift) 0 var(--soir-moon-edge), 0 0 22px #ffe08277;
   --soir-sh-card: 0 4px 0 var(--soir-card-edge), 0 8px 14px var(--shadow);
 
+  /* ---- Routine du matin (matin.html) ---- */
+  --matin-bg-top: #36aee8;
+  --matin-bg-mid: #82d6fb;
+  --matin-horizon: #ffe6a8;
+  --matin-cloud: #ffffffd8;
+  --matin-hill: #86d66d;
+  --matin-hill-mid: #5cb852;
+  --matin-bg-deep: #3d9941;
+  --matin-surface: #ffffff52;
+  --matin-surface-strong: #ffffff88;
+  --matin-card: #fffaf0;
+  --matin-card-edge: #dfc896;
+  --matin-ink: #1e465a;
+  --matin-text-light: #ffffff;
+  --matin-text-soft: #fff8de;
+  --matin-sun: #ffd23c;
+  --matin-sun-edge: #d98a00;
+  --matin-track: #1b506b44;
+  --matin-step: min(15.5vh, 14.5vw, 120px);
+  --matin-step-portrait: min(11vh, 15.8vw, 96px);
+  --matin-strip: min(100%, 920px, 145vh);
+  --matin-sh-active: 0 var(--lift) 0 var(--matin-sun-edge), 0 0 22px #ffd23c99;
+  --matin-sh-card: 0 4px 0 var(--matin-card-edge), 0 8px 14px var(--shadow);
+
   /* ---- Ombres composées ---- */
   --sh-card: 0 var(--lift) 0 var(--cream-edge), 0 10px 18px var(--shadow);
   --sh-sun: 0 var(--lift) 0 var(--sun-edge), 0 10px 18px var(--shadow);

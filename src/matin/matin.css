@@ -1,0 +1,444 @@
+/* Le ciel et les collines du matin restent fixes, indépendants du SVG animé. */
+body.is-matin {
+  background: linear-gradient(var(--matin-bg-top), var(--matin-bg-mid) 48%, var(--matin-horizon) 80%);
+  color: var(--matin-text-light);
+}
+
+body.is-matin::before, .is-matin [hidden] { display: none; }
+
+.matin-sky, .matin-valley {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.matin-valley {
+  inset: auto 0 0;
+  width: 100%;
+  height: 45%;
+}
+
+.matin-screen, .matin-splash {
+  position: absolute;
+  inset: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+  display: grid;
+  padding: 0 var(--gap) var(--gap-s);
+  grid-template-rows: var(--soir-hit) minmax(0, 1fr) auto;
+  justify-items: center;
+  overflow: hidden;
+}
+
+.matin-top {
+  width: 100%;
+  display: grid;
+  grid-template-columns: var(--soir-hit) 1fr auto var(--soir-hit);
+  align-items: center;
+  gap: var(--gap-s);
+}
+
+.matin-parent-wrap, .matin-speak, .matin-parent-close {
+  position: relative;
+  width: var(--soir-hit);
+  height: var(--soir-hit);
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-round);
+}
+
+.matin-parent-wrap {
+  color: var(--matin-text-light);
+  font-size: calc(var(--fs-m) * 1.35);
+  text-shadow: 0 var(--line) 0 var(--shadow);
+}
+
+.matin-parent-wrap .parent-corner {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.matin-parent-wrap .parent-ring {
+  width: 86%;
+  height: 86%;
+  border-radius: var(--r-round);
+  background: conic-gradient(var(--matin-sun) calc(var(--p) * 360deg), transparent 0);
+  -webkit-mask: radial-gradient(circle, transparent 56%, var(--white) 58%);
+  mask: radial-gradient(circle, transparent 56%, var(--white) 58%);
+  opacity: 0;
+}
+
+.matin-progress-track {
+  position: relative;
+  display: flex;
+  justify-content: space-evenly;
+  height: var(--soir-bar-h);
+  border-radius: var(--r-l);
+  background: var(--matin-track);
+  border: var(--line) solid var(--matin-surface-strong);
+  overflow: hidden;
+}
+
+.matin-progress-track i {
+  position: relative;
+  background: var(--matin-surface-strong);
+  width: var(--line);
+}
+
+.matin-progress-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform: scaleX(0);
+  border-radius: var(--r-l);
+  background: linear-gradient(90deg, var(--soir-ok), var(--matin-sun));
+  transition: transform .6s ease-out;
+}
+
+.matin-sun-badge {
+  display: flex;
+  align-items: center;
+  width: var(--soir-control);
+  height: var(--soir-control);
+  filter: drop-shadow(0 var(--line) 0 var(--shadow));
+}
+
+.matin-sun-badge svg {
+  width: 100%;
+  height: 100%;
+}
+
+.matin-speak {
+  color: var(--matin-ink);
+}
+
+.matin-speak svg {
+  width: var(--soir-control);
+  height: var(--soir-control);
+  padding: calc(var(--soir-control) * .2);
+  background: var(--matin-surface);
+  border: var(--line) solid var(--matin-surface-strong);
+  border-radius: var(--r-round);
+}
+
+.matin-speak:active svg { transform: scale(.92); }
+
+/* La hauteur disponible détermine la taille du dragon, même en paysage très bas. */
+.matin-stage {
+  display: grid;
+  width: var(--soir-stage);
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  min-height: 0;
+  padding-bottom: var(--gap);
+}
+
+.matin-hero {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.matin-dragon {
+  display: block;
+  width: 100%;
+  height: 98%;
+  animation: matin-in .5s ease-out;
+  pointer-events: none;
+}
+
+@keyframes matin-in {
+  from { transform: scale(.92) translateY(3%); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.matin-action {
+  display: grid;
+  place-items: center;
+}
+
+.matin-validate, .matin-splash-go {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--soir-btn);
+  height: var(--soir-btn);
+  border-radius: var(--r-round);
+  background: radial-gradient(circle at 42% 14%, var(--soir-ok-light), var(--soir-ok) 53%, var(--soir-ok-deep));
+  border: var(--edge-w) solid var(--white);
+  box-shadow: var(--soir-sh-ok);
+  color: var(--white);
+  transition: transform .15s;
+}
+
+.matin-validate::before, .matin-splash-go::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--gap-s) * -1);
+  border-radius: inherit;
+  border: var(--edge-w) solid var(--matin-surface-strong);
+  animation: matin-glow 2.8s ease-out infinite;
+}
+
+@keyframes matin-glow {
+  from { opacity: 1; }
+  to { transform: scale(1.19); opacity: 0; }
+}
+
+.matin-validate > svg, .matin-splash-go svg {
+  width: 70%;
+  height: 70%;
+  filter: drop-shadow(0 var(--line) 0 var(--shadow));
+}
+
+.matin-splash-go {
+  background: radial-gradient(circle at top, var(--cream), var(--matin-sun));
+  border-color: var(--white);
+  box-shadow: var(--sh-sun);
+}
+
+.matin-validate:active, .matin-validate.is-busy, .matin-splash-go:active {
+  transform: translateY(var(--line)) scale(.94);
+}
+
+.matin-validate.is-busy::before { display: none; }
+
+.matin-spark {
+  position: absolute;
+  width: 35%;
+  color: var(--matin-sun);
+  font-size: calc(var(--soir-btn) * .28);
+  line-height: 1;
+  pointer-events: none;
+}
+
+.matin-done-msg, .matin-splash-title {
+  margin: 0;
+  font-size: clamp(var(--fs-l), 7vmin, var(--fs-xl));
+  font-weight: var(--fw-bold);
+  line-height: 1.1;
+  color: var(--white);
+  text-align: center;
+  text-shadow: 0 var(--line) 0 var(--matin-ink);
+  text-wrap: balance;
+}
+
+.matin-splash {
+  align-content: center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto minmax(0, 63vh);
+  gap: var(--gap);
+  place-items: center;
+  width: var(--soir-stage);
+  margin: auto;
+  max-width: 100%;
+}
+
+.matin-splash-title {
+  grid-column: 1 / -1;
+}
+
+.matin-portrait {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+/* Frise informative des 5 étapes du matin. */
+.matin-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: var(--matin-strip);
+  list-style: none;
+  padding: calc(var(--matin-step) * .23) 0 0;
+  margin: 0;
+}
+
+.matin-step {
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--gap-s) + var(--line));
+}
+
+.matin-step-box {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--matin-step);
+  aspect-ratio: 1;
+  border-radius: var(--soir-radius);
+  background: var(--matin-card);
+  border: var(--line) solid var(--white);
+  box-shadow: var(--matin-sh-card);
+  transition: transform .35s var(--spring), background .35s;
+}
+
+.matin-step-icon {
+  width: 96%;
+  height: 96%;
+  position: absolute;
+}
+
+.matin-step-icon svg, .matin-step-check svg {
+  width: 100%;
+  height: 100%;
+}
+
+.matin-step-label {
+  color: var(--matin-text-light);
+  font-size: var(--soir-badge-fs);
+  font-weight: var(--fw-bold);
+  line-height: 1.1;
+  text-shadow: 0 var(--line) 0 var(--matin-ink);
+}
+
+.matin-step.is-active .matin-step-box {
+  transform: translateY(-8%) scale(1.06);
+  background: var(--white);
+  border-color: var(--matin-sun);
+  box-shadow: var(--matin-sh-active);
+}
+
+.matin-step.is-active .matin-step-label { color: var(--matin-sun); }
+
+.matin-step.is-active .matin-step-box::before {
+  content: "";
+  position: absolute;
+  top: -25%;
+  width: 7%;
+  height: 14%;
+  background: var(--matin-sun);
+  box-shadow: calc(var(--matin-step) * -.23) var(--line) var(--matin-sun), calc(var(--matin-step) * .23) var(--line) var(--matin-sun);
+  border-radius: var(--r-l);
+  animation: matin-rays 1.7s ease-in-out infinite alternate;
+}
+
+@keyframes matin-rays {
+  to { transform: translateY(-22%) scaleY(1.13); }
+}
+
+.matin-step.is-done .matin-step-box { background: var(--good); }
+
+.matin-step-check {
+  position: absolute;
+  right: -9%;
+  top: -10%;
+  width: 41%;
+  aspect-ratio: 1;
+  border-radius: var(--r-round);
+  background: var(--soir-ok-edge);
+  border: var(--line) solid var(--white);
+  color: var(--white);
+  display: none;
+  box-shadow: var(--sh-soft);
+}
+
+.matin-step.is-done .matin-step-check {
+  display: grid;
+  animation: pop-in .4s var(--spring-big);
+}
+
+@media (orientation: portrait) {
+  .matin-splash {
+    --soir-btn: var(--soir-btn-portrait);
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 42vh) auto;
+    gap: 4vh;
+  }
+  .matin-stage {
+    --soir-btn: var(--soir-btn-portrait);
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: min(3vh, 5vw);
+    padding-bottom: min(2.5vh, 4vw);
+  }
+  .matin-steps {
+    --matin-step: var(--matin-step-portrait);
+    padding-top: calc(var(--matin-step) * .26);
+  }
+  .matin-valley { height: 32%; }
+  .matin-top { gap: 0; width: calc(100% + var(--gap)); }
+}
+
+@media (max-aspect-ratio: 4/5) {
+  .matin-step-check { border-width: thin; }
+  .matin-step-box { border-width: calc(var(--line) * .7); }
+}
+
+.matin-parent-sheet {
+  width: min(96%, var(--soir-parent-width));
+  max-width: 100%;
+  max-height: 94%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--gap) var(--gap);
+  border: none;
+  border-radius: var(--r-m);
+  background: var(--cream);
+  color: var(--matin-ink);
+  font-size: var(--soir-parent-fs);
+}
+
+.matin-parent-sheet::backdrop { background: var(--veil-dark); }
+
+.matin-parent-head {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--cream);
+}
+
+.matin-parent-title {
+  margin: 0;
+  font-size: var(--fs-m);
+}
+
+.matin-parent-close {
+  flex-shrink: 0;
+  background: var(--cream-edge);
+  font-size: var(--fs-m);
+}
+
+.matin-parent-group {
+  padding-top: var(--gap-s);
+  margin-top: var(--gap-s);
+  border-top: var(--line) solid var(--cream-edge);
+}
+
+.matin-parent-label {
+  margin-bottom: var(--gap-s);
+  font-weight: var(--fw-bold);
+}
+
+.matin-parent-row {
+  display: grid;
+  grid-auto-columns: minmax(var(--soir-hit), 1fr);
+  grid-auto-flow: column;
+  gap: var(--gap-s);
+}
+
+.matin-pbtn {
+  min-height: var(--soir-hit);
+  padding: var(--line);
+  border-radius: var(--r-s);
+  background: var(--white);
+  border: var(--line) solid var(--cream-edge);
+  font-weight: var(--fw-bold);
+}
+
+.matin-pbtn.is-danger { border-color: var(--coral); }
+.matin-pbtn:disabled { opacity: .48; cursor: default; }
+
+@media (prefers-reduced-motion: reduce) {
+  .is-matin *, .is-matin *::before { animation: none !important; transition: none !important; }
+}
